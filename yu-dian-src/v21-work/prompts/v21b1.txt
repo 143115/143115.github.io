@@ -1,0 +1,9 @@
+给 Phaser 游戏《余电》写修复段 JS（IIFE），只输出完整闭合 JS，不要解释/围栏/注释，精简到 3500 字符内。
+环境：全局 G(state,tutorial,paused,px,py,battery,boss,bossAlive,bossVulnUntil,lightOn,flashCd), window.flashBurst()成功true失败false, window.setHint, GameScene.prototype.hurtEnemyRef(ref,d,kx,ky,stun)旧包装按 Date.now()<G.bossVulnUntil 给boss乘2否则开灯0.4关灯1。
+防重复 if(window.__v21b1)return;window.__v21b1=true; 全段try/catch console.warn('v21b1',e)。
+1) 游戏时钟 G.v21Clock=0，setInterval 50ms：仅 G.state==='play'&&!G.paused 时 +=0.05。
+2) 包装 window.flashBurst（标记__v21b1防重复）：记prev=G.bossVulnUntil，调旧得r；r!==true时恢复G.bossVulnUntil=prev不破防；r===true且G.bossAlive&&G.boss且玩家距boss<320时 G.bossVulnUntil=G.v21Clock+4（游戏秒），boss.stun=max(stun||0,1.5)，setHint('闪光击破吞光者护甲！')。返回r。
+3) 包装 GameScene.prototype.hurtEnemyRef（标记__v21b1）：boss时 vuln=G.v21Clock<(G.bossVulnUntil||0)，want=vuln?2:(G.lightOn?0.4:1)，old=G.lightOn?0.4:1，传 d*want/old 给旧函数；非boss原样。
+4) 包装 window.startLevel（标记__v21b1）：调旧后 G.bossVulnUntil=0,G.echoReadyAt=0,G.decoyReadyAt=0,G.decoyActive=false,G.decoy=null,G._labSpeedApplied=false。返回旧结果。
+5) 钩子 window.__v21=window.__v21||{};G.v21=G.v21||{};合并{clock:function(){return G.v21Clock||0}}不覆盖已有键。
+只输出JS。

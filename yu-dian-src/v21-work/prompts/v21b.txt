@@ -1,0 +1,30 @@
+你是游戏代码工程师。给 Phaser 网页游戏《余电》写修复段 JS（IIFE），只输出完整闭合的 JS 代码，不要解释、不要 markdown 围栏、不要注释，精简紧凑目标 7000 字符内。
+
+环境：全局 G（state,tutorial,paused,px,py,aimAngle,battery,heat,lightOn,mods{atk,lightRange,speed},talents,powerMods{atk,light,speed},labBuff{buff,debuff},labDebuff,labDone,enemies[],saves[],data{rooms[{x,y,w,h,blocks[{x,y,w,h}]}],mapW,mapH,exit},scene,camera via G.scene.cameras.main{scrollX,scrollY},scene.wallRects[{x,y,w,h}]中心坐标,decoy,decoyActive,decoyCount,echoCount,echoUntil,echoPings,emergencyActive,boss,bossAlive,bossVulnUntil,flashCd,time,level），window.flashBurst() 成功返回 true 失败 false（扣0.25电、发热+45、冷却6s、半径280眩晕），window.setHint,window.sfx, GameScene.prototype.hurtEnemyRef(ref,d,kx,ky,stun)（旧包装会按 Date.now()<G.bossVulnUntil 给 boss 乘 2、否则开灯乘0.4关灯乘1——本段要绕过这个旧判定），document.getElementById('btnEcho'/'btnDecoy'/'decoyDot') 可能存在。
+
+防重复：if(window.__v21b)return;window.__v21b=true; 全段 try/catch，失败 console.warn('v21b',e)。
+钩子：window.__v21=window.__v21||{}; G.v21=G.v21||{}; 合并 {clock:function(){return G.v21Clock||0},echoScan,throwDecoy,labApply:applyLab}（不要覆盖已有 enemyFix）。
+
+1) 游戏时钟：G.v21Clock 从 0 起，setInterval 50ms：仅当 G.state==='play' && !G.paused 时 +=0.05。暂停/换装/天赋时不走。所有本段计时（破防、扫描/诱饵冷却、诱饵持续）都用它，单位秒。
+   同一 interval 里：实验室增益持续对齐（见4）；诱饵到期与落点光圈更新（见3）；扫描/诱饵按钮文案更新剩余冷却秒数（btnEcho '📡扫描 Xs' 或 '📡扫描'，btnDecoy 同理），仅 play 时显示 block 否则 none（不要和旧 tick 打架到闪烁也没关系，本段后执行覆盖文案即可）。
+
+2) Boss 破防统一游戏计时：
+   包装 window.flashBurst：调用前记 prev=G.bossVulnUntil；调用旧函数得 r；若 r!==true（闪光失败）恢复 G.bossVulnUntil=prev 且不触发破防；若 r===true 且 G.bossAlive 且 G.boss 且玩家距 boss<320：G.bossVulnUntil=G.v21Clock+4（秒），G.boss.stun=max(stun,1.5)，setHint('闪光击破吞光者护甲！')。返回 r。标记 __v21b 防重复包装。
+   包装 GameScene.prototype.hurtEnemyRef：ref.type==='boss' 时先算 vuln=G.v21Clock<(G.bossVulnUntil||0)；期望倍率 want=vuln?2:(G.lightOn?0.4:1)；旧包装倍率 old=G.lightOn?0.4:1（因为 bossVulnUntil 现在是游戏秒、远小于 Date.now()，旧判定恒为非破防）；传给旧函数 d*want/old。非 boss 原样传。标记 __v21b。
+
+3) 回声扫描 + 诱饵（覆盖 window.echoScan / window.throwDecoy，旧闭包冷却作废）：
+   状态存 G.echoReadyAt / G.decoyReadyAt（游戏秒，初始0）。
+   echoScan：state!=='play'||tutorial||paused 返回 false；emergencyActive 提示返回 false；G.v21Clock<G.echoReadyAt 提示冷却剩余秒返回 false；battery<=0.15 提示返回 false；扣0.15电，echoReadyAt=clock+3，echoCount++，G.echoUntil=Date.now()+2500（兼容旧绘制），520内敌人 alert=max(alert,3)、echoLure={x:px,y:py,until:Date.now()+1800} 并计数，520内充电桩计数，G.echoPings={enemies,stations,chargers,saves,total}，sfx('pulse')，setHint 扫描结果，返回 true。
+   throwDecoy：同上门禁；冷却 decoyReadyAt 8 秒；battery<0.1 提示返回 false；沿 aimAngle 投掷 220，但逐步步进（每步10）检测撞墙：点落在 scene.wallRects 任一矩形内（中心坐标，含半宽高）或 rooms[].blocks 内或超出 mapW/mapH 边界(留20边距)时停在上一步；最终落点 (x,y)；扣0.1电，decoyReadyAt=clock+8，G.decoy={x,y,until:Date.now()+6000,untilClock:clock+6}，G.decoyActive=true，decoyCount++，sfx/setHint，返回 true。
+   落点光圈：创建/复用 div#decoyRing（fixed,64px圆,border 3px #ffe873,border-radius50%,pointer-events none,zIndex59,transform translate(-50%,-50%)，内含剩余秒数文字居中）；interval 更新：decoyActive 且 clock<decoy.untilClock 时按相机 scroll 把世界坐标换屏幕坐标定位（canvas getBoundingClientRect 偏移，找不到 canvas 时偏移0），文字显示剩余秒 toFixed(1)，display block；到期 decoyActive=false、ring 与 decoyDot 隐藏。暂停时 clock 不走，剩余时间自然冻结。
+   startLevel 包装：调用旧 startLevel 后重置 echoReadyAt=decoyReadyAt=0、decoyActive=false、decoy=null、echoCount/decoyCount 保留或清零均可（清零）、bossVulnUntil=0、labApplied 标记清除。标记 __v21b 防重复。
+
+4) 实验室增益实际生效 applyLab()（interval 每 50ms 调用，play 且非 paused 时）：
+   若 !G.labBuff 或 !G.mods return。buff=G.labBuff.buff。
+   atk：期望 mods.atk=(1+0.15*(talents.shadow||0))*((powerMods&&powerMods.atk)||1)*1.3，与当前差>0.001 时赋值（电力模式 tick 会覆盖 atk，所以要持续对齐）。
+   light：期望 mods.lightRange=(1+0.15*(talents.flash||0))*((powerMods&&powerMods.light)||1)*1.4，持续对齐。
+   speed：mods.speed 只乘一次 1.2（用 G._labSpeedApplied 标记，startLevel 时清除；applyMods 每关重置 mods 所以每关可再乘）。注意电力模式速度在别处乘 player velocity，不要重复。
+   负面 heat 不在本段处理（旧段已改上限100）。
+   同时把旧错误属性名同步一份：mods.atkMult/lightRangeMult/speedMult 设为对应倍率 1.3/1.4/1.2 供旧 QA 读取。
+
+所有外部调用包 try。只输出 JS。

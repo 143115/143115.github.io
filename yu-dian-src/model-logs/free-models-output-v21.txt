@@ -1,0 +1,32 @@
+余电 v21 模型调用记录（全部腾讯云免费模型，兴一 0 次，SCNet/Adaption/阿里云未调用）
+1. glm-5.3-flashx 18540 token（v21a 第一稿，截断作废）
+2. kimi-k3.2-flash 15002 token（v21a 敌人 AI 完整替换段，成功）
+3. kimi-k3.2-flash 18154 token（v21b 整段，截断作废）
+4. kimi-k3.2-flash 4707 token（v21b1 游戏时钟/破防/闪光包装，成功）
+5. glm-5.3-flashx 9958 token（v21b2 回声/诱饵/实验室对齐，成功）
+6. mimo-v2.6-pro 2171 token（v21c 回收段，成功）
+合计 6 次，68532 token。
+
+根因：v19e 段 250ms 定时器与 v20i 段 100ms 定时器互相重包装 enemyAI，
+调用链变成 i->wA->i，内层因 busy=true 直接 return，基础 AI 永远跑不到，
+普通怪速度恒 0；窥视者在外层单独处理所以能动。
+修复：v21a 完整替换 enemyAI 不调用旧链；v21c 每 30ms 回收原型并让
+v20i 定时器认 v21 函数为其 wrap，停止互包。
+
+机械接线修正（assemble.py，有 assert）：
+- 封锁奖励 Math.min(1,...)->Math.min(5,...)，去掉自动 flashBurst，横幅改电量+0.8%
+- 实验室增益改写实际 mods.atk/lightRange/speed 并同步 Mult；电力 tick 并入实验室倍率
+- heat 负面上限 1->100（+2.5dt）
+- 标题/版本 v20->v21
+- v21a: rng 乘 mods.lightRange；boss 计时改游戏时钟；暴露 window.__v21.enemyAI；
+  shadowBlocked 时 litT 清零
+- v21b1: hurt 判定 ref.type==='boss'；闪光距离用 sprite 坐标
+- v21b2: labApply 只加抽中的 buff
+- v21c: G 遮蔽修正为 GS/window.G
+- 电力 tick 并入实验室 atk/light 倍率（消除竞态）
+- Boss 击败后不再被定时器重新转化/重生（两处 bossDefeated 守卫）
+- spawnWatcherNow 候选排除出口房间与 Boss
+
+QA：1494 项全 PASS（390x844/768x1024/1366x768 三档 x 2 轮）。
+普通怪多帧位移、窥视者关灯移动、Boss 移动、封锁奖励、实验室三增益、
+诱饵撞墙+光圈剩余、回声、暂停冻结均 PASS。

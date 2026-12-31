@@ -1,0 +1,49 @@
+你是游戏代码工程师。给 Phaser 网页游戏《余电》写一个修复段 JS（IIFE），只输出 JS 代码，不要解释、不要 markdown 围栏。
+
+背景 bug：enemyAI 被多层包装互相递归（v19e 定时器重包装 v20i 的 wrap，v20i 又把新 wrap 当 orig 重新装到最外层），调用链变成 i→wA→i(busy 直接 return)，基础 AI 永远跑不到，普通怪物速度恒为 0 不会动；只有窥视者在外层单独处理能动。
+
+修复方案（必须按此实现）：
+1. 直接把 GameScene.prototype.enemyAI 替换为本段实现的完整 AI 函数，绝不调用任何旧 enemyAI/orig 链。
+2. 给新函数打标记：fn.__v19e=true; fn.__v21=true;（防止 v19e 定时器再包装它；v20i 定时器会把本函数当 orig 装到它下面调用，那是安全的，因为本函数不回调旧链。）
+3. 防重复安装：if(window.__v21EnemyFix) return; window.__v21EnemyFix=true;
+4. 暴露 QA 钩子：window.__v21={enemyFix:true}; G.v21={enemyFix:true};（G 可能未定义时用 window.G 兜底，try/catch 包裹全段，失败 console.warn('v21',e)）
+
+全局环境（已存在，直接用，不要重复定义）：
+- G 全局状态：G.state('play'等), G.tutorial, G.paused, G.px,G.py 玩家坐标, G.lightOn, G.focus(0/1/2), G.aimAngle, G.mods{lightRange}, G.tide{phase:'idle'|'warn'|'active'}, G.hasLOS(x1,y1,x2,y2) 返回 bool, G.decoyActive, G.decoy{x,y}, G.battery, G.hp, G.heat, G.time, G.bossVulnUntil(毫秒时间戳), G.bossAlive, G.bossDefeated
+- 工具函数：rand(a,b), clamp(v,a,b), angDiff(a,b)(返回带符号差), floatText(scene,x,y,text,color)
+- 场景 this 有：this.spawnEshot(ref), this.revealFake(ref,true), this.hurtPlayer(dmg,drain)
+- 敌人 ref 字段：type, sprite(Phaser 物理精灵, sprite.x/y, sprite.body.velocity{x,y}, sprite.active, sprite.rotation, sprite.alpha), x,y, hp,maxhp, spd, dmg, drain, fear, dead, elite, home{x,y}, wp{x,y}, stun, litT, alert, shootT, phase, stolen, disguise, hpBg,hpBar(矩形,可为null), state, watcherState, watcherPending
+- 敌人类型：chaser,patrol,lightshy,spitter,dasher,burst,moth,fake,thief,watcher,boss
+
+AI 规格（enemyAI(ref,dt)，dt 秒）：
+通用：ref 为空/dead/sprite 不存在或 !sprite.active 直接 return；G.state!=='play' 或 G.paused 时速度清零 return（教程关也要能动，不要因 tutorial return）。
+同步 ref.x=sprite.x, ref.y=sprite.y；hp 血条跟随（hpBg/hpBar 存在时 x=sprite.x-20,y=sprite.y-26, hpBar.width=40*clamp(hp/maxhp,0,1)）。
+手电判定：focus 档范围 rng=[430,340,260][focus]*(G.mods.lightRange||1)，半角 ha=[.32,.55,.85][focus]；lit = G.lightOn && tide 非 active && 距离<rng && |angDiff(atan2(ey-py,ex-px),G.aimAngle)|<ha && G.hasLOS(px,py,ex,ey)（hasLOS 不存在时视为 true，调用包 try）。
+stun>0：stun-=dt，速度 *=0.8，同步血条 return（watcher/boss 也适用，但 watcher stun 上限由外部控制，这里照常衰减）。
+
+watcher（窥视者）：watcherPending 时速度 0、state/watcherState='pending' return；tide active 时以 190 速追玩家 state='chase'；lit 时速度 0 state='frozen'；有 decoy 时以 150 速去诱饵 state='decoy'；否则：玩家背对（|angDiff(atan2(ey-py,ex-px),G.aimAngle)|>2.2）或关灯时 190 速追，state='chase'；正面未照到时 65 速潜行 state='stalk'；距离<30 停。state 与 watcherState 同步赋值。
+
+boss（吞光者）：距离>70 以 spd(默认95)*(lightOn?1:0.8) 追玩家 state='chase'，否则停 state='attack'；距离<90 且距上次撕咬>1600ms（用 ref._bossLastDmg 存 performance.now()）扣 G.hp 12 并 floatText 提示；lit 且非破防期（performance.now()>=G.bossVulnUntil）时 state='absorbing'，每 1000ms 回血 18（不超 maxhp）、G.heat+6（不超100）；关灯 state='blind'（追击逻辑仍先行，state 以 absorbing/blind 覆盖 chase 时注意顺序：先算移动，再定 state 显示）；hp<=0 时 dead=true,G.bossAlive=false。更新 boss 血条 DOM：document.getElementById('bossBarFill') 存在时 width=(hp/maxhp*100)+'%'，包 try。
+
+普通怪：
+- lit 时 litT+=dt，否则 litT=max(0,litT-2dt)；litT>=2 时 litT=0, stun=max(stun,1.2), floatText '僵住'（每怪 3 秒最多提示一次，用 ref.frozenCd 冷却）。
+- decoyActive 且有 decoy：朝诱饵移动，速度 ref.spd，state='chase'（优先于各类型逻辑，fake 伪装中除外）。
+- tide active：普通怪也加速追玩家（速度 max(ref.spd,150)），state='chase'。
+- 各类型（tx,ty 目标点，sp 速度，flee 逃跑，stop 停）：
+  chaser: 距离>560 且 alert<=0 时巡逻（wp 逻辑：到 wp 18 内或无 wp 时在 home±70 随机新 wp，朝 wp 移动 sp*0.6）；否则追玩家。
+  patrol: 距离<380 或 alert>0 追玩家；否则巡逻 sp*0.7。
+  lightshy: lit 或 (lightOn 且距离<rng*0.75) 时 flee sp*1.15；距离<440 追 sp*1.3；否则回 home sp*0.5。
+  spitter: 距离<260 flee；260~340 stop；shootT-=dt，shootT<=0 且距离<450 且 (alert>0 或距离<320) 时 this.spawnEshot(ref) 并重置 shootT=elite?2.6:3.2。
+  dasher: 状态机 ref.dashState 0~3：0 且距离<300 进入 1（dashT=.45, dashA=朝玩家角, sp*0.2）；1 倒计时 sp*0.2 alpha 闪烁，到期进 2（dashT=.32, alpha=1）；2 沿 dashA 以 340 冲刺，到期进 3（dashT=1.6）；3 sp*0.5 倒计时回 0。
+  burst: 追玩家；距离<110 时吸电 G.battery=max(0,G.battery-ref.drain*dt)，每 .8 秒 floatText '吸电'。
+  moth: lightOn 时绕手电光点（玩家+aim方向110）盘旋：phase+=2.4dt，目标=光点+70*(cos phase,sin phase)，sp*1.4，距离<430 时 G.battery-=0.005dt；关灯追玩家 sp*0.8。
+  fake: disguise 时 stop，距离<46 时 this.revealFake(ref,true), disguise=false, this.hurtPlayer(6,0)；揭露后追玩家。
+  thief: stolen 时 flee sp*1.1，距离>520 stop；否则追玩家。
+- lit 且 fear>0.3 且类型不是 lightshy/moth 且非 stop/冲刺：flee=true, sp*=0.9。
+- alert 衰减：alert=max(0,alert-dt)；距离<300 且非 fake 伪装时 alert=max(alert,1)。
+- 移动：ang=atan2(ty-ey,tx-ex)+(flee?PI:0)，冲刺用 dashA；stop 时 sp=0；目标速度 vx=cos(ang)*sp, vy=sin(ang)*sp；速度平滑 v.x+=(vx-v.x)*min(1,dt*6)（冲刺直接赋值）；无 body 时直接 sprite.x+=vx*dt。
+- sprite.rotation=ang（fake 伪装中除外）。
+
+代码要健壮：所有外部调用（hasLOS/floatText/spawnEshot/revealFake/hurtPlayer/DOM）包 try/catch，任何异常不能让怪物停住——最外层 catch 时兜底给一个朝玩家的速度（ref.spd 或 60）。
+只输出 JS 代码。
+重要：代码必须完整闭合、精简紧凑（目标 6000 字符以内），不要注释，不要多余空行，少写防御性重复代码。先想清楚再输出，确保最后一个字符是完整的 IIFE 结尾。

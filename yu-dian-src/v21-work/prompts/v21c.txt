@@ -1,0 +1,7 @@
+给 Phaser 游戏《余电》写修复段 JS（IIFE），只输出完整闭合 JS，不要解释/围栏/注释，1500字符内。
+背景：window.__v21.enemyAI 是 v21 的完整敌人AI函数（带__v19e标记）。旧段 v20i 有100ms定时器：若 GameScene.prototype.enemyAI!==其state.wrap 就把当前函数存为state.orig并把自己的wrap装到最外层；旧段 v19e 有250ms定时器：若当前enemyAI没有__v19e标记就再包一层。两者互包形成递归死链怪物不动。
+本段：防重复 if(window.__v21c)return;window.__v21c=true; 全段try/catch console.warn('v21c',e)。
+定义 reclaim()：fn=window.__v21&&window.__v21.enemyAI；若 fn 且 GameScene.prototype 存在：若 GameScene.prototype.enemyAI!==fn 则赋值为 fn；st=G.v20&&G.v20.v20i&&G.v20.v20i.state；若 st 则 st.wrap=fn; st.orig=fn; st.busy=false。另 document.title='余电 v21 · 只剩5%电量'; G.version='v21'。
+立即 reclaim() 一次，再 setInterval(reclaim,30) 持续回收（防止任何旧定时器再装毒链）。
+钩子合并 window.__v21/G.v21 {reclaim:reclaim} 不覆盖已有键。
+只输出JS。
