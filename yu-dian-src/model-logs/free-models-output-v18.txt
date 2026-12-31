@@ -1,0 +1,978 @@
+
+===== v18a-tencent.js | provider=tencent model=mimo-v2.6-pro | 24.3s | usage={"prompt_tokens": 592, "completion_tokens": 1024, "total_tokens": 1616, "prompt_tokens_details": {"cached_tokens": 0}, "completion_tokens_details": {"reasoning_tokens": 1028}} finish=length chars=0 =====
+--- PROMPT (1337 chars) ---
+你是前端游戏工程师。只输出一段可直接拼接到现有单文件游戏 game.js 末尾（bootGame() 之前）的 JS 代码，不要解释，不要 markdown 围栏。代码须自包含 IIFE、try/catch 防崩、不用外部库。
+
+背景：Phaser 游戏《余电》。全局 G（window.G），G.state 取值 menu/play/talent/wardrobe/win/dead。黑暗遮罩是 DOM canvas #darkCanvas（fixed 全屏 z-index:10 pointer-events:none），由 GameScene.prototype.updateDarkness 每帧绘制；其内部逻辑：G.state!=='play' 时 clearRect 清空遮罩 —— 这导致获取天赋（state='talent'）时全屏变亮。DOM overlay：#menu/#wardrobe/#talent/#result 均为 .overlay（z-index:40，背景 rgba(3,6,12,.66)），#tutorial z35（后被改为18），#hud z20，#touchBtns/#joyBase z60。showTalentChoice/openWardrobe/showResult/showMenu/showTutorial 均为全局函数。GameScene 全局类，scene 实例 G.scene，玩家 G.px/G.py。
+
+任务段A：修复 overlay 打开时全屏亮。
+要求：
+1. 包装 GameScene.prototype.updateDarkness：当 G.state 为 talent/wardrobe/win/dead 或 tutorial 打开时，不许遮罩被清空。做法：调用原函数前临时把 G.state 改为 'play'（仅当存在玩家/场景且原状态在上述集合），调用后恢复；但若 G.state==='menu' 则保持原行为（菜单可亮）。注意原函数还依赖 this.player。
+2. 强制层级：#darkCanvas z-index 保持 10 且 display block visibility visible；.overlay 元素 z-index 40、背景加深为 rgba(2,5,10,.78)（面板仍可读）；#tutorial z-index 35。每次 showTalentChoice/openWardrobe/showResult 调用后（包装这些全局函数）重新断言上述样式，并设置 G.darkOverlayKept=true、G.darkOverlayState=G.state 供 QA。
+3. 提供 window.__darkOverlayCheck() 返回 {darkVisible, darkZ, talentZ, wardrobeZ, resultZ, tutorialZ, state, kept}，读取 computed style 或 inline style 数值。
+4. 幂等：G._v18a 防重复包装；包装函数打 __v18a 标记。
+只输出代码。
+--- RAW OUTPUT ---
+
+
+===== v18b-tencent.js | provider=tencent model=kimi-k2.7-code | 18.3s | usage={"prompt_tokens": 874, "completion_tokens": 1024, "total_tokens": 1898, "prompt_tokens_details": {"cached_tokens": 0}, "completion_tokens_details": {"reasoning_tokens": 1023}} finish=length chars=0 =====
+--- PROMPT (1581 chars) ---
+你是前端游戏工程师。只输出一段可直接拼接到现有单文件游戏 game.js 末尾（bootGame() 之前）的 JS 代码，不要解释，不要 markdown 围栏。IIFE、try/catch 防崩、不用外部库。
+
+背景：Phaser 游戏《余电》。全局 G：G.state(menu/play/talent/wardrobe/win/dead)、G.level、G.battery(0..5百分数值)、G.lightOn、G.px/G.py 玩家坐标、G.data.exit={x,y} 出口、G.exitSec 已输电秒数、G.tutorial、G.kills、G.deaths。通关规则（已实现）：找到金色出口门，关灯站在出口圈内（距离<74）持续输电3秒，电量>=0.8%才开始，开灯/离开进度衰减，满3秒通关进下一关。评级：S 剩电>=3.4%且零死亡且击杀>=2；A>=2.2%；B>=1.2%；否则C。DOM：#menu.overlay 内有 .panel，#hud（左上），#hint，#result/#resultBody，教程全局数组 TUT_STEPS（6步，最后一步 title 含出口），showMenu/showResult 全局函数，GameScene.prototype.update(time,delta) 每帧调用。
+
+任务段B：让通关条件一目了然。
+要求：
+1. 创建 DOM 元素（若不存在）：#goalTip（fixed 顶部居中，z-index 26，深色半透明圆角，pointer-events none）显示当前目标；#exitBarWrap（fixed 屏幕中下部居中，z-index 27，宽 min(420px,80vw)，深色底）内含 #exitBarFill（金色填充）与 #exitBarTxt。默认隐藏。
+2. 包装 GameScene.prototype.update：原逻辑后更新目标提示（节流约每150ms）：state==='play' 时显示 #goalTip，文案逻辑：距出口>260：「🎯 目标：找到金色出口门（小地图金块）」；距出口<=260 且开灯：「🚪 出口就在附近！关灯（F）站进金圈输电」；在圈内开灯：「⚠️ 开着灯不能输电，先关灯（F）」；在圈内关灯电量<0.8：「🔋 电量不足0.8%，先去充电桩关灯充电」；在圈内关灯电量>=0.8：「⚡ 输电中…保持关灯别离开金圈」；非 play 隐藏。同步 G.goalText=当前文案。
+3. 输电大进度条：G.exitSec>0 或在圈内时显示 #exitBarWrap，填充宽度 exitSec/3*100%，文字「输电进度 x.x / 3.0 秒」；否则隐藏。G.exitBarPct 同步数值。
+4. 开始界面说明：包装 showMenu，原调用后在 #menu .panel 内插入/更新 #winRule 元素，文案：「🏆 怎么算通关：找到金色出口门 → 关灯站进金圈 → 电量≥0.8% 持续输电3秒（开灯/离开进度会衰减）→ 通关进下一关。评级看剩余电量：S≥3.4%且零死亡击杀≥2，A≥2.2%，B≥1.2%。」样式小字左对齐深色底。菜单初次显示时也要有（直接执行一次插入尝试）。
+5. 教程最后一步文案改写：TUT_STEPS[5].title='🚪 通关：关灯输电3秒'，body='找到金色出口门，关灯站进金圈，电量≥0.8%时持续输电3秒即通关；开灯或离开金圈进度会衰减。'
+6. 结算说明：包装 showResult，win 时在 #resultBody 末尾追加评级说明行（防重复追加，查 innerHTML 是否含'评级规则'）。
+7. 幂等 G._v18b，包装打 __v18b。
+只输出代码。
+--- RAW OUTPUT ---
+
+
+===== v18a.js | provider=aliyun model=qwen4-35b-a3b | 22.9s | usage={"prompt_tokens": 584, "total_tokens": 3643, "completion_tokens": 3059, "prompt_tokens_details": {"cached_tokens": 0, "text_tokens": 584}, "completion_tokens_details": {"reasoning_tokens": 1829}} finish=stop chars=3847 =====
+--- PROMPT (1337 chars) ---
+你是前端游戏工程师。只输出一段可直接拼接到现有单文件游戏 game.js 末尾（bootGame() 之前）的 JS 代码，不要解释，不要 markdown 围栏。代码须自包含 IIFE、try/catch 防崩、不用外部库。
+
+背景：Phaser 游戏《余电》。全局 G（window.G），G.state 取值 menu/play/talent/wardrobe/win/dead。黑暗遮罩是 DOM canvas #darkCanvas（fixed 全屏 z-index:10 pointer-events:none），由 GameScene.prototype.updateDarkness 每帧绘制；其内部逻辑：G.state!=='play' 时 clearRect 清空遮罩 —— 这导致获取天赋（state='talent'）时全屏变亮。DOM overlay：#menu/#wardrobe/#talent/#result 均为 .overlay（z-index:40，背景 rgba(3,6,12,.66)），#tutorial z35（后被改为18），#hud z20，#touchBtns/#joyBase z60。showTalentChoice/openWardrobe/showResult/showMenu/showTutorial 均为全局函数。GameScene 全局类，scene 实例 G.scene，玩家 G.px/G.py。
+
+任务段A：修复 overlay 打开时全屏亮。
+要求：
+1. 包装 GameScene.prototype.updateDarkness：当 G.state 为 talent/wardrobe/win/dead 或 tutorial 打开时，不许遮罩被清空。做法：调用原函数前临时把 G.state 改为 'play'（仅当存在玩家/场景且原状态在上述集合），调用后恢复；但若 G.state==='menu' 则保持原行为（菜单可亮）。注意原函数还依赖 this.player。
+2. 强制层级：#darkCanvas z-index 保持 10 且 display block visibility visible；.overlay 元素 z-index 40、背景加深为 rgba(2,5,10,.78)（面板仍可读）；#tutorial z-index 35。每次 showTalentChoice/openWardrobe/showResult 调用后（包装这些全局函数）重新断言上述样式，并设置 G.darkOverlayKept=true、G.darkOverlayState=G.state 供 QA。
+3. 提供 window.__darkOverlayCheck() 返回 {darkVisible, darkZ, talentZ, wardrobeZ, resultZ, tutorialZ, state, kept}，读取 computed style 或 inline style 数值。
+4. 幂等：G._v18a 防重复包装；包装函数打 __v18a 标记。
+只输出代码。
+--- RAW OUTPUT ---
+(function(){try{
+if(typeof window==='undefined')return;
+if(!window.G)window.G={};
+var G=window.G;
+if(G._v18a)return;
+G._v18a=true;
+
+var KEEP=['talent','wardrobe','win','dead'];
+
+function el(id){try{return document.getElementById(id);}catch(e){return null;}}
+
+function isTutorialOpen(){
+  try{
+    var t=el('tutorial');
+    if(!t)return false;
+    var cs=getComputedStyle(t);
+    return cs.display!=='none'&&cs.visibility!=='hidden';
+  }catch(e){return false;}
+}
+
+/* ---- A1: 包装 updateDarkness，防止遮罩被清空 ---- */
+try{
+  if(window.GameScene&&GameScene.prototype&&GameScene.prototype.updateDarkness&&!GameScene.prototype.updateDarkness.__v18a){
+    var origUD=GameScene.prototype.updateDarkness;
+    var wrapped=function(){
+      try{
+        var st=G.state;
+        var tutOpen=isTutorialOpen();
+        var keep=(KEEP.indexOf(st)>=0)||(tutOpen&&st!=='menu');
+        var hasPlayer=!!(this&&this.player)||G.px!=null||G.py!=null;
+        var hasScene=!!G.scene;
+        if(keep&&st!=='menu'&&hasScene&&hasPlayer){
+          var prev=G.state;
+          G.state='play';
+          try{
+            return origUD.apply(this,arguments);
+          }finally{
+            G.state=prev;
+          }
+        }
+        return origUD.apply(this,arguments);
+      }catch(e){
+        try{
+          if(G.state)G.state=G.state;
+          return origUD.apply(this,arguments);
+        }catch(_){return undefined;}
+      }
+    };
+    wrapped.__v18a=true;
+    GameScene.prototype.updateDarkness=wrapped;
+  }
+}catch(e){}
+
+/* ---- A2: 强制层级与背景 ---- */
+function forceDarkStyles(){
+  try{
+    var dc=el('darkCanvas');
+    if(dc&&dc.style){
+      dc.style.zIndex='10';
+      dc.style.display='block';
+      dc.style.visibility='visible';
+      try{dc.style.position='fixed';}catch(e){}
+    }
+    var ovs=document.querySelectorAll('.overlay');
+    for(var i=0;i<ovs.length;i++){
+      var ov=ovs[i];
+      if(!ov||!ov.style)continue;
+      if(ov.id==='tutorial'){
+        ov.style.zIndex='35';
+        ov.style.background='rgba(2,5,10,.78)';
+        ov.style.backgroundColor='rgba(2,5,10,.78)';
+      }else{
+        ov.style.zIndex='40';
+        ov.style.background='rgba(2,5,10,.78)';
+        ov.style.backgroundColor='rgba(2,5,10,.78)';
+      }
+    }
+  }catch(e){}
+}
+
+function markKeep(){
+  try{
+    forceDarkStyles();
+    G.darkOverlayKept=true;
+    G.darkOverlayState=G.state;
+  }catch(e){}
+}
+
+/* ---- 包装全局 overlay 打开函数 ---- */
+function wrapGlobal(name){
+  try{
+    var f=window[name];
+    if(typeof f==='function'&&!f.__v18a){
+      var w=function(){
+        var r;
+        try{r=f.apply(this,arguments);}finally{}
+        try{markKeep();}catch(e){}
+        try{setTimeout(markKeep,0);}catch(e){}
+        try{setTimeout(markKeep,120);}catch(e){}
+        return r;
+      };
+      w.__v18a=true;
+      window[name]=w;
+    }
+  }catch(e){}
+}
+wrapGlobal('showTalentChoice');
+wrapGlobal('openWardrobe');
+wrapGlobal('showResult');
+
+try{forceDarkStyles();}catch(e){}
+try{setTimeout(markKeep,300);}catch(e){}
+
+/* ---- A3: QA 检查 ---- */
+function readZ(id){
+  try{
+    var e2=el(id);
+    if(!e2)return null;
+    var cs=getComputedStyle(e2);
+    var v=parseInt(cs.zIndex,10);
+    if(isNaN(v))v=parseInt(e2.style.zIndex,10);
+    return isNaN(v)?null:v;
+  }catch(e){return null;}
+}
+window.__darkOverlayCheck=function(){
+  try{
+    var dc=el('darkCanvas');
+    var darkVisible=false;
+    if(dc){
+      var cs=getComputedStyle(dc);
+      darkVisible=(cs.display!=='none')&&(cs.visibility!=='hidden');
+    }
+    return {
+      darkVisible:darkVisible,
+      darkZ:readZ('darkCanvas'),
+      talentZ:readZ('talent'),
+      wardrobeZ:readZ('wardrobe'),
+      resultZ:readZ('result'),
+      tutorialZ:readZ('tutorial'),
+      state:G.state,
+      kept:!!G.darkOverlayKept
+    };
+  }catch(e){
+    return {error:String(e)};
+  }
+};
+}catch(e){if(window.G)window.G._v18a=window.G._v18a||true;}
+})();
+
+===== v18b.js | provider=aliyun model=qwen4-35b-a3b | 12.9s | usage={"prompt_tokens": 926, "total_tokens": 3147, "completion_tokens": 2221, "prompt_tokens_details": {"cached_tokens": 0, "text_tokens": 926}, "completion_tokens_details": {"reasoning_tokens": 59}} finish=stop chars=6541 =====
+--- PROMPT (1581 chars) ---
+你是前端游戏工程师。只输出一段可直接拼接到现有单文件游戏 game.js 末尾（bootGame() 之前）的 JS 代码，不要解释，不要 markdown 围栏。IIFE、try/catch 防崩、不用外部库。
+
+背景：Phaser 游戏《余电》。全局 G：G.state(menu/play/talent/wardrobe/win/dead)、G.level、G.battery(0..5百分数值)、G.lightOn、G.px/G.py 玩家坐标、G.data.exit={x,y} 出口、G.exitSec 已输电秒数、G.tutorial、G.kills、G.deaths。通关规则（已实现）：找到金色出口门，关灯站在出口圈内（距离<74）持续输电3秒，电量>=0.8%才开始，开灯/离开进度衰减，满3秒通关进下一关。评级：S 剩电>=3.4%且零死亡且击杀>=2；A>=2.2%；B>=1.2%；否则C。DOM：#menu.overlay 内有 .panel，#hud（左上），#hint，#result/#resultBody，教程全局数组 TUT_STEPS（6步，最后一步 title 含出口），showMenu/showResult 全局函数，GameScene.prototype.update(time,delta) 每帧调用。
+
+任务段B：让通关条件一目了然。
+要求：
+1. 创建 DOM 元素（若不存在）：#goalTip（fixed 顶部居中，z-index 26，深色半透明圆角，pointer-events none）显示当前目标；#exitBarWrap（fixed 屏幕中下部居中，z-index 27，宽 min(420px,80vw)，深色底）内含 #exitBarFill（金色填充）与 #exitBarTxt。默认隐藏。
+2. 包装 GameScene.prototype.update：原逻辑后更新目标提示（节流约每150ms）：state==='play' 时显示 #goalTip，文案逻辑：距出口>260：「🎯 目标：找到金色出口门（小地图金块）」；距出口<=260 且开灯：「🚪 出口就在附近！关灯（F）站进金圈输电」；在圈内开灯：「⚠️ 开着灯不能输电，先关灯（F）」；在圈内关灯电量<0.8：「🔋 电量不足0.8%，先去充电桩关灯充电」；在圈内关灯电量>=0.8：「⚡ 输电中…保持关灯别离开金圈」；非 play 隐藏。同步 G.goalText=当前文案。
+3. 输电大进度条：G.exitSec>0 或在圈内时显示 #exitBarWrap，填充宽度 exitSec/3*100%，文字「输电进度 x.x / 3.0 秒」；否则隐藏。G.exitBarPct 同步数值。
+4. 开始界面说明：包装 showMenu，原调用后在 #menu .panel 内插入/更新 #winRule 元素，文案：「🏆 怎么算通关：找到金色出口门 → 关灯站进金圈 → 电量≥0.8% 持续输电3秒（开灯/离开进度会衰减）→ 通关进下一关。评级看剩余电量：S≥3.4%且零死亡击杀≥2，A≥2.2%，B≥1.2%。」样式小字左对齐深色底。菜单初次显示时也要有（直接执行一次插入尝试）。
+5. 教程最后一步文案改写：TUT_STEPS[5].title='🚪 通关：关灯输电3秒'，body='找到金色出口门，关灯站进金圈，电量≥0.8%时持续输电3秒即通关；开灯或离开金圈进度会衰减。'
+6. 结算说明：包装 showResult，win 时在 #resultBody 末尾追加评级说明行（防重复追加，查 innerHTML 是否含'评级规则'）。
+7. 幂等 G._v18b，包装打 __v18b。
+只输出代码。
+--- RAW OUTPUT ---
+(function(){
+  try{
+    if(typeof G==='undefined'||!G) return;
+    if(G._v18b) return;
+    G._v18b=true;
+
+    // ---------- 1. DOM 元素 ----------
+    function el(id,tag,css,parent){
+      var e=document.getElementById(id);
+      if(!e){
+        e=document.createElement(tag||'div');
+        e.id=id;
+        if(css) e.style.cssText=css;
+        (parent||document.body).appendChild(e);
+      }
+      return e;
+    }
+    var goalTip=el('goalTip','div','position:fixed;top:14px;left:50%;transform:translateX(-50%);z-index:26;background:rgba(10,14,22,.78);color:#e8f0ff;font:13px/1.5 "Microsoft YaHei",sans-serif;padding:8px 16px;border-radius:10px;pointer-events:none;display:none;max-width:88vw;text-align:center;box-shadow:0 2px 10px rgba(0,0,0,.4);');
+    var barWrap=el('exitBarWrap','div','position:fixed;left:50%;bottom:12%;transform:translateX(-50%);z-index:27;width:min(420px,80vw);background:rgba(8,10,16,.8);border:1px solid rgba(255,215,80,.35);border-radius:10px;padding:8px 10px 10px;pointer-events:none;display:none;text-align:center;box-shadow:0 2px 12px rgba(0,0,0,.5);');
+    var barTrack=document.createElement('div');
+    barTrack.style.cssText='width:100%;height:12px;background:rgba(255,255,255,.08);border-radius:6px;overflow:hidden;margin-top:2px;';
+    var barFill=el('exitBarFill','div','height:100%;width:0%;background:linear-gradient(90deg,#ffd24a,#ffb020);border-radius:6px;transition:width .08s linear;');
+    barTrack.appendChild(barFill);
+    barWrap.appendChild(barTrack);
+    var barTxt=el('exitBarTxt','div','color:#ffe28a;font:12px/1.6 "Microsoft YaHei",sans-serif;margin-top:5px;');
+    barTxt.textContent='输电进度 0.0 / 3.0 秒';
+    barWrap.appendChild(barTxt);
+
+    // ---------- 5. 教程最后一步文案 ----------
+    try{
+      if(typeof TUT_STEPS!=='undefined'&&TUT_STEPS&&TUT_STEPS.length>=6){
+        TUT_STEPS[5].title='🚪 通关：关灯输电3秒';
+        TUT_STEPS[5].body='找到金色出口门，关灯站进金圈，电量≥0.8%时持续输电3秒即通关；开灯或离开金圈进度会衰减。';
+      }
+    }catch(e2){}
+
+    // ---------- 2 & 3. 包装 update ----------
+    var lastGoalT=0;
+    function distExit(){
+      try{
+        if(!G.data||!G.data.exit) return 99999;
+        var dx=(G.px||0)-G.data.exit.x, dy=(G.py||0)-G.data.exit.y;
+        return Math.sqrt(dx*dx+dy*dy);
+      }catch(e){ return 99999; }
+    }
+    if(typeof GameScene!=='undefined'&&GameScene.prototype&&GameScene.prototype.update){
+      var _u18b=GameScene.prototype.update;
+      if(!_u18b.__v18b){
+        var wrapped=function(time,delta){
+          if(typeof _u18b==='function'){ try{ _u18b.call(this,time,delta); }catch(e){} }
+          try{
+            var now=(typeof performance!=='undefined'?performance.now():Date.now());
+            var isPlay=(G.state==='play');
+            // goalTip
+            if(isPlay){
+              if(now-lastGoalT>150){
+                lastGoalT=now;
+                var d=distExit();
+                var bat=+(G.battery||0);
+                var txt='';
+                if(d>260){
+                  txt='🎯 目标：找到金色出口门（小地图金块）';
+                }else if(d<=74){
+                  if(G.lightOn){
+                    txt='⚠️ 开着灯不能输电，先关灯（F）';
+                  }else if(bat<0.8){
+                    txt='🔋 电量不足0.8%，先去充电桩关灯充电';
+                  }else{
+                    txt='⚡ 输电中…保持关灯别离开金圈';
+                  }
+                }else{
+                  if(G.lightOn){
+                    txt='🚪 出口就在附近！关灯（F）站进金圈输电';
+                  }else{
+                    txt='🚪 出口就在附近！站进金圈（保持关灯）';
+                  }
+                }
+                if(goalTip.textContent!==txt) goalTip.textContent=txt;
+                G.goalText=txt;
+              }
+              goalTip.style.display='block';
+            }else{
+              goalTip.style.display='none';
+              G.goalText='';
+            }
+            // exit bar
+            var d2=isPlay?distExit():99999;
+            var inCircle=(d2<=74);
+            var sec=+(G.exitSec||0);
+            if(isPlay&&(sec>0||inCircle)){
+              var pct=Math.max(0,Math.min(100,sec/3*100));
+              G.exitBarPct=pct;
+              barFill.style.width=pct+'%';
+              barTxt.textContent='输电进度 '+sec.toFixed(1)+' / 3.0 秒';
+              barWrap.style.display='block';
+            }else{
+              G.exitBarPct=0;
+              barWrap.style.display='none';
+            }
+          }catch(e){}
+        };
+        wrapped.__v18b=true;
+        GameScene.prototype.update=wrapped;
+      }
+    }
+
+    // ---------- 4. 菜单说明 ----------
+    function injectWinRule(){
+      try{
+        var panel=document.querySelector('#menu .panel');
+        if(!panel) return;
+        var w=document.getElementById('winRule');
+        var txt='🏆 怎么算通关：找到金色出口门 → 关灯站进金圈 → 电量≥0.8% 持续输电3秒（开灯/离开进度会衰减）→ 通关进下一关。评级看剩余电量：S≥3.4%且零死亡击杀≥2，A≥2.2%，B≥1.2%。';
+        if(!w){
+          w=document.createElement('div');
+          w.id='winRule';
+          w.style.cssText='margin-top:10px;padding:8px 10px;background:rgba(0,0,0,.35);border-radius:8px;color:#cfd8e8;font-size:12px;line-height:1.6;text-align:left;';
+          panel.appendChild(w);
+        }
+        if(w.textContent!==txt) w.textContent=txt;
+      }catch(e){}
+    }
+    if(typeof showMenu==='function'){
+      var _m18b=showMenu;
+      if(!_m18b.__v18b){
+        var wm=function(){
+          var r=_m18b.apply(this,arguments);
+          try{ injectWinRule(); }catch(e){}
+          return r;
+        };
+        wm.__v18b=true;
+        if(typeof window!=='undefined') window.showMenu=wm; else showMenu=wm;
+      }
+    }
+    try{ injectWinRule(); }catch(e){}
+
+    // ---------- 6. 结算说明 ----------
+    if(typeof showResult==='function'){
+      var _r18b=showResult;
+      if(!_r18b.__v18b){
+        var wr=function(){
+          var r=_r18b.apply(this,arguments);
+          try{
+            if(G.state==='win'){
+              var body=document.getElementById('resultBody');
+              if(body&&(body.innerHTML||'').indexOf('评级规则')===-1){
+                var line=document.createElement('div');
+                line.style.cssText='margin-top:8px;padding:6px 8px;background:rgba(0,0,0,.3);border-radius:6px;color:#aebacb;font-size:12px;line-height:1.6;text-align:left;';
+                line.innerHTML='<b>评级规则</b>：S＝剩电≥3.4% 且零死亡且击杀≥2；A＝剩电≥2.2%；B＝剩电≥1.2%；否则 C。';
+                body.appendChild(line);
+              }
+            }
+          }catch(e){}
+          return r;
+        };
+        wr.__v18b=true;
+        if(typeof window!=='undefined') window.showResult=wr; else showResult=wr;
+      }
+    }
+  }catch(err){ if(typeof console!=='undefined'&&console.warn) console.warn('[v18b]',err); }
+})();
+
+===== v18c-tencent.js | provider=tencent model=mimo-v2.6-pro | 23.1s | usage={"prompt_tokens": 1324, "completion_tokens": 1024, "total_tokens": 2348, "prompt_tokens_details": {"cached_tokens": 0}, "completion_tokens_details": {"reasoning_tokens": 1028}} finish=length chars=0 =====
+--- PROMPT (2382 chars) ---
+你是前端游戏工程师。只输出一段可直接拼接到现有单文件游戏 game.js 末尾（bootGame() 之前，已有 v18a/v18b 段）的 JS，不要解释，不要 markdown 围栏。IIFE、try/catch、不用外部库、幂等 G._v18c。
+
+背景：全局 G：state/level/battery(0..5)/lightOn/px/py/data.exit{x,y}/exitSec/chargeT/kills/deaths/time/tutorial/talents/skin/unlocked/bestLevel/exploredRooms/exploredCount/heat/heatLock/overheated。GameScene.prototype.updateSystems(dt) 内有旧出口逻辑（chargeT 每秒+1/5、扣电0.26/秒下限0.30、finishWin）且已被 v17 包装（exitSec 累计、扣0.10/秒、电量>=0.8才累计、finishWin 需 exitSec>=3）。双重扣电导致 0.8% 到达无法通关。showResult(win) 已被包装（旧评级 S需剩电>=3.4零死亡击杀>=2，满电输电后剩3.18拿不到S），#resultBody 显示评级 <b>X</b>，v18b 追加了「评级规则」旧文案，#winRule 是菜单通关说明（含旧评级文案）。startLevel(n,t) 全局函数。finishWin() 全局。setHint(t) 全局。
+
+任务段C：
+1. 出口统一一套逻辑：包装 GameScene.prototype.updateSystems 为最外层。调用原函数前快照 battery/chargeT/exitSec；原函数后按统一规则覆盖：计算距出口 dist（用 G.px/py 与 G.data.exit）。非教程且 state==='play' 时：
+   - 在圈内(dist<74)且关灯且快照电量>=0.8：exitSec=快照exitSec+dt；battery=快照battery-0.20*dt（3秒总耗0.6%）；chargeT=exitSec/3；G.transmitting=true；若 exitSec>=3 调用 finishWin()。
+   - 在圈内关灯但电量<0.8：battery=快照battery（不扣电）；exitSec=max(0,快照exitSec-dt*0.5)；transmitting=false。
+   - 在圈内开灯或圈外：exitSec=max(0,快照exitSec-dt*0.5)；transmitting=false；battery 保持原函数结果但若在圈内开灯则恢复快照电量（防旧逻辑扣电，旧逻辑开灯本不扣，保险）。
+   教程时不干预。dt 钳制 0..0.05。注意原函数内部可能已调用 finishWin 被 v17 门槛拦截，无妨；若原函数已使 state 变 win 则不要覆盖。
+   这样 0.8/1.5/3/5% 到达无干扰均可通关，结束电量分别为约0.2/0.9/2.4/4.4。
+2. 综合评分：包装 showResult 为最外层（在 v18b 之后拼接即最外层）。原调用后 win 时计算：battScore=battery/5*40；killScore=min(kills,6)/6*25；deathScore=deaths===0?20:max(0,20-deaths*8)；timeScore=time<=90?15:time<=180?10:time<=300?5:0；total=四者之和（保留1位小数存 G.lastScore，G.scoreParts={batt,kill,death,time}）。评级 S>=60、A>=50、B>=38、否则C，存 G.lastGrade，替换 #resultBody 内 <b>X</b> 为新评级，并把其中「评级规则」那行文案替换/追加为新规则：「评级规则：综合分=剩余电量(40)+击杀(25)+零死亡(20)+时间(15)，S≥60 A≥50 B≥38。潜行快通或战斗清怪都能S。」防重复。验证可达：潜行剩电3.18零击杀零死亡60秒=25.4+0+20+15=60.4 S；战斗剩电2.2击杀6零死亡150秒=17.6+25+20+10=72.6 S。
+   同时更新 #winRule 文案中的评级部分为新规则（若元素存在则整段重写为通关说明+新评级；不存在则等 showMenu 时由 v18b 创建后本段 setInterval 或包装 showMenu 再修正——简单做法：包装 showMenu，原调用后修正 #winRule 文案）。
+3. 新关卡状态重置：包装 startLevel 为最外层，原调用后重置：exploredRooms={}、exploredCount=0、exitSec=0、chargeT=0、heatLock=0、overheated=false、heat=0、kills=0、deaths=0、goalText=''、exitBarPct=0、transmitting=false。保留 talents/skin/unlocked/bestLevel 不动。
+4. 版本标题：G.version='v18'；document.title='余电 v18 · 只剩5%电量'；页面中文本含 'v16'/'V16' 的元素（h1 等）替换为 v18/V18（遍历 h1,.title,#menuLevel 等少量选择器即可，不要全 DOM 遍历大文本）。
+只输出代码。
+--- RAW OUTPUT ---
+
+
+===== v18c.js | provider=aliyun model=qwen4-35b-a3b | 47.7s | usage={"prompt_tokens": 1286, "total_tokens": 8115, "completion_tokens": 6829, "prompt_tokens_details": {"cached_tokens": 0, "text_tokens": 1286}, "completion_tokens_details": {"reasoning_tokens": 5399}} finish=stop chars=4249 =====
+--- PROMPT (2382 chars) ---
+你是前端游戏工程师。只输出一段可直接拼接到现有单文件游戏 game.js 末尾（bootGame() 之前，已有 v18a/v18b 段）的 JS，不要解释，不要 markdown 围栏。IIFE、try/catch、不用外部库、幂等 G._v18c。
+
+背景：全局 G：state/level/battery(0..5)/lightOn/px/py/data.exit{x,y}/exitSec/chargeT/kills/deaths/time/tutorial/talents/skin/unlocked/bestLevel/exploredRooms/exploredCount/heat/heatLock/overheated。GameScene.prototype.updateSystems(dt) 内有旧出口逻辑（chargeT 每秒+1/5、扣电0.26/秒下限0.30、finishWin）且已被 v17 包装（exitSec 累计、扣0.10/秒、电量>=0.8才累计、finishWin 需 exitSec>=3）。双重扣电导致 0.8% 到达无法通关。showResult(win) 已被包装（旧评级 S需剩电>=3.4零死亡击杀>=2，满电输电后剩3.18拿不到S），#resultBody 显示评级 <b>X</b>，v18b 追加了「评级规则」旧文案，#winRule 是菜单通关说明（含旧评级文案）。startLevel(n,t) 全局函数。finishWin() 全局。setHint(t) 全局。
+
+任务段C：
+1. 出口统一一套逻辑：包装 GameScene.prototype.updateSystems 为最外层。调用原函数前快照 battery/chargeT/exitSec；原函数后按统一规则覆盖：计算距出口 dist（用 G.px/py 与 G.data.exit）。非教程且 state==='play' 时：
+   - 在圈内(dist<74)且关灯且快照电量>=0.8：exitSec=快照exitSec+dt；battery=快照battery-0.20*dt（3秒总耗0.6%）；chargeT=exitSec/3；G.transmitting=true；若 exitSec>=3 调用 finishWin()。
+   - 在圈内关灯但电量<0.8：battery=快照battery（不扣电）；exitSec=max(0,快照exitSec-dt*0.5)；transmitting=false。
+   - 在圈内开灯或圈外：exitSec=max(0,快照exitSec-dt*0.5)；transmitting=false；battery 保持原函数结果但若在圈内开灯则恢复快照电量（防旧逻辑扣电，旧逻辑开灯本不扣，保险）。
+   教程时不干预。dt 钳制 0..0.05。注意原函数内部可能已调用 finishWin 被 v17 门槛拦截，无妨；若原函数已使 state 变 win 则不要覆盖。
+   这样 0.8/1.5/3/5% 到达无干扰均可通关，结束电量分别为约0.2/0.9/2.4/4.4。
+2. 综合评分：包装 showResult 为最外层（在 v18b 之后拼接即最外层）。原调用后 win 时计算：battScore=battery/5*40；killScore=min(kills,6)/6*25；deathScore=deaths===0?20:max(0,20-deaths*8)；timeScore=time<=90?15:time<=180?10:time<=300?5:0；total=四者之和（保留1位小数存 G.lastScore，G.scoreParts={batt,kill,death,time}）。评级 S>=60、A>=50、B>=38、否则C，存 G.lastGrade，替换 #resultBody 内 <b>X</b> 为新评级，并把其中「评级规则」那行文案替换/追加为新规则：「评级规则：综合分=剩余电量(40)+击杀(25)+零死亡(20)+时间(15)，S≥60 A≥50 B≥38。潜行快通或战斗清怪都能S。」防重复。验证可达：潜行剩电3.18零击杀零死亡60秒=25.4+0+20+15=60.4 S；战斗剩电2.2击杀6零死亡150秒=17.6+25+20+10=72.6 S。
+   同时更新 #winRule 文案中的评级部分为新规则（若元素存在则整段重写为通关说明+新评级；不存在则等 showMenu 时由 v18b 创建后本段 setInterval 或包装 showMenu 再修正——简单做法：包装 showMenu，原调用后修正 #winRule 文案）。
+3. 新关卡状态重置：包装 startLevel 为最外层，原调用后重置：exploredRooms={}、exploredCount=0、exitSec=0、chargeT=0、heatLock=0、overheated=false、heat=0、kills=0、deaths=0、goalText=''、exitBarPct=0、transmitting=false。保留 talents/skin/unlocked/bestLevel 不动。
+4. 版本标题：G.version='v18'；document.title='余电 v18 · 只剩5%电量'；页面中文本含 'v16'/'V16' 的元素（h1 等）替换为 v18/V18（遍历 h1,.title,#menuLevel 等少量选择器即可，不要全 DOM 遍历大文本）。
+只输出代码。
+--- RAW OUTPUT ---
+;(function(){
+'use strict';
+try{
+  if(typeof G==='undefined'||!G)return;
+  if(G._v18c)return;
+  G._v18c=true;
+  var RULE='评级规则：综合分=剩余电量(40)+击杀(25)+零死亡(20)+时间(15)，S≥60 A≥50 B≥38。潜行快通或战斗清怪都能S。';
+  var WIN_DESC='通关说明：蓄满电后抵达出口光圈，保持关灯原地输电3秒即可通关。';
+  function fixWinRule(){
+    try{
+      var el=document.getElementById('winRule');
+      if(el){el.innerHTML=WIN_DESC+RULE;}
+    }catch(e){}
+  }
+  try{
+    if(typeof GameScene!=='undefined'&&GameScene.prototype&&typeof GameScene.prototype.updateSystems==='function'){
+      var _upd=GameScene.prototype.updateSystems;
+      GameScene.prototype.updateSystems=function(dt){
+        var d=(typeof dt==='number'&&isFinite(dt))?Math.min(0.05,Math.max(0,dt)):0;
+        var sB=Number(G.battery)||0,sE=Number(G.exitSec)||0;
+        _upd.call(this,d);
+        try{
+          if(G.state==='win')return;
+          if(G.tutorial)return;
+          if(G.state!=='play')return;
+          var ex=G.data&&G.data.exit;
+          if(!ex||typeof ex.x!=='number'||typeof ex.y!=='number')return;
+          var dx=(Number(G.px)||0)-ex.x,dy=(Number(G.py)||0)-ex.y;
+          var dist=Math.sqrt(dx*dx+dy*dy);
+          var inside=dist<74;
+          var lightOff=!G.lightOn;
+          if(inside&&lightOff&&sB>=0.8){
+            G.exitSec=sE+d;
+            G.battery=Math.max(0,sB-0.20*d);
+            G.chargeT=G.exitSec/3;
+            G.transmitting=true;
+            if(G.exitSec>=3&&typeof finishWin==='function')finishWin();
+          }else if(inside&&lightOff){
+            G.battery=sB;
+            G.exitSec=Math.max(0,sE-d*0.5);
+            G.transmitting=false;
+          }else{
+            G.exitSec=Math.max(0,sE-d*0.5);
+            G.transmitting=false;
+            if(inside&&G.lightOn)G.battery=sB;
+          }
+        }catch(e){}
+      };
+    }
+  }catch(e){}
+  function gradeOf(t){return t>=60?'S':t>=50?'A':t>=38?'B':'C';}
+  try{
+    var _sr=(typeof showResult==='function')?showResult:null;
+    if(_sr){
+      window.showResult=function(){
+        var r=_sr.apply(this,arguments);
+        try{
+          if(arguments[0]){
+            var batt=Math.max(0,Math.min(5,Number(G.battery)||0));
+            var kills=Number(G.kills)||0,deaths=Number(G.deaths)||0,time=Number(G.time)||0;
+            var pB=batt/5*40,pK=Math.min(kills,6)/6*25;
+            var pD=deaths===0?20:Math.max(0,20-deaths*8);
+            var pT=time<=90?15:time<=180?10:time<=300?5:0;
+            var total=Math.round((pB+pK+pD+pT)*10)/10;
+            G.lastScore=total;
+            G.scoreParts={batt:Math.round(pB*10)/10,kill:Math.round(pK*10)/10,death:pD,time:pT};
+            var g=gradeOf(total);
+            G.lastGrade=g;
+            var el=document.getElementById('resultBody');
+            if(el){
+              var h=el.innerHTML||'';
+              h=h.replace(/<b>[^<]*<\/b>/,'<b>'+g+'</b>');
+              h=h.replace(/评级规则[^<]*/g,'');
+              if(h.indexOf(RULE)<0){h+='<br>'+RULE;}
+              el.innerHTML=h;
+            }
+          }
+        }catch(e){}
+        return r;
+      };
+    }
+  }catch(e){}
+  try{
+    if(typeof showMenu==='function'){
+      var _sm=showMenu;
+      window.showMenu=function(){
+        var r=_sm.apply(this,arguments);
+        try{fixWinRule();}catch(e){}
+        return r;
+      };
+    }
+  }catch(e){}
+  try{
+    if(typeof startLevel==='function'){
+      var _sl=startLevel;
+      window.startLevel=function(){
+        var r=_sl.apply(this,arguments);
+        try{
+          G.exploredRooms={};G.exploredCount=0;G.exitSec=0;G.chargeT=0;
+          G.heatLock=0;G.overheated=false;G.heat=0;G.kills=0;G.deaths=0;
+          G.goalText='';G.exitBarPct=0;G.transmitting=false;
+        }catch(e){}
+        return r;
+      };
+    }
+  }catch(e){}
+  try{
+    G.version='v18';
+    if(typeof document!=='undefined'&&document){
+      document.title='余电 v18 · 只剩5%电量';
+      var sels=['h1','.title','#menuLevel','.subtitle'];
+      for(var i=0;i<sels.length;i++){
+        var list=document.querySelectorAll(sels[i]);
+        for(var j=0;j<list.length;j++){
+          var n=list[j];
+          if(n&&n.innerHTML&&/v16|V16/.test(n.innerHTML)){
+            n.innerHTML=n.innerHTML.replace(/v16/g,'v18').replace(/V16/g,'V18');
+          }
+        }
+      }
+      fixWinRule();
+    }
+  }catch(e){}
+}catch(e){}
+})();
+
+===== v18d.js | provider=aliyun model=qwen4-35b-a3b | 75.9s | usage={"prompt_tokens": 1123, "total_tokens": 10169, "completion_tokens": 9046, "prompt_tokens_details": {"cached_tokens": 0, "text_tokens": 1123}, "completion_tokens_details": {"reasoning_tokens": 5142}} finish=stop chars=12195 =====
+--- PROMPT (2305 chars) ---
+你是前端游戏工程师。只输出一段可直接拼接到现有单文件游戏 game.js 末尾（bootGame() 之前，已有 v18a/b/c 段）的 JS，不要解释，不要 markdown 围栏。IIFE、try/catch、不用外部库、幂等 G._v18d。
+
+背景：全局 G：state/lightOn/heat(0..100)/heatLock(秒)/overheated/battery/px/py/aimAngle/focus/data{rooms:[{x,y,w,h,blocks:[{x,y,w,h}]}],exit}/scene。过热锁定4秒，旧 toggleLight 提示在 heatLock 为0但 overheated 时误报2秒；且 heatLock 归零时若 heat>=40，overheated 可能永久卡住。#heatBar/#heatBarWrap 是温度条。GameScene.prototype 有 hurtPlayer(d,dr)、onEshotPlayer(p,s)、onEnemyTouch(p,s)（s 为精灵含 x/y）、update(time,delta)、updateDarkness()（DOM #darkCanvas z10 已绘制黑暗+扇形，坐标换算：屏幕=(世界-cam.scroll)*k+rect.left，k=canvasRect.width/cam.width）。旧受击方向用最近敌人算角度存 G.lastHurtAngle 并显示 #hurtDir 箭头（rotate(ang*180/PI+90)）。setHint(t) 全局。
+
+任务段D：
+1. 过热提示同步：包装 GameScene.prototype.update（最外层）：原调用后，若 overheated 且 heatLock<=0：heat=max(0,heat-22*dt)，heat<40 时 overheated=false。计算 G.heatRemain = overheated ? max(heatLock, max(0,(heat-40)/22)) : 0（秒，1位小数）。创建/更新 #heatTxt（fixed 顶部居中温度条下方，z26，小字橙色，pointer-events none）：overheated 时显示「🔥 过热散热中 x.xs」，否则隐藏。
+   包装全局 toggleLight：若 !lightOn 且 (overheated||heatLock>0)：setHint('手电过热，散热中 '+heatRemain.toFixed(1)+'s')，G.heatHintSec=heatRemain，不开灯 return false；否则走原函数。提示秒数必须与实际锁定剩余一致，不许出现2秒误报。
+2. 受击方向用实际来源：包装 onEshotPlayer/onEnemyTouch：调用原函数前记录 G._pendingHurtSrc={x:s.x,y:s.y,at:Date.now()}。包装 hurtPlayer(d,dr,src)：来源 = src || (pending 且 500ms 内 ? pending : null)；若有来源：G.lastHurtSrc=来源，G.lastHurtAngle=atan2(src.y-G.py,src.x-G.px)，G.lastHurtAt=Date.now()；原调用后 650ms 内用 setInterval(50ms) 持续把 G.lastHurtAngle 纠正为来源角度并设置 #hurtDir 显示与 rotate，防旧最近敌人逻辑覆盖。无来源时不编造（保留旧行为）。
+3. 墙体阴影近似+低电闪烁：包装 GameScene.prototype.updateDarkness（在 v18a 包装之后即最外层）：先调原函数（已画黑暗与扇形），然后在 #darkCanvas 上补画：仅 state 在 play/talent/wardrobe/win/dead 且 lightOn 时：取 G.scene.cameras.main、#game canvas rect 算 k 与玩家屏幕坐标；遍历 G.data.rooms[].blocks，块中心距玩家 < 扇形范围([430,340,260][focus])+80 且块在玩家前方半平面（与 aimAngle 夹角<1.2 rad）的块：把块矩形四角转屏幕坐标，沿「玩家->角」方向外推 260*k 像素得投影四角，填充多边形（近边两角+投影两角，取矩形四角中角度最小/最大两角作近边）颜色 rgba(1,3,10,0.92)。统计 G.shadowCount=本帧阴影数，G.shadowOk=true。
+   低电闪烁：battery<0.8 且 lightOn 时，叠加全屏 rgba(1,3,10,alpha) alpha=0.10+0.10*sin(Date.now()/90) 且随机偶发 0.25，G.flickerOk=true，G.flickerAlpha=alpha；否则 flickerAlpha=0。
+   注意不要清掉原遮罩，只叠加绘制；getContext('2d') 取同一 canvas，setTransform 用 devicePixelRatio（上限2，与原绘制一致：原代码 setTransform(dpr,0,0,dpr,0,0) 后用 CSS 像素坐标）。
+只输出代码。
+--- RAW OUTPUT ---
+;(function(){
+  try{
+    if (typeof G === 'undefined' || !G) return;
+    if (G._v18d) return;
+    G._v18d = true;
+
+    var nowMs = function(){ return Date.now(); };
+    function sceneProto(){
+      try{
+        var s = G.scene;
+        if (s && s.constructor && s.constructor.prototype) return s.constructor.prototype;
+      }catch(e){}
+      try{ if (window.GameScene && window.GameScene.prototype) return window.GameScene.prototype; }catch(e){}
+      return null;
+    }
+    function pick(holderA, holderB, key){
+      try{ if (holderA && typeof holderA[key] !== 'undefined') return holderA[key]; }catch(e){}
+      try{ if (holderB && typeof holderB[key] !== 'undefined') return holderB[key]; }catch(e){}
+      return undefined;
+    }
+    function computeRemain(lock, heat){
+      var r = 0;
+      try{
+        if (typeof lock === 'number' && lock > r) r = lock;
+        var h = Math.max(0, ((typeof heat === 'number' ? heat : 0) - 40) / 22);
+        if (h > r) r = h;
+      }catch(e){}
+      return Math.round(r * 10) / 10;
+    }
+    function norm(a){
+      while (a > Math.PI) a -= Math.PI * 2;
+      while (a < -Math.PI) a += Math.PI * 2;
+      return a;
+    }
+
+    /* ---------- #heatTxt ---------- */
+    function ensureHeatTxt(){
+      var el = document.getElementById('heatTxt');
+      if (!el){
+        el = document.createElement('div');
+        el.id = 'heatTxt';
+        el.style.cssText = 'position:fixed;left:50%;top:48px;transform:translateX(-50%);z-index:26;' +
+          'font:12px/1.2 system-ui,-apple-system,"Segoe UI",sans-serif;color:#ff9a3c;' +
+          'pointer-events:none;white-space:nowrap;text-shadow:0 1px 3px #000;display:none;';
+        (document.body || document.documentElement).appendChild(el);
+      }
+      try{
+        var wrap = document.getElementById('heatBarWrap') || document.getElementById('heatBar');
+        if (wrap && wrap.getBoundingClientRect){
+          var r = wrap.getBoundingClientRect();
+          if (r && r.height) el.style.top = Math.max(2, Math.round(r.bottom + 4)) + 'px';
+        }
+      }catch(e){}
+      return el;
+    }
+
+    var proto = sceneProto();
+
+    /* ---------- 1. 过热同步：包装 update ---------- */
+    if (proto && typeof proto.update === 'function' && !proto.update.__v18d){
+      var origUpdate = proto.update;
+      var wUpdate = function(time, delta){
+        var r = origUpdate.apply(this, arguments);
+        try{
+          var s = this, g = G;
+          var hasS = (s && typeof s.heat !== 'undefined');
+          var heat = hasS ? (s.heat || 0) : (g.heat || 0);
+          var lock = hasS ? (s.heatLock || 0) : (g.heatLock || 0);
+          var over = hasS ? !!s.overheated : !!g.overheated;
+          var dt = delta;
+          if (typeof dt !== 'number' || !isFinite(dt) || dt <= 0) dt = 16;
+          if (dt > 3) dt = dt / 1000;
+          if (dt > 0.5) dt = 0.5;
+          if (over && lock <= 0){
+            var nh = Math.max(0, heat - 22 * dt);
+            heat = nh;
+            if (hasS) s.heat = nh; else g.heat = nh;
+            if (nh < 40){
+              over = false;
+              if (hasS) s.overheated = false; else g.overheated = false;
+            }
+          }
+          var remain = over ? computeRemain(lock, heat) : 0;
+          g.heatRemain = remain;
+          var el = ensureHeatTxt();
+          if (over){
+            el.textContent = '🔥 过热散热中 ' + remain.toFixed(1) + 's';
+            el.style.display = 'block';
+          } else {
+            el.textContent = '';
+            el.style.display = 'none';
+          }
+        }catch(e){}
+        return r;
+      };
+      wUpdate.__v18d = true;
+      proto.update = wUpdate;
+    }
+
+    /* ---------- 1b. 包装 toggleLight ---------- */
+    try{
+      var tgt = null;
+      if (typeof window.toggleLight === 'function') tgt = window;
+      if (!tgt && typeof G.toggleLight === 'function') tgt = G;
+      if (tgt && typeof tgt.toggleLight === 'function' && !tgt.toggleLight.__v18d){
+        var origToggle = tgt.toggleLight;
+        var wToggle = function(){
+          try{
+            var over = !!pick(G, G.scene, 'overheated');
+            var lock = pick(G, G.scene, 'heatLock') || 0;
+            var heat = pick(G, G.scene, 'heat') || 0;
+            var lightOn = !!pick(G, G.scene, 'lightOn');
+            if (!lightOn && (over || lock > 0)){
+              var remain = computeRemain(lock, heat);
+              G.heatRemain = remain;
+              G.heatHintSec = remain;
+              if (typeof G.setHint === 'function') G.setHint('手电过热，散热中 ' + remain.toFixed(1) + 's');
+              return false;
+            }
+          }catch(e){}
+          return origToggle.apply(this, arguments);
+        };
+        wToggle.__v18d = true;
+        tgt.toggleLight = wToggle;
+      }
+    }catch(e){}
+
+    /* ---------- 2. 受击方向用实际来源 ---------- */
+    function startHurtDirLock(){
+      try{
+        if (G._hurtDirTimer){ clearInterval(G._hurtDirTimer); G._hurtDirTimer = null; }
+        var end = nowMs() + 650;
+        var tick = function(){
+          try{
+            if (nowMs() > end){
+              if (G._hurtDirTimer){ clearInterval(G._hurtDirTimer); G._hurtDirTimer = null; }
+              return;
+            }
+            var src = G.lastHurtSrc;
+            if (!src || typeof src.x !== 'number') return;
+            var ang = Math.atan2((src.y || 0) - (G.py || 0), (src.x || 0) - (G.px || 0));
+            G.lastHurtAngle = ang;
+            G.lastHurtAt = nowMs();
+            var el = document.getElementById('hurtDir');
+            if (el){
+              el.style.display = 'block';
+              el.style.transform = 'rotate(' + (ang * 180 / Math.PI + 90) + 'deg)';
+            }
+          }catch(e){}
+        };
+        tick();
+        G._hurtDirTimer = setInterval(tick, 50);
+      }catch(e){}
+    }
+
+    if (proto){
+      var srcHooks = ['onEshotPlayer', 'onEnemyTouch'];
+      for (var hi = 0; hi < srcHooks.length; hi++){
+        (function(name){
+          try{
+            var f = proto[name];
+            if (typeof f !== 'function' || f.__v18d) return;
+            var w = function(){
+              try{
+                var s = arguments[1];
+                if (s && typeof s.x === 'number' && typeof s.y === 'number'){
+                  G._pendingHurtSrc = { x: s.x, y: s.y, at: nowMs() };
+                }
+              }catch(e){}
+              return f.apply(this, arguments);
+            };
+            w.__v18d = true;
+            proto[name] = w;
+          }catch(e){}
+        })(srcHooks[hi]);
+      }
+
+      try{
+        if (typeof proto.hurtPlayer === 'function' && !proto.hurtPlayer.__v18d){
+          var origHurt = proto.hurtPlayer;
+          var wHurt = function(d, dr, src){
+            var source = null;
+            try{
+              if (src && typeof src.x === 'number' && typeof src.y === 'number') source = { x: src.x, y: src.y };
+              if (!source){
+                var p = G._pendingHurtSrc;
+                if (p && typeof p.x === 'number' && (nowMs() - p.at) < 500) source = { x: p.x, y: p.y };
+              }
+            }catch(e){}
+            if (source){
+              G.lastHurtSrc = source;
+              G.lastHurtAngle = Math.atan2(source.y - (G.py || 0), source.x - (G.px || 0));
+              G.lastHurtAt = nowMs();
+            }
+            var r = origHurt.apply(this, arguments);
+            if (source) startHurtDirLock();
+            return r;
+          };
+          wHurt.__v18d = true;
+          proto.hurtPlayer = wHurt;
+        }
+      }catch(e){}
+    }
+
+    /* ---------- 3. 墙体阴影 + 低电闪烁 ---------- */
+    function v18dDarkOverlay(){
+      var canvas = document.getElementById('darkCanvas');
+      if (!canvas || !canvas.getContext) return;
+      var ctx = canvas.getContext('2d');
+      if (!ctx) return;
+      var st = String(pick(G, G.scene, 'state') || '');
+      var lightOn = !!pick(G, G.scene, 'lightOn');
+      var okState = (st === 'play' || st === 'talent' || st === 'wardrobe' || st === 'win' || st === 'dead');
+      G.shadowOk = false;
+      G.shadowCount = 0;
+      if (!lightOn || !okState) return;
+      var cam = null;
+      try{ cam = (G.scene && G.scene.cameras && G.scene.cameras.main) ? G.scene.cameras.main : null; }catch(e){}
+      if (!cam) return;
+      var rect = canvas.getBoundingClientRect();
+      if (!rect || !rect.width || !rect.height) return;
+      var camW = cam.width || 0;
+      if (!camW){
+        try{ camW = (G.scene.game && G.scene.game.config && G.scene.game.config.width) || 960; }catch(e){ camW = 960; }
+      }
+      var k = rect.width / camW;
+      if (!(k > 0)) return;
+      var dpr = 1;
+      try{ dpr = Math.min(2, window.devicePixelRatio || 1); }catch(e){ dpr = 1; }
+      var sx0 = cam.scrollX || 0, sy0 = cam.scrollY || 0;
+      var ppx = ((G.px || 0) - sx0) * k, ppy = ((G.py || 0) - sy0) * k;
+      var focus = parseInt(pick(G, G.scene, 'focus'), 10);
+      if (!(focus >= 0 && focus <= 2)) focus = 0;
+      var ranges = [430, 340, 260];
+      var reach = ranges[focus] + 80;
+      var aim = (typeof pick(G, G.scene, 'aimAngle') === 'number') ? pick(G, G.scene, 'aimAngle') : 0;
+      var rooms = (G.data && G.data.rooms) ? G.data.rooms : [];
+      var count = 0;
+      var d260 = 260 * k;
+      ctx.save();
+      try{ ctx.setTransform(dpr, 0, 0, dpr, 0, 0); }catch(e){}
+      ctx.fillStyle = 'rgba(1,3,10,0.92)';
+      for (var ri = 0; ri < rooms.length; ri++){
+        var bl = rooms[ri] && rooms[ri].blocks;
+        if (!bl) continue;
+        for (var bi = 0; bi < bl.length; bi++){
+          try{
+            var b = bl[bi];
+            if (!b) continue;
+            var cx = (b.x || 0) + (b.w || 0) / 2;
+            var cy = (b.y || 0) + (b.h || 0) / 2;
+            var dx = cx - (G.px || 0), dy = cy - (G.py || 0);
+            var dist = Math.sqrt(dx * dx + dy * dy);
+            if (dist > reach) continue;
+            if (Math.abs(norm(Math.atan2(dy, dx) - aim)) >= 1.2) continue;
+            var corners = [
+              [(b.x || 0) - sx0, (b.y || 0) - sy0],
+              [(b.x || 0) + (b.w || 0) - sx0, (b.y || 0) - sy0],
+              [(b.x || 0) + (b.w || 0) - sx0, (b.y || 0) + (b.h || 0) - sy0],
+              [(b.x || 0) - sx0, (b.y || 0) + (b.h || 0) - sy0]
+            ];
+            var pts = [], i, minX = 0, maxX = 0, minA = Infinity, maxA = -Infinity, a;
+            for (i = 0; i < 4; i++){
+              var pxs = corners[i][0] * k, pys = corners[i][1] * k;
+              a = Math.atan2(pys - ppy, pxs - ppx);
+              pts.push({ x: pxs, y: pys, a: a });
+              if (a < minA){ minA = a; minX = i; }
+              if (a > maxA){ maxA = a; maxX = i; }
+            }
+            var n1 = pts[minX], n2 = pts[maxX];
+            function proj(p){
+              var vx = p.x - ppx, vy = p.y - ppy;
+              var L = Math.sqrt(vx * vx + vy * vy) || 1;
+              return { x: p.x + vx / L * d260, y: p.y + vy / L * d260 };
+            }
+            var q1 = proj(n1), q2 = proj(n2);
+            ctx.beginPath();
+            ctx.moveTo(n1.x, n1.y);
+            ctx.lineTo(n2.x, n2.y);
+            ctx.lineTo(q2.x, q2.y);
+            ctx.lineTo(q1.x, q1.y);
+            ctx.closePath();
+            ctx.fill();
+            count++;
+          }catch(e){}
+        }
+      }
+      G.shadowCount = count;
+      G.shadowOk = true;
+
+      var battery = pick(G, G.scene, 'battery');
+      if (typeof battery === 'number' && battery < 0.8){
+        var alpha = 0.10 + 0.10 * Math.sin(nowMs() / 90);
+        if (Math.random() < 0.05) alpha = 0.25;
+        ctx.fillStyle = 'rgba(1,3,10,' + alpha.toFixed(3) + ')';
+        ctx.fillRect(0, 0, rect.width, rect.height);
+        G.flickerOk = true;
+        G.flickerAlpha = alpha;
+      } else {
+        G.flickerOk = false;
+        G.flickerAlpha = 0;
+      }
+      try{ ctx.restore(); }catch(e){}
+    }
+
+    if (proto && typeof proto.updateDarkness === 'function' && !proto.updateDarkness.__v18d){
+      var origDark = proto.updateDarkness;
+      var wDark = function(){
+        var r = origDark.apply(this, arguments);
+        try{ v18dDarkOverlay(); }catch(e){}
+        return r;
+      };
+      wDark.__v18d = true;
+      proto.updateDarkness = wDark;
+    }
+  }catch(err){ if (window && window.console && console.warn) console.warn('[v18d]', err); }
+})();
+
+===== v18c-fix.js | provider=aliyun model=qwen4-35b-a3b | 2.3s | usage={"prompt_tokens": 98, "total_tokens": 226, "completion_tokens": 128, "prompt_tokens_details": {"cached_tokens": 0, "text_tokens": 98}, "completion_tokens_details": {"reasoning_tokens": 67}} finish=stop chars=89 =====
+--- PROMPT (111 chars) ---
+只输出一行 JS，不要解释不要围栏：给变量 WIN_DESC 赋值，文案须包含「🏆 怎么算通关：找到金色出口门 → 关灯站进金圈 → 电量≥0.8% 持续输电3秒（总耗电0.6%，开灯/离开进度衰减）→ 通关进下一关。」
+
+--- RAW OUTPUT ---
+const WIN_DESC = '🏆 怎么算通关：找到金色出口门 → 关灯站进金圈 → 电量≥0.8% 持续输电3秒（总耗电0.6%，开灯/离开进度衰减）→ 通关进下一关。';
+
+===== v18e-tencent.js | provider=tencent model=mimo-v2.6-pro | 17.5s | usage={"prompt_tokens": 327, "completion_tokens": 959, "total_tokens": 1286, "prompt_tokens_details": {"cached_tokens": 0}, "completion_tokens_details": {"reasoning_tokens": 541}} finish=stop chars=1638 =====
+--- PROMPT (785 chars) ---
+只输出一段 JS 代码，不要解释不要围栏。IIFE try/catch 幂等 G._v18e，拼在现有游戏 game.js 末尾 bootGame() 之前（已有 v18a-d 段）。
+背景：G.state/G.scene（Phaser 场景，含 player/physics.world/tweens/time/updateDarkness）/G.paused。问题：1) state 非 play（talent/wardrobe/win/dead）时 GameScene.update 提前 return，updateDarkness 不再绘制，黑暗遮罩冻结；天赋在开局（尚无 play 帧）打开时遮罩可能从未绘制。2) 换装暂停 physics 后 startLevel 新关卡可能仍处于 physics 暂停，玩家不动。
+任务：
+1. setInterval 120ms：若 G.state 在 ['talent','wardrobe','win','dead'] 且 G.scene && G.scene.player 且 typeof G.scene.updateDarkness==='function'，调用 G.scene.updateDarkness()（try/catch），并 G.darkOverlayTick=(G.darkOverlayTick||0)+1。
+2. 包装全局 startLevel（最外层）：原调用后 setTimeout 50ms 与立即各执行一次恢复：G.paused=false；G.scene.physics.world.resume()（若存在）；G.scene.tweens.resumeAll()（若存在）；G.scene.time.paused=false（若存在）。全部 try/catch。
+只输出代码。
+--- RAW OUTPUT ---
+(function(){
+  try{
+    if (G._v18e) return;
+    G._v18e = true;
+
+    var v18e_resume = function(){
+      try{ G.paused = false; }catch(e){}
+      try{
+        if (G.scene && G.scene.physics && G.scene.physics.world &&
+            typeof G.scene.physics.world.resume === 'function'){
+          G.scene.physics.world.resume();
+        }
+      }catch(e){}
+      try{
+        if (G.scene && G.scene.tweens && typeof G.scene.tweens.resumeAll === 'function'){
+          G.scene.tweens.resumeAll();
+        }
+      }catch(e){}
+      try{
+        if (G.scene && G.scene.time){ G.scene.time.paused = false; }
+      }catch(e){}
+    };
+
+    try{
+      setInterval(function(){
+        try{
+          if (G.state && ['talent','wardrobe','win','dead'].indexOf(G.state) !== -1 &&
+              G.scene && G.scene.player &&
+              typeof G.scene.updateDarkness === 'function'){
+            G.scene.updateDarkness();
+            G.darkOverlayTick = (G.darkOverlayTick || 0) + 1;
+          }
+        }catch(e){}
+      }, 120);
+    }catch(e){}
+
+    try{
+      if (typeof startLevel === 'function'){
+        var v18e_startLevel = startLevel;
+        startLevel = function(){
+          var v18e_ret;
+          try{
+            v18e_ret = v18e_startLevel.apply(this, arguments);
+          }catch(e){
+            throw e;
+          }
+          try{ v18e_resume(); }catch(e){}
+          try{
+            setTimeout(function(){
+              try{ v18e_resume(); }catch(e){}
+            }, 50);
+          }catch(e){}
+          return v18e_ret;
+        };
+        try{ window.startLevel = startLevel; }catch(e){}
+      }
+    }catch(e){}
+
+  }catch(e){}
+})();
+
+===== v18e.js | provider=aliyun model=qwen4-35b-a3b | 6.3s | usage={"prompt_tokens": 333, "total_tokens": 651, "completion_tokens": 318, "prompt_tokens_details": {"cached_tokens": 0, "text_tokens": 333}, "completion_tokens_details": {"reasoning_tokens": 4}} finish=stop chars=1053 =====
+--- PROMPT (785 chars) ---
+只输出一段 JS 代码，不要解释不要围栏。IIFE try/catch 幂等 G._v18e，拼在现有游戏 game.js 末尾 bootGame() 之前（已有 v18a-d 段）。
+背景：G.state/G.scene（Phaser 场景，含 player/physics.world/tweens/time/updateDarkness）/G.paused。问题：1) state 非 play（talent/wardrobe/win/dead）时 GameScene.update 提前 return，updateDarkness 不再绘制，黑暗遮罩冻结；天赋在开局（尚无 play 帧）打开时遮罩可能从未绘制。2) 换装暂停 physics 后 startLevel 新关卡可能仍处于 physics 暂停，玩家不动。
+任务：
+1. setInterval 120ms：若 G.state 在 ['talent','wardrobe','win','dead'] 且 G.scene && G.scene.player 且 typeof G.scene.updateDarkness==='function'，调用 G.scene.updateDarkness()（try/catch），并 G.darkOverlayTick=(G.darkOverlayTick||0)+1。
+2. 包装全局 startLevel（最外层）：原调用后 setTimeout 50ms 与立即各执行一次恢复：G.paused=false；G.scene.physics.world.resume()（若存在）；G.scene.tweens.resumeAll()（若存在）；G.scene.time.paused=false（若存在）。全部 try/catch。
+只输出代码。
+--- RAW OUTPUT ---
+(function(){try{if(G.__v18e)return;G.__v18e=true;var DARK=['talent','wardrobe','win','dead'];setInterval(function(){try{if(!G)return;if(DARK.indexOf(G.state)<0)return;if(!G.scene||!G.scene.player)return;if(typeof G.scene.updateDarkness!=='function')return;G.scene.updateDarkness();G.darkOverlayTick=(G.darkOverlayTick||0)+1;}catch(e){}},120);var _sl=(typeof window!=='undefined'&&window.startLevel)?window.startLevel:(typeof startLevel!=='undefined'?startLevel:null);if(_sl){var wrapped=function(){var a=arguments;var r;try{r=_sl.apply(this,a);}catch(e){r=undefined;}var restore=function(){try{G.paused=false;}catch(e){}try{if(G.scene&&G.scene.physics&&G.scene.physics.world)G.scene.physics.world.resume();}catch(e){}try{if(G.scene&&G.scene.tweens&&G.scene.tweens.resumeAll)G.scene.tweens.resumeAll();}catch(e){}try{if(G.scene&&G.scene.time)G.scene.time.paused=false;}catch(e){}};try{restore();}catch(e){}try{setTimeout(restore,50);}catch(e){}};if(typeof window!=='undefined')window.startLevel=wrapped;try{startLevel=wrapped;}catch(e){}}}catch(e){}})();
+
+===== v18f.js | provider=tencent model=hy4-flash | 6.0s | usage={"prompt_tokens": 110, "completion_tokens": 1024, "total_tokens": 1134, "prompt_tokens_details": {"cached_tokens": 0}, "completion_tokens_details": {"reasoning_tokens": 1024}} finish=length chars=0 =====
+--- PROMPT (128 chars) ---
+只输出一行 JS 条件表达式，不要解释不要围栏。背景：出口输电，sB=本帧开始电量，sE=已输电秒数。规则：电量>=0.8才能开始输电，但一旦开始（sE>0）即使电量降到0.8以下也继续输电直到满3秒。输出形如 (sB>=0.8||sE>0) 的表达式。
+
+--- RAW OUTPUT ---
+
+
+===== v18f.js | provider=aliyun model=qwen4-35b-a3b | 18.4s | usage={"prompt_tokens": 113, "total_tokens": 2332, "completion_tokens": 2219, "prompt_tokens_details": {"cached_tokens": 0, "text_tokens": 113}, "completion_tokens_details": {"reasoning_tokens": 2205}} finish=stop chars=15 =====
+--- PROMPT (128 chars) ---
+只输出一行 JS 条件表达式，不要解释不要围栏。背景：出口输电，sB=本帧开始电量，sE=已输电秒数。规则：电量>=0.8才能开始输电，但一旦开始（sE>0）即使电量降到0.8以下也继续输电直到满3秒。输出形如 (sB>=0.8||sE>0) 的表达式。
+
+--- RAW OUTPUT ---
+(sB>=0.8||sE>0)

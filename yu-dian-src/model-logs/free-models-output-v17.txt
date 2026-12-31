@@ -1,0 +1,1321 @@
+
+===== v17a.js | provider=tencent model=kimi-k2.7-code | 12.5s | usage={"prompt_tokens": 1121, "completion_tokens": 1024, "total_tokens": 2145, "prompt_tokens_details": {"cached_tokens": 0}, "completion_tokens_details": {"reasoning_tokens": 1023}} finish=length chars=0 =====
+--- PROMPT (2484 chars) ---
+你是前端游戏工程师，只输出一段可直接拼接到现有单文件 Phaser 游戏末尾（bootGame() 之前）的 JS 代码，不要解释，不要 markdown 围栏。
+
+背景：现有游戏《余电》v16，Phaser 4，全局对象 G，GameScene 类已定义，G.scene 是当前场景，G.player/G.px/G.py 玩家坐标，G.aimAngle 瞄准角，G.lightOn 手电开关，G.focus 0/1/2 调焦档，G.tide.phase 断电潮，G.mods.nvR/nvA 夜视半径/强度，G.mods.lightRange，G.saves 保存点数组，G.state 状态，G.battery 电量，G.darkParams={on:.94,off:.985,tide:.99,glowOn:92,fanRange:[430,340,260],fanHalf:[.32,.55,.85]}。场景里有 this.darkRT（Phaser RenderTexture）和 this.player、this.cameras.main。
+
+问题：RenderTexture 黑暗遮罩在真浏览器完全不渲染，整张地图全亮，手电扇形也看不见。
+
+任务：写覆盖段，改用 DOM Canvas2D overlay 实现黑暗+手电，要求：
+1. 懒创建 canvas 元素 id='darkCanvas'，position:fixed;inset:0;width/height 100%;z-index:10;pointer-events:none。挂到 document.body。尺寸跟随 window.innerWidth/innerHeight 和 devicePixelRatio（上限2），resize 时更新，不要每帧重设宽高（会清屏闪烁，只在尺寸变化时设）。
+2. 覆盖 GameScene.prototype.updateDarkness：先把 this.darkRT 设为不可见（setVisible(false)，只设一次用标志位）。若 G.state!=='play' 或无 player，清空 overlay 并 return。
+3. 玩家屏幕坐标：用 document.querySelector('#game canvas') 的 getBoundingClientRect()，sx=(player.x-cam.scrollX)*(rect.width/cam.width)+rect.left，sy 同理；缩放因子 k=rect.width/cam.width。注意 overlay 是 fixed 全屏，坐标即 client 坐标。
+4. 每帧绘制：ctx.setTransform(dpr,0,0,dpr,0,0)；globalCompositeOperation='source-over'；fillStyle 用 rgba(1,3,10,alpha)，alpha：断电潮 .99、开灯 .94、关灯 .985，电量<.5 再 +.02 上限 .995；fillRect 全屏。
+5. 然后 globalCompositeOperation='destination-out' 擦除：
+   a. 微光：radialGradient 以 (sx,sy) 为心，半径 gr*k，gr=断电潮44/开灯92/关灯 nvR(默认78)；色标 0 处 rgba(0,0,0,强度)，.55 处 rgba(0,0,0,强度*.55)，1 处 rgba(0,0,0,0)；强度开灯1、关灯 min(1,nvA+.35)、断电潮 .8。beginPath arc fill。
+   b. 手电扇形（仅 G.lightOn 且非断电潮）：range=fanRange[focus]*lightRange，half=fanHalf[focus]，方向 G.aimAngle。radialGradient 心 (sx,sy) 半径 range*k，色标 0:rgba(0,0,0,1)，.55:rgba(0,0,0,.92)，.85:rgba(0,0,0,.45)，1:rgba(0,0,0,0)。路径 moveTo(sx,sy) arc(sx,sy,range*k,aim-half,aim+half) closePath fill。擦两次保证扇内清晰。
+   c. 已激活保存点小微光：半径70*k，强度.65，坐标换算同玩家。
+   绘制完恢复 globalCompositeOperation='source-over'。
+6. 另外在扇形区域叠一层暖色光晕让光束可见：source-over，fillStyle 为 radialGradient 心(sx,sy)半径range*k，色标0 rgba(255,240,190,.20)，.6 rgba(255,230,170,.08)，1 rgba(255,230,170,0)，同样扇形路径 fill。仅开灯非断电潮。
+7. 设置 G.darkAlpha=alpha、G.glowRadius=gr、G.fanRangeCur（开灯非断电潮时 range 否则 0）、G.fanHalfCur=fanHalf[focus]、G.darkCanvasOk=true、G.darkDrawCount 自增。
+8. 代码自包含、不用外部库、不用可选链以外的高级语法问题；所有 DOM 操作做空判断，try/catch 包住绘制主体，出错不抛。
+9. 同时确保手电状态变化立即可见：覆盖 toggleLight 和 cycleFocus 的包装？不要覆盖原函数定义（会丢教程事件）。改为在 updateDarkness 里每帧按当前 G.lightOn/G.focus/G.aimAngle 绘制即可（原 update 每帧调用 updateDarkness）。
+
+只输出 JS 代码本身。
+
+--- RAW OUTPUT ---
+
+
+===== v17a.js | provider=aliyun model=deepseek-v4.1-flash-1017 | 81.5s | usage={"prompt_tokens": 1188, "completion_tokens": 16384, "total_tokens": 17572, "prompt_tokens_details": {"cached_tokens": 0, "image_tokens": 0, "text_tokens": 1188}, "completion_tokens_details": {"reasoning_tokens": 16384, "text_tokens": 0}} finish=length chars=0 =====
+--- PROMPT (2484 chars) ---
+你是前端游戏工程师，只输出一段可直接拼接到现有单文件 Phaser 游戏末尾（bootGame() 之前）的 JS 代码，不要解释，不要 markdown 围栏。
+
+背景：现有游戏《余电》v16，Phaser 4，全局对象 G，GameScene 类已定义，G.scene 是当前场景，G.player/G.px/G.py 玩家坐标，G.aimAngle 瞄准角，G.lightOn 手电开关，G.focus 0/1/2 调焦档，G.tide.phase 断电潮，G.mods.nvR/nvA 夜视半径/强度，G.mods.lightRange，G.saves 保存点数组，G.state 状态，G.battery 电量，G.darkParams={on:.94,off:.985,tide:.99,glowOn:92,fanRange:[430,340,260],fanHalf:[.32,.55,.85]}。场景里有 this.darkRT（Phaser RenderTexture）和 this.player、this.cameras.main。
+
+问题：RenderTexture 黑暗遮罩在真浏览器完全不渲染，整张地图全亮，手电扇形也看不见。
+
+任务：写覆盖段，改用 DOM Canvas2D overlay 实现黑暗+手电，要求：
+1. 懒创建 canvas 元素 id='darkCanvas'，position:fixed;inset:0;width/height 100%;z-index:10;pointer-events:none。挂到 document.body。尺寸跟随 window.innerWidth/innerHeight 和 devicePixelRatio（上限2），resize 时更新，不要每帧重设宽高（会清屏闪烁，只在尺寸变化时设）。
+2. 覆盖 GameScene.prototype.updateDarkness：先把 this.darkRT 设为不可见（setVisible(false)，只设一次用标志位）。若 G.state!=='play' 或无 player，清空 overlay 并 return。
+3. 玩家屏幕坐标：用 document.querySelector('#game canvas') 的 getBoundingClientRect()，sx=(player.x-cam.scrollX)*(rect.width/cam.width)+rect.left，sy 同理；缩放因子 k=rect.width/cam.width。注意 overlay 是 fixed 全屏，坐标即 client 坐标。
+4. 每帧绘制：ctx.setTransform(dpr,0,0,dpr,0,0)；globalCompositeOperation='source-over'；fillStyle 用 rgba(1,3,10,alpha)，alpha：断电潮 .99、开灯 .94、关灯 .985，电量<.5 再 +.02 上限 .995；fillRect 全屏。
+5. 然后 globalCompositeOperation='destination-out' 擦除：
+   a. 微光：radialGradient 以 (sx,sy) 为心，半径 gr*k，gr=断电潮44/开灯92/关灯 nvR(默认78)；色标 0 处 rgba(0,0,0,强度)，.55 处 rgba(0,0,0,强度*.55)，1 处 rgba(0,0,0,0)；强度开灯1、关灯 min(1,nvA+.35)、断电潮 .8。beginPath arc fill。
+   b. 手电扇形（仅 G.lightOn 且非断电潮）：range=fanRange[focus]*lightRange，half=fanHalf[focus]，方向 G.aimAngle。radialGradient 心 (sx,sy) 半径 range*k，色标 0:rgba(0,0,0,1)，.55:rgba(0,0,0,.92)，.85:rgba(0,0,0,.45)，1:rgba(0,0,0,0)。路径 moveTo(sx,sy) arc(sx,sy,range*k,aim-half,aim+half) closePath fill。擦两次保证扇内清晰。
+   c. 已激活保存点小微光：半径70*k，强度.65，坐标换算同玩家。
+   绘制完恢复 globalCompositeOperation='source-over'。
+6. 另外在扇形区域叠一层暖色光晕让光束可见：source-over，fillStyle 为 radialGradient 心(sx,sy)半径range*k，色标0 rgba(255,240,190,.20)，.6 rgba(255,230,170,.08)，1 rgba(255,230,170,0)，同样扇形路径 fill。仅开灯非断电潮。
+7. 设置 G.darkAlpha=alpha、G.glowRadius=gr、G.fanRangeCur（开灯非断电潮时 range 否则 0）、G.fanHalfCur=fanHalf[focus]、G.darkCanvasOk=true、G.darkDrawCount 自增。
+8. 代码自包含、不用外部库、不用可选链以外的高级语法问题；所有 DOM 操作做空判断，try/catch 包住绘制主体，出错不抛。
+9. 同时确保手电状态变化立即可见：覆盖 toggleLight 和 cycleFocus 的包装？不要覆盖原函数定义（会丢教程事件）。改为在 updateDarkness 里每帧按当前 G.lightOn/G.focus/G.aimAngle 绘制即可（原 update 每帧调用 updateDarkness）。
+
+只输出 JS 代码本身。
+
+--- RAW OUTPUT ---
+
+
+===== v17a.js | provider=aliyun model=qwen4-35b-a3b | 61.6s | usage={"prompt_tokens": 1210, "total_tokens": 8309, "completion_tokens": 7099, "prompt_tokens_details": {"cached_tokens": 0, "text_tokens": 1210}, "completion_tokens_details": {"reasoning_tokens": 4558}} finish=stop chars=7369 =====
+--- PROMPT (2484 chars) ---
+你是前端游戏工程师，只输出一段可直接拼接到现有单文件 Phaser 游戏末尾（bootGame() 之前）的 JS 代码，不要解释，不要 markdown 围栏。
+
+背景：现有游戏《余电》v16，Phaser 4，全局对象 G，GameScene 类已定义，G.scene 是当前场景，G.player/G.px/G.py 玩家坐标，G.aimAngle 瞄准角，G.lightOn 手电开关，G.focus 0/1/2 调焦档，G.tide.phase 断电潮，G.mods.nvR/nvA 夜视半径/强度，G.mods.lightRange，G.saves 保存点数组，G.state 状态，G.battery 电量，G.darkParams={on:.94,off:.985,tide:.99,glowOn:92,fanRange:[430,340,260],fanHalf:[.32,.55,.85]}。场景里有 this.darkRT（Phaser RenderTexture）和 this.player、this.cameras.main。
+
+问题：RenderTexture 黑暗遮罩在真浏览器完全不渲染，整张地图全亮，手电扇形也看不见。
+
+任务：写覆盖段，改用 DOM Canvas2D overlay 实现黑暗+手电，要求：
+1. 懒创建 canvas 元素 id='darkCanvas'，position:fixed;inset:0;width/height 100%;z-index:10;pointer-events:none。挂到 document.body。尺寸跟随 window.innerWidth/innerHeight 和 devicePixelRatio（上限2），resize 时更新，不要每帧重设宽高（会清屏闪烁，只在尺寸变化时设）。
+2. 覆盖 GameScene.prototype.updateDarkness：先把 this.darkRT 设为不可见（setVisible(false)，只设一次用标志位）。若 G.state!=='play' 或无 player，清空 overlay 并 return。
+3. 玩家屏幕坐标：用 document.querySelector('#game canvas') 的 getBoundingClientRect()，sx=(player.x-cam.scrollX)*(rect.width/cam.width)+rect.left，sy 同理；缩放因子 k=rect.width/cam.width。注意 overlay 是 fixed 全屏，坐标即 client 坐标。
+4. 每帧绘制：ctx.setTransform(dpr,0,0,dpr,0,0)；globalCompositeOperation='source-over'；fillStyle 用 rgba(1,3,10,alpha)，alpha：断电潮 .99、开灯 .94、关灯 .985，电量<.5 再 +.02 上限 .995；fillRect 全屏。
+5. 然后 globalCompositeOperation='destination-out' 擦除：
+   a. 微光：radialGradient 以 (sx,sy) 为心，半径 gr*k，gr=断电潮44/开灯92/关灯 nvR(默认78)；色标 0 处 rgba(0,0,0,强度)，.55 处 rgba(0,0,0,强度*.55)，1 处 rgba(0,0,0,0)；强度开灯1、关灯 min(1,nvA+.35)、断电潮 .8。beginPath arc fill。
+   b. 手电扇形（仅 G.lightOn 且非断电潮）：range=fanRange[focus]*lightRange，half=fanHalf[focus]，方向 G.aimAngle。radialGradient 心 (sx,sy) 半径 range*k，色标 0:rgba(0,0,0,1)，.55:rgba(0,0,0,.92)，.85:rgba(0,0,0,.45)，1:rgba(0,0,0,0)。路径 moveTo(sx,sy) arc(sx,sy,range*k,aim-half,aim+half) closePath fill。擦两次保证扇内清晰。
+   c. 已激活保存点小微光：半径70*k，强度.65，坐标换算同玩家。
+   绘制完恢复 globalCompositeOperation='source-over'。
+6. 另外在扇形区域叠一层暖色光晕让光束可见：source-over，fillStyle 为 radialGradient 心(sx,sy)半径range*k，色标0 rgba(255,240,190,.20)，.6 rgba(255,230,170,.08)，1 rgba(255,230,170,0)，同样扇形路径 fill。仅开灯非断电潮。
+7. 设置 G.darkAlpha=alpha、G.glowRadius=gr、G.fanRangeCur（开灯非断电潮时 range 否则 0）、G.fanHalfCur=fanHalf[focus]、G.darkCanvasOk=true、G.darkDrawCount 自增。
+8. 代码自包含、不用外部库、不用可选链以外的高级语法问题；所有 DOM 操作做空判断，try/catch 包住绘制主体，出错不抛。
+9. 同时确保手电状态变化立即可见：覆盖 toggleLight 和 cycleFocus 的包装？不要覆盖原函数定义（会丢教程事件）。改为在 updateDarkness 里每帧按当前 G.lightOn/G.focus/G.aimAngle 绘制即可（原 update 每帧调用 updateDarkness）。
+
+只输出 JS 代码本身。
+
+--- RAW OUTPUT ---
+(function(){
+'use strict';
+var D={el:null,ctx:null,w:0,h:0,dpr:0,ready:false,bound:false};
+
+function sizeCanvas(){
+  try{
+    if(!D.el||!D.ctx) return false;
+    var dpr=Math.min((window.devicePixelRatio||1),2);
+    if(!(dpr>0)) dpr=1;
+    var w=window.innerWidth||((document.documentElement&&document.documentElement.clientWidth)||0);
+    var h=window.innerHeight||((document.documentElement&&document.documentElement.clientHeight)||0);
+    if(!(w>0)||!(h>0)) return D.ready;
+    if(D.ready&&w===D.w&&h===D.h&&dpr===D.dpr) return true;
+    D.w=w; D.h=h; D.dpr=dpr;
+    D.el.width=Math.max(1,Math.round(w*dpr));
+    D.el.height=Math.max(1,Math.round(h*dpr));
+    D.ready=true;
+    return true;
+  }catch(e){ return false; }
+}
+
+function ensureCanvas(){
+  try{
+    if(!D.el){
+      if(!document.body) return false;
+      var c=document.getElementById('darkCanvas');
+      if(!c){
+        c=document.createElement('canvas');
+        c.id='darkCanvas';
+        document.body.appendChild(c);
+      }
+      var st=c.style;
+      st.position='fixed';
+      st.left='0px'; st.top='0px';
+      try{ st.inset='0'; }catch(e){}
+      st.right='0px'; st.bottom='0px';
+      st.width='100%'; st.height='100%';
+      st.zIndex='10';
+      st.pointerEvents='none';
+      st.margin='0px'; st.padding='0px';
+      D.el=c;
+      D.ctx=c.getContext?c.getContext('2d'):null;
+    }
+    return sizeCanvas();
+  }catch(e){ return false; }
+}
+
+function clearOverlay(){
+  try{
+    if(!D.ctx||!D.el) return;
+    D.ctx.setTransform(1,0,0,1,0,0);
+    D.ctx.globalCompositeOperation='source-over';
+    D.ctx.clearRect(0,0,D.el.width,D.el.height);
+  }catch(e){}
+}
+
+function onResize(){ try{ sizeCanvas(); }catch(e){} }
+if(!D.bound){
+  D.bound=true;
+  try{ window.addEventListener('resize',onResize,false); window.addEventListener('orientationchange',onResize,false); }catch(e){}
+}
+
+var GG=null;
+try{ if(typeof G!=='undefined'&&G) GG=G; }catch(e){ GG=null; }
+
+if(typeof GameScene==='function'&&GameScene.prototype){
+  GameScene.prototype.updateDarkness=function(){
+    if(!this.__darkRTHidden){
+      this.__darkRTHidden=true;
+      try{
+        if(this.darkRT&&typeof this.darkRT.setVisible==='function') this.darkRT.setVisible(false);
+      }catch(e){}
+    }
+    try{ if(typeof G!=='undefined'&&G) GG=G; }catch(e){}
+    if(!GG){ clearOverlay(); return; }
+    if(GG.state!=='play'||!GG.player){ clearOverlay(); return; }
+    if(!ensureCanvas()){ clearOverlay(); return; }
+    var ctx=D.ctx;
+    if(!ctx){ clearOverlay(); return; }
+    try{
+      var W=D.w||window.innerWidth||1;
+      var H=D.h||window.innerHeight||1;
+      var dpr=D.dpr||1;
+      var p=GG.player;
+      if(!p){ clearOverlay(); return; }
+      var cv=null;
+      try{ cv=document.querySelector('#game canvas'); }catch(e){ cv=null; }
+      if(!cv) cv=D.el;
+      var rect=null;
+      try{ if(cv&&cv.getBoundingClientRect) rect=cv.getBoundingClientRect(); }catch(e){ rect=null; }
+      if(!rect||!(rect.width>0)||!(rect.height>0)){ clearOverlay(); return; }
+      var cam=this.cameras&&this.cameras.main;
+      if(!cam){ clearOverlay(); return; }
+      var camX=cam.scrollX||0, camY=cam.scrollY||0;
+      var cw=cam.width||rect.width, ch=cam.height||rect.height;
+      var k=(rect.width/cw);
+      var ky=(rect.height/ch);
+      if(!(k>0)||!isFinite(k)) k=1;
+      if(!(ky>0)||!isFinite(ky)) ky=k;
+      var sx=(p.x-camX)*k+rect.left;
+      var sy=(p.y-camY)*ky+rect.top;
+
+      var tide=!!(GG.tide&&GG.tide.phase);
+      var on=!!GG.lightOn;
+      var mods=GG.mods||{};
+      var dp=GG.darkParams||{};
+
+      var alpha=tide?0.99:(on?0.94:0.985);
+      if(typeof GG.battery==='number'&&GG.battery<0.5) alpha=Math.min(0.995,alpha+0.02);
+
+      var gr;
+      if(tide) gr=44;
+      else if(on) gr=(dp.glowOn||mods.glowOn||92);
+      else gr=(mods.nvR||78);
+      var str;
+      if(on) str=1;
+      else if(tide) str=0.8;
+      else str=Math.min(1,(mods.nvA||0)+0.35);
+
+      ctx.setTransform(dpr,0,0,dpr,0,0);
+      ctx.globalCompositeOperation='source-over';
+      ctx.fillStyle='rgba(1,3,10,'+alpha+')';
+      ctx.fillRect(0,0,W,H);
+
+      ctx.globalCompositeOperation='destination-out';
+      var grR=Math.max(1,gr*k);
+      var g1=ctx.createRadialGradient(sx,sy,0,sx,sy,grR);
+      g1.addColorStop(0,'rgba(0,0,0,'+str+')');
+      g1.addColorStop(0.55,'rgba(0,0,0,'+(str*0.55)+')');
+      g1.addColorStop(1,'rgba(0,0,0,0)');
+      ctx.beginPath();
+      ctx.arc(sx,sy,grR,0,Math.PI*2);
+      ctx.closePath();
+      ctx.fillStyle=g1;
+      ctx.fill();
+
+      var fr=dp.fanRange||[430,340,260];
+      var fh=dp.fanHalf||[0.32,0.55,0.85];
+      var fi=GG.focus|0;
+      if(fi<0) fi=0; if(fi>2) fi=2;
+      var lr=(typeof mods.lightRange==='number')?mods.lightRange:1;
+      var range=(fr[fi]||0)*lr;
+      var half=(fh[fi]||0.55);
+      var aim=(typeof GG.aimAngle==='number')?GG.aimAngle:0;
+      var fanRangeCur=(on&&!tide&&range>0)?range:0;
+
+      if(fanRangeCur>0){
+        var R=Math.max(1,range*k);
+        var gf=ctx.createRadialGradient(sx,sy,0,sx,sy,R);
+        gf.addColorStop(0,'rgba(0,0,0,1)');
+        gf.addColorStop(0.55,'rgba(0,0,0,0.92)');
+        gf.addColorStop(0.85,'rgba(0,0,0,0.45)');
+        gf.addColorStop(1,'rgba(0,0,0,0)');
+        ctx.globalCompositeOperation='destination-out';
+        ctx.beginPath();
+        ctx.moveTo(sx,sy);
+        ctx.arc(sx,sy,R,aim-half,aim+half);
+        ctx.closePath();
+        ctx.fillStyle=gf;
+        ctx.fill();
+        ctx.beginPath();
+        ctx.moveTo(sx,sy);
+        ctx.arc(sx,sy,R,aim-half,aim+half);
+        ctx.closePath();
+        ctx.fillStyle=gf;
+        ctx.fill();
+      }
+
+      if(GG.saves&&GG.saves.length){
+        ctx.globalCompositeOperation='destination-out';
+        var sr=Math.max(1,70*k);
+        for(var i=0;i<GG.saves.length;i++){
+          var sv=GG.saves[i];
+          if(!sv) continue;
+          if(sv.active===false||sv.on===false) continue;
+          var qx=sv.x, qy=sv.y;
+          if((typeof qx!=='number'||typeof qy!=='number')&&sv.pos){ qx=sv.pos.x; qy=sv.pos.y; }
+          if(typeof qx!=='number'||typeof qy!=='number') continue;
+          var ssx=(qx-camX)*k+rect.left;
+          var ssy=(qy-camY)*ky+rect.top;
+          var gs=ctx.createRadialGradient(ssx,ssy,0,ssx,ssy,sr);
+          gs.addColorStop(0,'rgba(0,0,0,0.65)');
+          gs.addColorStop(0.55,'rgba(0,0,0,0.36)');
+          gs.addColorStop(1,'rgba(0,0,0,0)');
+          ctx.beginPath();
+          ctx.arc(ssx,ssy,sr,0,Math.PI*2);
+          ctx.closePath();
+          ctx.fillStyle=gs;
+          ctx.fill();
+        }
+      }
+
+      ctx.globalCompositeOperation='source-over';
+      if(fanRangeCur>0){
+        var Rw=Math.max(1,range*k);
+        var gw=ctx.createRadialGradient(sx,sy,0,sx,sy,Rw);
+        gw.addColorStop(0,'rgba(255,240,190,0.20)');
+        gw.addColorStop(0.6,'rgba(255,230,170,0.08)');
+        gw.addColorStop(1,'rgba(255,230,170,0)');
+        ctx.beginPath();
+        ctx.moveTo(sx,sy);
+        ctx.arc(sx,sy,Rw,aim-half,aim+half);
+        ctx.closePath();
+        ctx.fillStyle=gw;
+        ctx.fill();
+      }
+      ctx.globalCompositeOperation='source-over';
+
+      GG.darkAlpha=alpha;
+      GG.glowRadius=gr;
+      GG.fanRangeCur=fanRangeCur;
+      GG.fanHalfCur=half;
+      GG.darkCanvasOk=true;
+      GG.darkDrawCount=(GG.darkDrawCount||0)+1;
+    }catch(e){
+      try{ if(ctx) ctx.globalCompositeOperation='source-over'; }catch(e2){}
+    }
+  };
+}
+})();
+
+===== v17a.js | provider=aliyun model=qwen4-35b-a3b | 47.4s | usage={"prompt_tokens": 1293, "total_tokens": 5774, "completion_tokens": 4481, "prompt_tokens_details": {"cached_tokens": 1024, "text_tokens": 1293}, "completion_tokens_details": {"reasoning_tokens": 2018}} finish=stop chars=7032 =====
+--- PROMPT (2675 chars) ---
+你是前端游戏工程师，只输出一段可直接拼接到现有单文件 Phaser 游戏末尾（bootGame() 之前）的 JS 代码，不要解释，不要 markdown 围栏。
+
+背景：现有游戏《余电》v16，Phaser 4，全局对象 G，GameScene 类已定义，G.scene 是当前场景，G.player/G.px/G.py 玩家坐标，G.aimAngle 瞄准角，G.lightOn 手电开关，G.focus 0/1/2 调焦档，G.tide.phase 断电潮，G.mods.nvR/nvA 夜视半径/强度，G.mods.lightRange，G.saves 保存点数组，G.state 状态，G.battery 电量，G.darkParams={on:.94,off:.985,tide:.99,glowOn:92,fanRange:[430,340,260],fanHalf:[.32,.55,.85]}。场景里有 this.darkRT（Phaser RenderTexture）和 this.player、this.cameras.main。
+
+问题：RenderTexture 黑暗遮罩在真浏览器完全不渲染，整张地图全亮，手电扇形也看不见。
+
+任务：写覆盖段，改用 DOM Canvas2D overlay 实现黑暗+手电，要求：
+1. 懒创建 canvas 元素 id='darkCanvas'，position:fixed;inset:0;width/height 100%;z-index:10;pointer-events:none。挂到 document.body。尺寸跟随 window.innerWidth/innerHeight 和 devicePixelRatio（上限2），resize 时更新，不要每帧重设宽高（会清屏闪烁，只在尺寸变化时设）。
+2. 覆盖 GameScene.prototype.updateDarkness：先把 this.darkRT 设为不可见（setVisible(false)，只设一次用标志位）。若 G.state!=='play' 或无 player，清空 overlay 并 return。
+3. 玩家屏幕坐标：用 document.querySelector('#game canvas') 的 getBoundingClientRect()，sx=(player.x-cam.scrollX)*(rect.width/cam.width)+rect.left，sy 同理；缩放因子 k=rect.width/cam.width。注意 overlay 是 fixed 全屏，坐标即 client 坐标。
+4. 每帧绘制：ctx.setTransform(dpr,0,0,dpr,0,0)；globalCompositeOperation='source-over'；fillStyle 用 rgba(1,3,10,alpha)，alpha：断电潮 .99、开灯 .94、关灯 .985，电量<.5 再 +.02 上限 .995；fillRect 全屏。
+5. 然后 globalCompositeOperation='destination-out' 擦除：
+   a. 微光：radialGradient 以 (sx,sy) 为心，半径 gr*k，gr=断电潮44/开灯92/关灯 nvR(默认78)；色标 0 处 rgba(0,0,0,强度)，.55 处 rgba(0,0,0,强度*.55)，1 处 rgba(0,0,0,0)；强度开灯1、关灯 min(1,nvA+.35)、断电潮 .8。beginPath arc fill。
+   b. 手电扇形（仅 G.lightOn 且非断电潮）：range=fanRange[focus]*lightRange，half=fanHalf[focus]，方向 G.aimAngle。radialGradient 心 (sx,sy) 半径 range*k，色标 0:rgba(0,0,0,1)，.55:rgba(0,0,0,.92)，.85:rgba(0,0,0,.45)，1:rgba(0,0,0,0)。路径 moveTo(sx,sy) arc(sx,sy,range*k,aim-half,aim+half) closePath fill。擦两次保证扇内清晰。
+   c. 已激活保存点小微光：半径70*k，强度.65，坐标换算同玩家。
+   绘制完恢复 globalCompositeOperation='source-over'。
+6. 另外在扇形区域叠一层暖色光晕让光束可见：source-over，fillStyle 为 radialGradient 心(sx,sy)半径range*k，色标0 rgba(255,240,190,.20)，.6 rgba(255,230,170,.08)，1 rgba(255,230,170,0)，同样扇形路径 fill。仅开灯非断电潮。
+7. 设置 G.darkAlpha=alpha、G.glowRadius=gr、G.fanRangeCur（开灯非断电潮时 range 否则 0）、G.fanHalfCur=fanHalf[focus]、G.darkCanvasOk=true、G.darkDrawCount 自增。
+8. 代码自包含、不用外部库、不用可选链以外的高级语法问题；所有 DOM 操作做空判断，try/catch 包住绘制主体，出错不抛。
+9. 同时确保手电状态变化立即可见：覆盖 toggleLight 和 cycleFocus 的包装？不要覆盖原函数定义（会丢教程事件）。改为在 updateDarkness 里每帧按当前 G.lightOn/G.focus/G.aimAngle 绘制即可（原 update 每帧调用 updateDarkness）。
+
+只输出 JS 代码本身。
+
+重要修正（上一版错误，必须改）：G.player 不存在，玩家精灵是场景的 this.player（有 x/y），备用坐标 G.px/G.py。判断无玩家用 !this.player。坐标 p=this.player。断电潮判断必须是 G.tide&&G.tide.phase==='active'，phase 还可能是 'idle'/'warn'，不能只判 phase 存在。
+
+--- RAW OUTPUT ---
+(function(){
+try{
+  if(typeof GameScene==='undefined') return;
+  var G = window.G || (window.G = {});
+  var DC=null, DCTX=null, dpr=1, cw=0, ch=0;
+
+  function resizeDark(){
+    try{
+      if(!DC) return;
+      var w=Math.max(1, window.innerWidth||1);
+      var h=Math.max(1, window.innerHeight||1);
+      var d=Math.min(2, window.devicePixelRatio||1);
+      if(w===cw && h===ch && d===dpr) return;
+      cw=w; ch=h; dpr=d;
+      DC.width=Math.round(w*d);
+      DC.height=Math.round(h*d);
+    }catch(e){}
+  }
+
+  function ensureDarkCanvas(){
+    try{
+      if(DC && document.body && document.body.contains(DC)) return DC;
+      DC=document.getElementById('darkCanvas');
+      if(!DC){
+        DC=document.createElement('canvas');
+        DC.id='darkCanvas';
+      }
+      var s=DC.style;
+      s.position='fixed';
+      s.left='0px'; s.top='0px';
+      if('inset' in s) s.inset='0';
+      s.width='100%'; s.height='100%';
+      s.zIndex='10';
+      s.pointerEvents='none';
+      s.display='block';
+      if(document.body && !document.body.contains(DC)) document.body.appendChild(DC);
+      DCTX=DC.getContext('2d');
+      if(DCTX){ cw=0; ch=0; dpr=1; resizeDark(); }
+    }catch(e){ DC=null; DCTX=null; }
+    return DC;
+  }
+
+  try{
+    window.addEventListener('resize', resizeDark);
+    window.addEventListener('orientationchange', function(){ setTimeout(resizeDark,120); });
+  }catch(e){}
+
+  function clampi(v){ v=v|0; if(v<0)v=0; if(v>2)v=2; return v; }
+
+  function worldToScreen(scene, x, y, cam, k, rect){
+    return [ (x - cam.scrollX)*k + rect.left, (y - cam.scrollY)*k + rect.top ];
+  }
+
+  var _prevUpdateDarkness = (typeof GameScene.prototype.updateDarkness==='function') ? GameScene.prototype.updateDarkness : null;
+
+  GameScene.prototype.updateDarkness = function(){
+    try{
+      if(!this._darkHidden){
+        this._darkHidden = true;
+        try{
+          if(this.darkRT && typeof this.darkRT.setVisible==='function') this.darkRT.setVisible(false);
+          if(this.darkRT && this.darkRT.visible===undefined) this.darkRT.visible=false;
+        }catch(e){}
+      }
+
+      ensureDarkCanvas();
+      if(!DC || !DCTX){ G.darkCanvasOk=false; return; }
+      resizeDark();
+
+      DCTX.setTransform(dpr,0,0,dpr,0,0);
+      DCTX.globalCompositeOperation='source-over';
+
+      if(G.state!=='play' || !this.player){
+        DCTX.clearRect(0,0,cw,ch);
+        G.darkCanvasOk=true;
+        return;
+      }
+
+      var p=this.player;
+      if(!p || (typeof p.x!=='number')) return;
+      var px=(typeof p.x==='number')?p.x:(G.px||0);
+      var py=(typeof p.y==='number')?p.y:(G.py||0);
+
+      var cam=this.cameras.main;
+      if(!cam) return;
+
+      var el=document.querySelector('#game canvas');
+      var rect=el?el.getBoundingClientRect():DC.getBoundingClientRect();
+      if(!rect || !rect.width || !rect.height) return;
+
+      var camW=cam.width||1;
+      var k=rect.width/camW;
+      if(!isFinite(k) || k<=0) k=1;
+
+      var scr=worldToScreen(this,px,py,cam,k,rect);
+      var sx=scr[0], sy=scr[1];
+
+      var tide=!!(G.tide && G.tide.phase==='active');
+      var lightOn=!!G.lightOn;
+      var focus=clampi(G.focus||0);
+
+      var dp=G.darkParams||{};
+      var fr=(dp.fanRange&&dp.fanRange[focus]!==undefined)?dp.fanRange[focus]:(dp.fanRange?dp.fanRange[0]:430);
+      var fh=(dp.fanHalf&&dp.fanHalf[focus]!==undefined)?dp.fanHalf[focus]:(dp.fanHalf?dp.fanHalf[0]:0.32);
+      var mods=G.mods||{};
+
+      var alpha = tide ? 0.99 : (lightOn ? 0.94 : 0.985);
+      var b=G.battery;
+      if(typeof b==='number'){
+        var bv=(b<=1)?b:(b/100);
+        if(bv<0.5) alpha+=0.02;
+      }
+      if(alpha>0.995) alpha=0.995;
+
+      DCTX.globalCompositeOperation='source-over';
+      DCTX.fillStyle='rgba(1,3,10,'+alpha+')';
+      DCTX.fillRect(0,0,cw,ch);
+
+      DCTX.globalCompositeOperation='destination-out';
+
+      var gr = tide ? 44 : (lightOn ? 92 : ((typeof mods.nvR==='number')?mods.nvR:78));
+      if(gr<1) gr=1;
+      var gi = tide ? 0.8 : (lightOn ? 1 : Math.min(1, ((typeof mods.nvA==='number')?mods.nvA:0)+0.35));
+      var grPx=Math.max(1, gr*k);
+      var g1=DCTX.createRadialGradient(sx,sy,0,sx,sy,grPx);
+      g1.addColorStop(0,'rgba(0,0,0,'+gi+')');
+      g1.addColorStop(0.55,'rgba(0,0,0,'+(gi*0.55)+')');
+      g1.addColorStop(1,'rgba(0,0,0,0)');
+      DCTX.beginPath();
+      DCTX.arc(sx,sy,grPx,0,Math.PI*2);
+      DCTX.fillStyle=g1;
+      DCTX.fill();
+
+      var fanRangeCur=0;
+      var aim=(typeof G.aimAngle==='number')?G.aimAngle:0;
+      var lr=(typeof mods.lightRange==='number')?mods.lightRange:1;
+      var range=fr*lr;
+      if(lightOn && !tide && range>1){
+        fanRangeCur=range;
+        var rPx=Math.max(2, range*k);
+        var g2=DCTX.createRadialGradient(sx,sy,0,sx,sy,rPx);
+        g2.addColorStop(0,'rgba(0,0,0,1)');
+        g2.addColorStop(0.55,'rgba(0,0,0,0.92)');
+        g2.addColorStop(0.85,'rgba(0,0,0,0.45)');
+        g2.addColorStop(1,'rgba(0,0,0,0)');
+        for(var pass=0;pass<2;pass++){
+          DCTX.beginPath();
+          DCTX.moveTo(sx,sy);
+          DCTX.arc(sx,sy,rPx,aim-fh,aim+fh);
+          DCTX.closePath();
+          DCTX.fillStyle=g2;
+          DCTX.fill();
+        }
+      }
+
+      var saves=G.saves;
+      if(saves && saves.length){
+        for(var i=0;i<saves.length;i++){
+          var sp=saves[i];
+          if(!sp) continue;
+          var spx=null, spy=null;
+          if(typeof sp==='number'){ continue; }
+          if(typeof sp.x==='number' && typeof sp.y==='number'){ spx=sp.x; spy=sp.y; }
+          else if(sp.pos && typeof sp.pos.x==='number' && typeof sp.pos.y==='number'){ spx=sp.pos.x; spy=sp.pos.y; }
+          else if(sp[0] && typeof sp[0].x==='number'){ spx=sp[0].x; spy=sp[0].y; }
+          if(spx===null || spy===null) continue;
+          if(sp.active===false || sp.on===false || sp.lit===false) continue;
+          var s2=worldToScreen(this,spx,spy,cam,k,rect);
+          var rr=Math.max(1,70*k);
+          var g3=DCTX.createRadialGradient(s2[0],s2[1],0,s2[0],s2[1],rr);
+          g3.addColorStop(0,'rgba(0,0,0,0.65)');
+          g3.addColorStop(0.55,'rgba(0,0,0,0.36)');
+          g3.addColorStop(1,'rgba(0,0,0,0)');
+          DCTX.beginPath();
+          DCTX.arc(s2[0],s2[1],rr,0,Math.PI*2);
+          DCTX.fillStyle=g3;
+          DCTX.fill();
+        }
+      }
+
+      DCTX.globalCompositeOperation='source-over';
+
+      if(lightOn && !tide && fanRangeCur>1){
+        var wPx=Math.max(2, fanRangeCur*k);
+        var g4=DCTX.createRadialGradient(sx,sy,0,sx,sy,wPx);
+        g4.addColorStop(0,'rgba(255,240,190,0.20)');
+        g4.addColorStop(0.6,'rgba(255,230,170,0.08)');
+        g4.addColorStop(1,'rgba(255,230,170,0)');
+        DCTX.beginPath();
+        DCTX.moveTo(sx,sy);
+        DCTX.arc(sx,sy,wPx,aim-fh,aim+fh);
+        DCTX.closePath();
+        DCTX.fillStyle=g4;
+        DCTX.fill();
+      }
+
+      G.darkAlpha=alpha;
+      G.glowRadius=gr;
+      G.fanRangeCur=fanRangeCur;
+      G.fanHalfCur=fh;
+      G.darkCanvasOk=true;
+      G.darkDrawCount=(G.darkDrawCount||0)+1;
+    }catch(e){}
+  };
+
+  ensureDarkCanvas();
+}catch(e){}
+})();
+
+===== v17b.js | provider=tencent model=mimo-v2.6-pro | 12.6s | usage={"prompt_tokens": 171, "completion_tokens": 624, "total_tokens": 795, "prompt_tokens_details": {"cached_tokens": 0}, "completion_tokens_details": {"reasoning_tokens": 465}} finish=stop chars=653 =====
+--- PROMPT (420 chars) ---
+只输出 JS 代码，不要解释，不要围栏。给现有单文件 Phaser 游戏追加补丁段（拼在 bootGame() 之前、上一段黑暗 overlay 之后）。
+
+问题：上一段 updateDarkness 用 this._darkHidden 标志只隐藏一次 this.darkRT，但场景 restart 后 create() 会新建 darkRT 且标志残留，新 RT 不被隐藏。
+
+要求：包装 GameScene.prototype.updateDarkness：保存原函数，每次调用时先 try{ if(this.darkRT && this.darkRT.visible!==false && this.darkRT.setVisible) this.darkRT.setVisible(false); }catch(e){} 再调用原函数（apply(this,arguments)）。自包含、空判断、try/catch 不抛错。
+
+--- RAW OUTPUT ---
+(function () {
+  try {
+    if (typeof GameScene === 'undefined' || !GameScene || !GameScene.prototype) { return; }
+    var proto = GameScene.prototype;
+    var _origUpdateDarkness = proto.updateDarkness;
+    proto.updateDarkness = function () {
+      try {
+        var rt = this && this.darkRT;
+        if (rt && rt.visible !== false && typeof rt.setVisible === 'function') {
+          rt.setVisible(false);
+        }
+      } catch (e) {}
+      try {
+        if (typeof _origUpdateDarkness === 'function') {
+          return _origUpdateDarkness.apply(this, arguments);
+        }
+      } catch (e) {}
+      return undefined;
+    };
+  } catch (e) {}
+})();
+
+===== v17e.js | provider=tencent model=mimo-v2.6-pro | 20.2s | usage={"prompt_tokens": 689, "completion_tokens": 1024, "total_tokens": 1713, "prompt_tokens_details": {"cached_tokens": 0}, "completion_tokens_details": {"reasoning_tokens": 1030}} finish=length chars=0 =====
+--- PROMPT (1284 chars) ---
+只输出 JS 代码，不要解释，不要围栏。给现有单文件 Phaser 游戏追加覆盖补丁段（拼在 bootGame() 之前）。全局 G（window.G），GameScene 类，函数 el/setHint 已定义。G.cdL/G.cdP/G.cdB 技能冷却秒，G.hp，G.px/G.py，G.data={rooms:[{x,y,w,h,gx,gy,idx}],saves:[{x,y,active}],exit:{x,y},mapW,mapH,spawn}，G.state，G.enemies=[{x,y,dead,sprite}]。DOM 按钮 #btnFire #btnPulse #btnBlade #btnLight，#hud。
+
+实现：
+1. 技能冷却显示：setInterval 100ms 更新按钮文字：btnFire 冷却中显示「激光\n0.2」否则「激光」；btnPulse「脉冲」、btnBlade「光刃」同理，冷却>0 时按钮 opacity .55 否则 1。btnLight 显示 G.lightOn?'手电开':'手电关'，过热锁定时显示「散热中」。设 G.cdDisplayOk=true。按钮不存在跳过。
+2. 受击方向提示：懒创建 div#hurtDir，fixed 居中、宽高 120px、pointerEvents none、zIndex 30、默认隐藏，内含一个红色三角/箭头字符「▲」放在顶部。监听 hp 变化（setInterval 80ms 比较上次 hp）：hp 下降时找最近未死敌人算角度 ang=atan2(e.y-G.py,e.x-G.px)，hurtDir transform rotate(ang+90deg) 显示，600ms 后隐藏；设 G.lastHurtAngle=ang、G.hurtDirOk=true。无敌人时只闪红边（boxShadow）不旋转。
+3. 小地图：懒创建 canvas#minimap 132x132，fixed 右上（top 64px right 12px）zIndex 15，背景 rgba(5,10,18,.72) 圆角边框，pointerEvents none。维护 G.exploredRooms 对象（key gx+','+gy）：setInterval 250ms，若 state==='play' 且有 data.rooms，找玩家所在房间加入 explored；绘制：每个房间按 mapW/mapH 缩放到 132，explored 填 rgba(110,180,255,.35) 描边，未探索填 rgba(255,255,255,.05) 并在中心画「?」小字；已探索房间内的 saves 画绿点，exit 所在房间已探索时画金色方块否则不画；玩家白点。非 play 时隐藏。设 G.minimapOk=true、G.exploredCount。
+自包含、空判断、try/catch 不抛错。防重复 G._v17e。setInterval 不要重复创建。
+
+--- RAW OUTPUT ---
+
+
+===== v17c.js | provider=aliyun model=qwen4-35b-a3b | 47.9s | usage={"prompt_tokens": 979, "total_tokens": 7285, "completion_tokens": 6306, "prompt_tokens_details": {"cached_tokens": 0, "text_tokens": 979}, "completion_tokens_details": {"reasoning_tokens": 3911}} finish=stop chars=6361 =====
+--- PROMPT (1949 chars) ---
+只输出 JS 代码，不要解释，不要围栏。给现有单文件 Phaser 游戏追加覆盖补丁段（拼在 bootGame() 之前）。全局 G（window.G），GameScene 类，函数 toggleLight/showResult/finishWin/setHint/el/startLevel 已定义。G.battery 0..5，G.lightOn，G.focus 0/1/2，G.heat 0..100，G.overheated，G.tide={phase:'idle'|'warn'|'active',t,next}，G.diff.tideNext，G.data.exit={x,y}，G.px/G.py，G.state，G.tutorial，G.kills，G.deaths，G.level。场景 update(time,delta) 与 updateSystems(dt) 已定义。核心句：开着手电知道危险在哪，关掉才有机会活下去。5%设定不变，前5关新手保护不能太难。
+
+实现（全部用包装/覆盖，不改原函数体）：
+1. 电量压力：包装 GameScene.prototype.update，原函数后若 state==='play' 且非教程：额外耗电，开灯每秒 [0.010,0.014,0.020][focus]，关灯每秒 0.002；第1-5关乘 0.85，6关起乘 1.15。battery 不低于0。用 delta/1000 计算 dt 上限0.05。记录 G.extraDrainRate 供验证。
+2. S级难拿：包装 showResult(win)，原函数后若 win 改写 el('resultBody') 里评级：S 需 battery>=3.4 且 deaths===0 且 kills>=2；A battery>=2.2；B battery>=1.2；否则 C。用正则替换 innerHTML 中 <b>X</b> 为新评级，并设 G.lastGrade。
+3. 出口输电：包装 finishWin：非教程时若 (G.exitSec||0)<3 则不通关、setHint('输电需持续3秒 '+已持续.toFixed(1)+'/3')、return false；够3秒才调用原函数。包装 GameScene.prototype.updateSystems：原函数前记录 prevPhase=G.tide.phase，原函数后：
+   a. 断电潮冷却：若 prevPhase==='active' 且 G.tide.phase==='idle'，设 G.tide.next=Math.max(G.diff?G.diff.tideNext:90, 75)，G.tideCooldown=G.tide.next。
+   b. 输电计时：玩家距 exit<74 且 !lightOn 且 battery>=0.8 时 G.exitSec+=dt 且额外耗电 0.10*dt（不低于0.30）；距 exit<74 且 !lightOn 且 battery<0.8 时 setHint('电量不足0.8%，先关灯充电再输电') 且 exitSec 衰减 dt*0.5；其他情况 exitSec 衰减 dt*0.5 不低于0。教程关 exitSec 直接设3（不卡教程）。
+4. 过热锁定：包装 toggleLight：若 !G.lightOn 且 (G.overheated || (G.heatLock||0)>0) 则 setHint('手电过热，散热中 '+Math.ceil(G.heatLock||2)+'s')、return，不开灯。包装 update 里（与第1点同一包装）：heatLock 每帧减 dt；若 overheated 由 false 变 true 设 G.heatLock=4；heatLock>0 时强制 G.lightOn=false、G.heat=max(0,G.heat-22*dt)；heatLock<=0 且 heat<40 时 G.overheated=false。
+5. 温度条 HUD：懒创建 div#heatBarWrap 插入 el('hud')，内含 div#heatBar，样式行内：wrap 高6px 背景 rgba(255,255,255,.12) 圆角，bar 高100% 宽度按 heat% 背景渐变橙红，过热时闪烁（opacity 按时间）。在 update 包装里每帧更新宽度，G.heatBarOk=true。
+自包含、空判断、try/catch 不抛错。注意不要重复包装（用 G._v17c 标志）。
+
+--- RAW OUTPUT ---
+;(function(){
+try{
+var G=(typeof window!=='undefined')?window.G:null;
+if(!G)return;
+if(G._v17c===true)return;
+G._v17c=true;
+
+var getEl=function(id){
+ try{ if(typeof el==='function'){var r=el(id); if(r)return r;} }catch(e){}
+ try{ return document.getElementById(id); }catch(e){ return null; }
+};
+var setH=function(t){ try{ if(typeof setHint==='function') setHint(t); }catch(e){} };
+var num=function(v,d){ v=parseFloat(v); return (typeof v==='number'&&!isNaN(v))?v:d; };
+
+if(typeof G.exitSec!=='number') G.exitSec=0;
+if(typeof G.heatLock!=='number') G.heatLock=0;
+if(typeof G.extraDrainRate!=='number') G.extraDrainRate=0;
+
+/* ---------- 5. 温度条 HUD ---------- */
+var heatWrap=null,heatBar=null;
+function ensureHeatBar(){
+ if(heatWrap&&heatWrap.parentNode)return heatWrap;
+ try{
+  var hud=getEl('hud'); if(!hud)return null;
+  heatWrap=document.createElement('div');
+  heatWrap.id='heatBarWrap';
+  heatWrap.setAttribute('style','position:absolute;left:50%;top:54px;transform:translateX(-50%);width:180px;height:6px;background:rgba(255,255,255,.12);border-radius:3px;overflow:hidden;pointer-events:none;z-index:60;');
+  heatBar=document.createElement('div');
+  heatBar.id='heatBar';
+  heatBar.setAttribute('style','width:0%;height:100%;background:linear-gradient(90deg,#ff9a2b,#ff3b2f);border-radius:3px;opacity:1;');
+  heatWrap.appendChild(heatBar);
+  hud.appendChild(heatWrap);
+  return heatWrap;
+ }catch(e){ heatWrap=null;heatBar=null; return null; }
+}
+function updHeatBar(time){
+ try{
+  if(!heatWrap) ensureHeatBar();
+  if(!heatWrap||!heatBar) return;
+  var h=num(G.heat,0); if(h<0)h=0; if(h>100)h=100;
+  heatBar.style.width=h+'%';
+  if(G.overheated===true){
+   heatBar.style.opacity=(Math.floor(num(time,0)/140)%2)?'0.25':'1';
+  }else{
+   heatBar.style.opacity='1';
+  }
+  G.heatBarOk=true;
+ }catch(e){}
+}
+
+/* ---------- 包装 GameScene.prototype.update（电量压力 + 过热锁定 + HUD） ---------- */
+var S=(typeof GameScene!=='undefined')?GameScene:null;
+if(S&&S.prototype&&typeof S.prototype.update==='function'){
+ var _u=S.prototype.update;
+ if(!_u.__v17c){
+  var _uw=function(time,delta){
+   var prevOver=(G.overheated===true);
+   var r=_u.apply(this,arguments);
+   try{
+    var dt=num(delta,16)/1000; if(dt<0)dt=0; if(dt>0.05)dt=0.05;
+
+    /* 4. 过热锁定 */
+    var hl=num(G.heatLock,0)-dt; if(hl<0)hl=0;
+    G.heatLock=hl;
+    if(!prevOver&&G.overheated===true){ G.heatLock=4; }
+    if(G.heatLock>0){
+     G.lightOn=false;
+     var hh=num(G.heat,0)-22*dt; if(hh<0)hh=0;
+     G.heat=hh;
+     if(G.heatLock<=0&&G.heat<40){ G.overheated=false; }
+    }
+
+    /* 1. 电量压力 */
+    var rate=0;
+    if(G.state==='play'&&!G.tutorial){
+     var f=Math.round(num(G.focus,0)); if(f<0)f=0; if(f>2)f=2;
+     rate=(G.lightOn?[0.010,0.014,0.020][f]:0.002);
+     var lv=num(G.level,1);
+     rate*= (lv<=5?0.85:1.15);
+     var nb=num(G.battery,0)-rate*dt; if(nb<0)nb=0;
+     G.battery=nb;
+    }
+    G.extraDrainRate=rate;
+
+    /* 5. HUD */
+    updHeatBar(time);
+   }catch(e){}
+   return r;
+  };
+  _uw.__v17c=true;
+  S.prototype.update=_uw;
+ }
+}
+
+/* ---------- 包装 GameScene.prototype.updateSystems（潮汐冷却 + 输电计时） ---------- */
+if(S&&S.prototype&&typeof S.prototype.updateSystems==='function'){
+ var _s=S.prototype.updateSystems;
+ if(!_s.__v17c){
+  var _sw=function(dt){
+   var prevPhase=(G.tide&&G.tide.phase)?G.tide.phase:'idle';
+   var r=_s.apply(this,arguments);
+   try{
+    /* a. 断电潮冷却 */
+    if(G.tide&&prevPhase==='active'&&G.tide.phase==='idle'){
+     var nx=num(G.diff&&G.diff.tideNext,90); if(nx<0)nx=0;
+     if(nx<75)nx=75;
+     G.tide.next=nx;
+     G.tideCooldown=nx;
+    }
+    var d=num(dt,0.016); if(d<0)d=0; if(d>0.05)d=0.05;
+    if(G.tutorial){ G.exitSec=3; return r; }
+    var ex=(G.data&&G.data.exit)?G.data.exit:null;
+    if(!ex){ G.exitSec=Math.max(0,num(G.exitSec,0)-d*0.5); return r; }
+    var dx=num(G.px,0)-num(ex.x,0), dy=num(G.py,0)-num(ex.y,0);
+    var dist=Math.sqrt(dx*dx+dy*dy);
+    if(dist<74&&!G.lightOn&&num(G.battery,0)>=0.8){
+     G.exitSec=num(G.exitSec,0)+d;
+     var nb=num(G.battery,0)-0.10*d; if(nb<0.30)nb=0.30;
+     G.battery=nb;
+    }else if(dist<74&&!G.lightOn){
+     setH('电量不足0.8%，先关灯充电再输电');
+     G.exitSec=Math.max(0,num(G.exitSec,0)-d*0.5);
+    }else{
+     G.exitSec=Math.max(0,num(G.exitSec,0)-d*0.5);
+    }
+   }catch(e){}
+   return r;
+  };
+  _sw.__v17c=true;
+  S.prototype.updateSystems=_sw;
+ }
+}
+
+/* ---------- 包装 toggleLight（过热锁定） ---------- */
+(function(){
+ var target=null,owner=null;
+ try{
+  if(S&&S.prototype&&typeof S.prototype.toggleLight==='function'){ target=S.prototype.toggleLight; owner=S.prototype; }
+  else if(typeof toggleLight==='function'){ target=toggleLight; owner='global'; }
+ }catch(e){ return; }
+ if(!target||target.__v17c)return;
+ var _tw=function(){
+  try{
+   if(!G.lightOn&&(G.overheated===true||num(G.heatLock,0)>0)){
+    var v=num(G.heatLock,0)||2;
+    setH('手电过热，散热中 '+Math.ceil(v)+'s');
+    return false;
+   }
+  }catch(e){}
+  try{ return target.apply(this,arguments); }catch(e){ return undefined; }
+ };
+ _tw.__v17c=true;
+ try{
+  if(owner==='global'){ toggleLight=_tw; } else { S.prototype.toggleLight=_tw; }
+ }catch(e){}
+})();
+
+/* ---------- 包装 showResult（S 级难拿） ---------- */
+(function(){
+ var fn=null;
+ try{ fn=(typeof showResult==='function')?showResult:null; }catch(e){ return; }
+ if(!fn||fn.__v17c)return;
+ var _rw=function(win){
+  var r;
+  try{ r=fn.apply(this,arguments); }catch(e){ r=undefined; }
+  try{
+   if(win){
+    var b=num(G.battery,0),dd=num(G.deaths,0),k=num(G.kills,0);
+    var g;
+    if(b>=3.4&&dd===0&&k>=2) g='S';
+    else if(b>=2.2) g='A';
+    else if(b>=1.2) g='B';
+    else g='C';
+    G.lastGrade=g;
+    var box=getEl('resultBody');
+    if(box&&box.innerHTML){
+     box.innerHTML=box.innerHTML.replace(/<b>\s*[SABCD]\s*<\/b>/,'<b>'+g+'</b>');
+    }
+   }
+  }catch(e){}
+  return r;
+ };
+ _rw.__v17c=true;
+ try{ showResult=_rw; }catch(e){}
+})();
+
+/* ---------- 包装 finishWin（出口输电 3 秒） ---------- */
+(function(){
+ var fn=null;
+ try{ fn=(typeof finishWin==='function')?finishWin:null; }catch(e){ return; }
+ if(!fn||fn.__v17c)return;
+ var _fw=function(){
+  try{
+   if(!G.tutorial){
+    var s=num(G.exitSec,0); if(s<0)s=0;
+    if(s<3){
+     setH('输电需持续3秒 '+s.toFixed(1)+'/3');
+     return false;
+    }
+   }
+  }catch(e){}
+  try{ return fn.apply(this,arguments); }catch(e){ return undefined; }
+ };
+ _fw.__v17c=true;
+ try{ finishWin=_fw; }catch(e){}
+})();
+
+try{ ensureHeatBar(); }catch(e){}
+
+}catch(e){}
+})();
+
+===== v17d.js | provider=aliyun model=qwen4-35b-a3b | 38.6s | usage={"prompt_tokens": 706, "total_tokens": 5008, "completion_tokens": 4302, "prompt_tokens_details": {"cached_tokens": 0, "text_tokens": 706}, "completion_tokens_details": {"reasoning_tokens": 1643}} finish=stop chars=7987 =====
+--- PROMPT (1677 chars) ---
+只输出 JS 代码，不要解释，不要围栏。给现有单文件 Phaser 游戏追加覆盖补丁段（拼在 bootGame() 之前）。全局 G（window.G），函数 openWardrobe/closeWardrobe/showMenu/startLevel/el/setHint 已定义。G.state，G.scene（Phaser 场景，有 physics.world、tweens、time），G.wardrobeOpen，G.level，G.tutorial。DOM 有 #wardrobe（.overlay，内含 .panel）、#tutorial、#touchBtns、#joyBase、#hud。
+
+实现：
+1. 真暂停：包装 openWardrobe：原函数后若 G.scene 存在，try 调 G.scene.physics.world.pause()、G.scene.tweens.pauseAll()、G.scene.time.paused=true；设 G.paused=true。包装 closeWardrobe：原函数后 resume 对应三项，G.paused=false。注意菜单里打开换装时场景可能是 MenuScene，同样 pause/resume 不报错即可。
+2. 暂停菜单：懒创建 div#pauseMenu 插入 #wardrobe .panel 顶部（找不到 panel 就插入 body），含标题「已暂停」和三个按钮：继续（id pauseResumeBtn，点击 closeWardrobe）、重开本关（id pauseRestartBtn，点击 closeWardrobe 后 startLevel(G.level,G.tutorial)）、返回主菜单（id pauseMenuBtn，点击 closeWardrobe 后 showMenu()）。按钮样式行内，pointerdown+click 防重复触发（350ms 节流）。只创建一次。
+3. 教程面板避开按钮：给 #tutorial 设置样式：zIndex 18（低于 touchBtns/joyBase 的 22）、bottom 改为 calc(env(safe-area-inset-bottom,0px) + 190px)、maxWidth min(520px,92vw)；给 #touchBtns 和 #joyBase 设置 zIndex 60（最高）。再加一个收起按钮 id tutCollapseBtn 插入 #tutorial，文字「收起」，点击切换 #tutorial .panel 显示/隐藏并改文字「展开教程」，按钮本身保持可见（放在 tutorial 容器内、panel 外，绝对定位右上）。竖屏（innerHeight>innerWidth）时 tutorial bottom 190px，横屏 86px，resize 时更新，设 G.tutPanelOk=true。
+4. 电脑端隐藏虚拟按钮：函数 applyTouchUI()：isTouch = ('ontouchstart' in window)||navigator.maxTouchPoints>0 且 matchMedia('(pointer:coarse)').matches；若非触屏，#touchBtns 与 #joyBase display none；触屏且 G.state==='play' 时 touchBtns flex、joyBase block。包装 startLevel 原函数后调用 applyTouchUI；监听 resize 调用。设 window.__applyTouchUI=applyTouchUI、G.touchUIOk=true。注意 jsdom 里 matchMedia 可能不存在，要空判断（不存在时按 maxTouchPoints 判断）。
+自包含、空判断、try/catch 不抛错。防重复包装 G._v17d。
+
+--- RAW OUTPUT ---
+;(function(){
+try{
+if(typeof window==='undefined'||typeof document==='undefined')return;
+var G=window.G||(window.G={});
+if(G._v17d)return;
+G._v17d=true;
+
+function qs(s){try{return document.querySelector(s);}catch(e){return null;}}
+function mk(tag,cls,txt){try{var d=document.createElement(tag);if(cls)d.className=cls;if(txt!=null)d.textContent=txt;return d;}catch(e){return null;}}
+function on(n,ev,fn){try{if(n&&n.addEventListener)n.addEventListener(ev,fn,false);}catch(e){}}
+function css(n,s){try{if(n)n.setAttribute('style',s);}catch(e){}}
+function throttle(fn){
+  var last=0;
+  return function(e){
+    try{if(e&&e.preventDefault)e.preventDefault();if(e&&e.stopPropagation)e.stopPropagation();}catch(_){}
+    var now=(window.Date&&Date.now)?Date.now():new Date().getTime();
+    if(now-last<350)return;
+    last=now;
+    try{fn();}catch(_){}
+  };
+}
+
+/* ---------- 1. 真暂停 ---------- */
+function doPauseScene(){
+  try{
+    var sc=G.scene; if(!sc)return;
+    try{if(sc.physics&&sc.physics.world&&typeof sc.physics.world.pause==='function')sc.physics.world.pause();}catch(e){}
+    try{if(sc.tweens&&typeof sc.tweens.pauseAll==='function')sc.tweens.pauseAll();}catch(e){}
+    try{if(sc.time)sc.time.paused=true;}catch(e){}
+  }catch(e){}
+}
+function doResumeScene(){
+  try{
+    var sc=G.scene; if(!sc)return;
+    try{if(sc.physics&&sc.physics.world&&typeof sc.physics.world.resume==='function')sc.physics.world.resume();}catch(e){}
+    try{if(sc.tweens&&typeof sc.tweens.resumeAll==='function')sc.tweens.resumeAll();}catch(e){}
+    try{if(sc.time)sc.time.paused=false;}catch(e){}
+  }catch(e){}
+}
+try{
+  if(typeof window.openWardrobe==='function'&&!window.openWardrobe.__v17d){
+    var _ow=window.openWardrobe;
+    var w=function(){
+      try{ensurePauseMenu();}catch(e){}
+      try{_ow.apply(this,arguments);}catch(e){}
+      try{doPauseScene();G.paused=true;}catch(e){}
+    };
+    w.__v17d=true; window.openWardrobe=w;
+  }
+}catch(e){}
+try{
+  if(typeof window.closeWardrobe==='function'&&!window.closeWardrobe.__v17d){
+    var _cw=window.closeWardrobe;
+    var c=function(){
+      try{_cw.apply(this,arguments);}catch(e){}
+      try{doResumeScene();G.paused=false;}catch(e){}
+    };
+    c.__v17d=true; window.closeWardrobe=c;
+  }
+}catch(e){}
+
+/* ---------- 2. 暂停菜单 ---------- */
+function ensurePauseMenu(){
+try{
+  var exist=document.getElementById('pauseMenu');
+  if(exist)return exist;
+  var m=mk('div',null,null);
+  if(!m)return null;
+  m.id='pauseMenu';
+  css(m,'position:relative;z-index:5;width:100%;max-width:320px;margin:0 auto 14px auto;padding:12px 14px;border-radius:14px;background:rgba(0,0,0,.55);border:1px solid rgba(255,255,255,.25);box-shadow:0 6px 18px rgba(0,0,0,.45);text-align:center;font-family:inherit;');
+  var h=mk('div',null,'已暂停');
+  css(h,'color:#fff;font-size:18px;font-weight:700;margin-bottom:10px;letter-spacing:1px;');
+  m.appendChild(h);
+  var row=mk('div',null,null);
+  css(row,'display:flex;flex-wrap:wrap;gap:8px;justify-content:center;');
+  var bs='display:inline-block;padding:10px 14px;margin:4px;border-radius:10px;border:1px solid rgba(255,255,255,.35);background:rgba(255,255,255,.14);color:#fff;font-size:15px;font-weight:600;line-height:1.2;cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation;user-select:none;';
+  var b1=mk('button',null,'继续');
+  if(b1){b1.id='pauseResumeBtn';b1.type='button';css(b1,bs);}
+  var b2=mk('button',null,'重开本关');
+  if(b2){b2.id='pauseRestartBtn';b2.type='button';css(b2,bs);}
+  var b3=mk('button',null,'返回主菜单');
+  if(b3){b3.id='pauseMenuBtn';b3.type='button';css(b3,bs);}
+  if(b1){row.appendChild(b1);on(b1,'pointerdown',throttle(function(){try{window.closeWardrobe();}catch(e){}}));on(b1,'click',throttle(function(){try{window.closeWardrobe();}catch(e){}}));}
+  if(b2){row.appendChild(b2);on(b2,'pointerdown',throttle(function(){try{window.closeWardrobe();}catch(e){}try{if(typeof window.startLevel==='function')window.startLevel(G.level,G.tutorial);}catch(e){}}));on(b2,'click',throttle(function(){try{window.closeWardrobe();}catch(e){}try{if(typeof window.startLevel==='function')window.startLevel(G.level,G.tutorial);}catch(e){}}));}
+  if(b3){row.appendChild(b3);on(b3,'pointerdown',throttle(function(){try{window.closeWardrobe();}catch(e){}try{if(typeof window.showMenu==='function')window.showMenu();}catch(e){}}));on(b3,'click',throttle(function(){try{window.closeWardrobe();}catch(e){}try{if(typeof window.showMenu==='function')window.showMenu();}catch(e){}}));}
+  m.appendChild(row);
+  var panel=qs('#wardrobe .panel');
+  if(panel&&panel.insertBefore){panel.insertBefore(m,panel.firstChild);}
+  else if(document.body&&document.body.appendChild){document.body.appendChild(m);}
+  return m;
+}catch(e){return null;}
+}
+
+/* ---------- 3. 教程面板避开按钮 ---------- */
+function tutLayout(){
+try{
+  var t=qs('#tutorial');
+  var px=86;
+  try{px=(window.innerHeight>window.innerWidth)?190:86;}catch(e){px=86;}
+  if(t&&t.style){
+    t.style.zIndex='18';
+    t.style.maxWidth='min(520px, 92vw)';
+    t.style.bottom='calc(env(safe-area-inset-bottom,0px) + '+px+'px)';
+    try{if(!t.style.position||t.style.position==='static')t.style.position='relative';}catch(e){}
+  }
+  var tb=qs('#touchBtns'); if(tb&&tb.style)tb.style.zIndex='60';
+  var jb=qs('#joyBase'); if(jb&&jb.style)jb.style.zIndex='60';
+  G.tutPanelOk=true;
+}catch(e){}
+}
+function ensureTutCollapse(){
+try{
+  var t=qs('#tutorial'); if(!t)return;
+  if(document.getElementById('tutCollapseBtn'))return;
+  var b=mk('button',null,'收起');
+  if(!b)return;
+  b.id='tutCollapseBtn';b.type='button';
+  css(b,'position:absolute;top:8px;right:8px;z-index:23;display:inline-block;padding:6px 12px;border-radius:999px;border:1px solid rgba(255,255,255,.35);background:rgba(0,0,0,.6);color:#fff;font-size:13px;font-weight:600;line-height:1.2;cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation;user-select:none;');
+  var f=function(){
+    try{
+      var p=qs('#tutorial .panel');
+      if(!p)return;
+      var vis=(p.style.display==='none')?'':'none';
+      p.style.display=vis;
+      b.textContent=(vis==='')?'收起':'展开教程';
+    }catch(e){}
+  };
+  on(b,'pointerdown',throttle(f));
+  on(b,'click',throttle(f));
+  if(t.appendChild)t.appendChild(b);
+}catch(e){}
+}
+
+/* ---------- 4. 电脑端隐藏虚拟按钮 ---------- */
+function applyTouchUI(){
+try{
+  var coarse=true;
+  try{
+    if(window.matchMedia&&typeof window.matchMedia==='function'){coarse=!!window.matchMedia('(pointer:coarse)').matches;}
+    else{coarse=true;}
+  }catch(e){coarse=true;}
+  var mp=0;
+  try{mp=(navigator&&(navigator.maxTouchPoints||navigator.msMaxTouchPoints||0))||0;}catch(e){mp=0;}
+  var hasTouch=false;
+  try{hasTouch=('ontouchstart' in window)||mp>0;}catch(e){hasTouch=mp>0;}
+  var isTouch=hasTouch&&coarse;
+  var tb=qs('#touchBtns');
+  var jb=qs('#joyBase');
+  if(!isTouch){
+    if(tb&&tb.style)tb.style.display='none';
+    if(jb&&jb.style)jb.style.display='none';
+    return;
+  }
+  if(G.state==='play'){
+    if(tb&&tb.style)tb.style.display='flex';
+    if(jb&&jb.style)jb.style.display='block';
+  }
+}catch(e){}
+}
+try{window.__applyTouchUI=applyTouchUI;}catch(e){}
+G.touchUIOk=true;
+
+try{
+  if(typeof window.startLevel==='function'&&!window.startLevel.__v17d){
+    var _sl=window.startLevel;
+    var s=function(){
+      var r;
+      try{r=_sl.apply(this,arguments);}catch(e){}
+      try{G.paused=false;}catch(e){}
+      try{applyTouchUI();}catch(e){}
+      try{tutLayout();}catch(e){}
+      return r;
+    };
+    s.__v17d=true; window.startLevel=s;
+  }
+}catch(e){}
+
+function initPatch(){
+try{ensurePauseMenu();}catch(e){}
+try{ensureTutCollapse();}catch(e){}
+try{tutLayout();}catch(e){}
+try{applyTouchUI();}catch(e){}
+}
+on(window,'resize',function(){try{tutLayout();}catch(e){}try{applyTouchUI();}catch(e){}});
+on(window,'orientationchange',function(){try{tutLayout();}catch(e){}try{applyTouchUI();}catch(e){}});
+try{
+  if(document.readyState==='loading'){on(document,'DOMContentLoaded',function(){initPatch();});}
+  else{initPatch();}
+}catch(e){}
+
+}catch(e){}
+})();
+
+===== v17e.js | provider=aliyun model=qwen4-35b-a3b | 53.8s | usage={"prompt_tokens": 679, "total_tokens": 6954, "completion_tokens": 6275, "prompt_tokens_details": {"cached_tokens": 0, "text_tokens": 679}, "completion_tokens_details": {"reasoning_tokens": 3043}} finish=stop chars=10478 =====
+--- PROMPT (1284 chars) ---
+只输出 JS 代码，不要解释，不要围栏。给现有单文件 Phaser 游戏追加覆盖补丁段（拼在 bootGame() 之前）。全局 G（window.G），GameScene 类，函数 el/setHint 已定义。G.cdL/G.cdP/G.cdB 技能冷却秒，G.hp，G.px/G.py，G.data={rooms:[{x,y,w,h,gx,gy,idx}],saves:[{x,y,active}],exit:{x,y},mapW,mapH,spawn}，G.state，G.enemies=[{x,y,dead,sprite}]。DOM 按钮 #btnFire #btnPulse #btnBlade #btnLight，#hud。
+
+实现：
+1. 技能冷却显示：setInterval 100ms 更新按钮文字：btnFire 冷却中显示「激光\n0.2」否则「激光」；btnPulse「脉冲」、btnBlade「光刃」同理，冷却>0 时按钮 opacity .55 否则 1。btnLight 显示 G.lightOn?'手电开':'手电关'，过热锁定时显示「散热中」。设 G.cdDisplayOk=true。按钮不存在跳过。
+2. 受击方向提示：懒创建 div#hurtDir，fixed 居中、宽高 120px、pointerEvents none、zIndex 30、默认隐藏，内含一个红色三角/箭头字符「▲」放在顶部。监听 hp 变化（setInterval 80ms 比较上次 hp）：hp 下降时找最近未死敌人算角度 ang=atan2(e.y-G.py,e.x-G.px)，hurtDir transform rotate(ang+90deg) 显示，600ms 后隐藏；设 G.lastHurtAngle=ang、G.hurtDirOk=true。无敌人时只闪红边（boxShadow）不旋转。
+3. 小地图：懒创建 canvas#minimap 132x132，fixed 右上（top 64px right 12px）zIndex 15，背景 rgba(5,10,18,.72) 圆角边框，pointerEvents none。维护 G.exploredRooms 对象（key gx+','+gy）：setInterval 250ms，若 state==='play' 且有 data.rooms，找玩家所在房间加入 explored；绘制：每个房间按 mapW/mapH 缩放到 132，explored 填 rgba(110,180,255,.35) 描边，未探索填 rgba(255,255,255,.05) 并在中心画「?」小字；已探索房间内的 saves 画绿点，exit 所在房间已探索时画金色方块否则不画；玩家白点。非 play 时隐藏。设 G.minimapOk=true、G.exploredCount。
+自包含、空判断、try/catch 不抛错。防重复 G._v17e。setInterval 不要重复创建。
+
+--- RAW OUTPUT ---
+```js
+/* ================= v17e 覆盖补丁：技能冷却显示 / 受击方向提示 / 小地图 ================= */
+(function () {
+  try {
+    var G = window.G || (window.G = {});
+    if (G._v17e) return;
+    G._v17e = true;
+
+    /* ---------------- 1. 技能冷却显示 ---------------- */
+    try {
+      var cdList = [
+        { id: 'btnFire',  label: '激光', key: 'cdL' },
+        { id: 'btnPulse', label: '脉冲', key: 'cdP' },
+        { id: 'btnBlade', label: '光刃', key: 'cdB' }
+      ];
+      var lightBtn = document.getElementById('btnLight');
+      var allBtns = cdList.map(function (c) { return document.getElementById(c.id); });
+
+      [lightBtn].concat(allBtns).forEach(function (b) {
+        if (!b) return;
+        try {
+          b.style.whiteSpace = 'pre-line';
+          b.style.lineHeight = '1.15';
+          b.style.textAlign = 'center';
+          b.style.transition = 'opacity .12s linear';
+          b.style.webkitUserSelect = 'none';
+          b.style.userSelect = 'none';
+          b.style.touchAction = 'none';
+        } catch (e) {}
+      });
+
+      function lightLocked() {
+        return !!(G.overheatLock || G.heatLock || G.lightLock || G.lightLocked ||
+                  G.overheated || G.cooling || G.locked);
+      }
+
+      setInterval(function () {
+        try {
+          for (var i = 0; i < cdList.length; i++) {
+            var btn = allBtns[i];
+            if (!btn) continue;
+            var cd = Number(G[cdList[i].key]);
+            if (!isFinite(cd) || cd < 0) cd = 0;
+            if (cd > 0) {
+              btn.textContent = cdList[i].label + '\n' + cd.toFixed(1);
+              btn.style.opacity = '0.55';
+            } else {
+              btn.textContent = cdList[i].label;
+              btn.style.opacity = '1';
+            }
+          }
+          if (lightBtn) {
+            if (lightLocked()) {
+              lightBtn.textContent = '散热中';
+              lightBtn.style.opacity = '0.55';
+            } else {
+              lightBtn.textContent = G.lightOn ? '手电开' : '手电关';
+              lightBtn.style.opacity = '1';
+            }
+          }
+          G.cdDisplayOk = true;
+        } catch (e) {}
+      }, 100);
+    } catch (e) {}
+
+    /* ---------------- 2. 受击方向提示 ---------------- */
+    try {
+      var hurtDir = null, lastHp = null, hideTimer = null, edgeTimer = null;
+
+      function ensureHurtDir() {
+        if (hurtDir && document.body && document.body.contains(hurtDir)) return hurtDir;
+        var d = document.getElementById('hurtDir');
+        if (!d) {
+          d = document.createElement('div');
+          d.id = 'hurtDir';
+          d.style.position = 'fixed';
+          d.style.left = '50%';
+          d.style.top = '50%';
+          d.style.width = '120px';
+          d.style.height = '120px';
+          d.style.marginLeft = '-60px';
+          d.style.marginTop = '-60px';
+          d.style.pointerEvents = 'none';
+          d.style.zIndex = '30';
+          d.style.display = 'none';
+          d.style.transformOrigin = '50% 50%';
+          var a = document.createElement('div');
+          a.textContent = '▲';
+          a.style.position = 'absolute';
+          a.style.top = '0px';
+          a.style.left = '0px';
+          a.style.right = '0px';
+          a.style.textAlign = 'center';
+          a.style.fontSize = '30px';
+          a.style.lineHeight = '1';
+          a.style.color = '#ff3b3b';
+          a.style.textShadow = '0 0 10px rgba(255,40,40,.9)';
+          d.appendChild(a);
+          document.body.appendChild(d);
+        }
+        d.style.display = 'none';
+        d.style.transform = 'rotate(0deg)';
+        hurtDir = d;
+        return d;
+      }
+
+      function flashEdge() {
+        try {
+          var t = document.body || document.documentElement;
+          if (!t) return;
+          t.style.boxShadow = 'inset 0 0 90px rgba(255,40,40,.55)';
+          if (edgeTimer) clearTimeout(edgeTimer);
+          edgeTimer = setTimeout(function () {
+            try { if (t) t.style.boxShadow = ''; } catch (e) {}
+          }, 600);
+        } catch (e) {}
+      }
+
+      function nearestEnemy() {
+        try {
+          var arr = G.enemies, best = null, bd = Infinity;
+          if (!arr || !arr.length) return null;
+          for (var i = 0; i < arr.length; i++) {
+            var e = arr[i];
+            if (!e || e.dead) continue;
+            if (typeof e.x !== 'number' || typeof e.y !== 'number') continue;
+            var dx = e.x - G.px, dy = e.y - G.py, d = dx * dx + dy * dy;
+            if (d < bd) { bd = d; best = e; }
+          }
+          return best;
+        } catch (e) { return null; }
+      }
+
+      setInterval(function () {
+        try {
+          var hp = Number(G.hp);
+          if (!isFinite(hp)) { lastHp = null; return; }
+          if (lastHp !== null && hp < lastHp - 0.0001) {
+            var d = ensureHurtDir();
+            var e = nearestEnemy();
+            if (e) {
+              var ang = Math.atan2(e.y - G.py, e.x - G.px);
+              G.lastHurtAngle = ang;
+              d.style.display = 'block';
+              d.style.transform = 'rotate(' + (ang * 180 / Math.PI + 90) + 'deg)';
+              if (hideTimer) clearTimeout(hideTimer);
+              hideTimer = setTimeout(function () {
+                try { if (hurtDir) hurtDir.style.display = 'none'; } catch (e2) {}
+              }, 600);
+            }
+            flashEdge();
+            G.hurtDirOk = true;
+          }
+          lastHp = hp;
+        } catch (e) {}
+      }, 80);
+    } catch (e) {}
+
+    /* ---------------- 3. 小地图 ---------------- */
+    try {
+      var mm = null, mmCtx = null;
+      if (!G.exploredRooms || typeof G.exploredRooms !== 'object') G.exploredRooms = {};
+
+      function ensureMinimap() {
+        if (mm && document.body && document.body.contains(mm)) return mm;
+        var c = document.getElementById('minimap');
+        if (!c) {
+          c = document.createElement('canvas');
+          c.id = 'minimap';
+          c.width = 132;
+          c.height = 132;
+          document.body.appendChild(c);
+        }
+        c.style.position = 'fixed';
+        c.style.top = '64px';
+        c.style.right = '12px';
+        c.style.width = '132px';
+        c.style.height = '132px';
+        c.style.zIndex = '15';
+        c.style.pointerEvents = 'none';
+        c.style.background = 'rgba(5,10,18,.72)';
+        c.style.border = '1px solid rgba(120,180,255,.38)';
+        c.style.borderRadius = '10px';
+        c.style.boxShadow = '0 2px 10px rgba(0,0,0,.45)';
+        mm = c;
+        mmCtx = c.getContext ? c.getContext('2d') : null;
+        return mm;
+      }
+
+      function roomKey(r, i) {
+        if (r && typeof r.gx === 'number' && typeof r.gy === 'number') return r.gx + ',' + r.gy;
+        if (r && (r.idx !== undefined)) return 'i' + r.idx;
+        return 'r' + i;
+      }
+
+      function roomOf(x, y, rooms) {
+        if (typeof x !== 'number' || typeof y !== 'number' || !rooms) return null;
+        for (var i = 0; i < rooms.length; i++) {
+          var r = rooms[i];
+          if (!r) continue;
+          if (typeof r.x !== 'number' || typeof r.y !== 'number') continue;
+          if (x >= r.x && x <= r.x + (r.w || 0) && y >= r.y && y <= r.y + (r.h || 0)) return r;
+        }
+        return null;
+      }
+
+      setInterval(function () {
+        try {
+          var c = ensureMinimap();
+          if (G.state !== 'play' || !G.data || !G.data.rooms || !G.data.rooms.length) {
+            c.style.display = 'none';
+            return;
+          }
+          c.style.display = 'block';
+          if (!mmCtx) return;
+
+          var ctx = mmCtx, S = 132;
+          var d = G.data;
+          var mw = Number(d.mapW) > 0 ? Number(d.mapW) : 1;
+          var mh = Number(d.mapH) > 0 ? Number(d.mapH) : 1;
+          var sx = S / mw, sy = S / mh;
+          var rooms = d.rooms;
+
+          ctx.clearRect(0, 0, S, S);
+
+          var pr = roomOf(G.px, G.py, rooms);
+          if (pr) G.exploredRooms[roomKey(pr, rooms.indexOf(pr))] = true;
+
+          for (var i = 0; i < rooms.length; i++) {
+            var r = rooms[i];
+            if (!r || typeof r.x !== 'number' || typeof r.y !== 'number') continue;
+            var k = roomKey(r, i);
+            var ex = !!G.exploredRooms[k];
+            var rx = r.x * sx, ry = r.y * sy;
+            var rw = Math.max(2, (r.w || 0) * sx), rh = Math.max(2, (r.h || 0) * sy);
+            if (ex) {
+              ctx.fillStyle = 'rgba(110,180,255,.35)';
+              ctx.fillRect(rx, ry, rw, rh);
+              ctx.strokeStyle = 'rgba(150,205,255,.85)';
+              ctx.lineWidth = 1;
+              ctx.strokeRect(rx + .5, ry + .5, rw - 1, rh - 1);
+            } else {
+              ctx.fillStyle = 'rgba(255,255,255,.05)';
+              ctx.fillRect(rx, ry, rw, rh);
+              ctx.strokeStyle = 'rgba(255,255,255,.12)';
+              ctx.lineWidth = 1;
+              ctx.strokeRect(rx + .5, ry + .5, rw - 1, rh - 1);
+              ctx.fillStyle = 'rgba(255,255,255,.32)';
+              ctx.font = '10px monospace';
+              ctx.textAlign = 'center';
+              ctx.textBaseline = 'middle';
+              ctx.fillText('?', rx + rw / 2, ry + rh / 2);
+            }
+          }
+
+          var saves = d.saves || [];
+          for (var s = 0; s < saves.length; s++) {
+            var sv = saves[s];
+            if (!sv || typeof sv.x !== 'number' || typeof sv.y !== 'number') continue;
+            var sr = roomOf(sv.x, sv.y, rooms);
+            if (!sr) continue;
+            if (!G.exploredRooms[roomKey(sr, rooms.indexOf(sr))]) continue;
+            ctx.fillStyle = '#4dff88';
+            ctx.beginPath();
+            ctx.arc(sv.x * sx, sv.y * sy, 2.5, 0, Math.PI * 2);
+            ctx.fill();
+          }
+
+          var ex2 = d.exit;
+          if (ex2 && typeof ex2.x === 'number' && typeof ex2.y === 'number') {
+            var er = roomOf(ex2.x, ex2.y, rooms);
+            if (er && G.exploredRooms[roomKey(er, rooms.indexOf(er))]) {
+              ctx.fillStyle = '#ffd24d';
+              ctx.fillRect(ex2.x * sx - 3.5, ex2.y * sy - 3.5, 7, 7);
+            }
+          }
+
+          if (typeof G.px === 'number' && typeof G.py === 'number') {
+            ctx.fillStyle = '#ffffff';
+            ctx.beginPath();
+            ctx.arc(G.px * sx, G.py * sy, 3, 0, Math.PI * 2);
+            ctx.fill();
+          }
+
+          try { G.exploredCount = Object.keys(G.exploredRooms).length; } catch (e2) { G.exploredCount = 0; }
+          G.minimapOk = true;
+        } catch (e) {}
+      }, 250);
+    } catch (e) {}
+  } catch (e) {}
+})();
+/* ================= v17e 补丁结束 ================= */
+```

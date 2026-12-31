@@ -1,0 +1,2242 @@
+
+===== v20c.js | provider=tencent model=kimi-k3.2-flash | 70.0s | usage={"prompt_tokens": 1168, "completion_tokens": 15576, "total_tokens": 16744, "prompt_tokens_details": {"cached_tokens": 0, "cache_write_tokens": 1024, "cache_creation_input_tokens": 1024, "cache_creation": {"ephemeral_5m_input_tokens": 1024}}, "completion_tokens_details": {"reasoning_tokens": 10492}} finish=stop chars=16868 =====
+--- PROMPT (2482 chars) ---
+你是代码生成模型。只输出一段可直接拼接到现有单文件 Phaser 游戏 game.js 中 bootGame(); 之前的 JavaScript，不要解释、不要 markdown 围栏。代码必须自包含 IIFE、try/catch 防错、不用 import、不用外部资源。全局已有：G（游戏状态，G.enemies 数组元素 ref 有 type/hp/maxhp/dead/stun/litT/x/y/sprite{sprite.x,sprite.y,body.velocity,setTint,setScale,setVisible}，G.data{rooms[{x,y,w,h,blocks[{x,y,w,h}]}],exit{x,y},spawn,mapW,mapH}，G.saves[{x,y,uses,acc}]，G.px/py,aimAngle,lightOn,focus,battery,hp,hpMax,energy,heat,overheated,heatLock,flashCd,powerMode,powerMods,tide{phase,t,next},level,state,tutorial,paused,emergencyActive,emergencyUsed,emergencyT,exploredRooms,hasLOS(x1,y1,x2,y2),scene,mods,talents,kills,deaths,time,exitSec,charging,transmitting），window 函数 setHint,setBanner,sfx,startLevel,doDeath,finishWin,showResult,flashBurst,setPowerMode，GameScene.prototype.enemyAI(ref,dt)/hurtEnemyRef(ref,d,kx,ky,stun)/update/updateSystems，POWER_MODES{save,combat,explore,emergency,silent 各有 drain,atk,light,speed,regen,heat}，TUT_STEPS 数组。已有 v19：窥视者 type=watcher（v19e 每400ms把最远敌人转 watcher、照射静止背对190速、打不死击退），闪光 flashBurst（R键,耗0.25电,cd6s），五电力模式，紧急电源（电量0触发10秒到充电桩重启1.2%），BGM，小地图，黑暗遮罩。你的段在 v19 段之后执行，可包装/覆盖原型方法与 window 函数（注意防重复包装标记），可用 setInterval。DOM 按钮风格参考：position:fixed;right:14px;z-index:65;padding:9px 12px;background:rgba(20,26,34,.82);color:#ffe873;border:1px solid #6b7a8c;border-radius:9px。只在 state==='play' 且非 tutorial 时启用新玩法（教程文案除外）。startLevel 包装后要重置本段状态。暴露 QA 钩子到 G.v20 与 window.__v20（合并赋值不要覆盖其他段：window.__v20=window.__v20||{};Object.assign）。代码 250-420 行，紧凑但可读。
+任务段 v20c：回声扫描+发光诱饵。
+1) window.echoScan() 与 E 键、按钮 btnEcho（right:14px;bottom:278px，文案📡扫描）：play 非教程、非紧急、冷却3s、电量>0.15 时消耗0.15%电，G.echoCount++，G.echoUntil=Date.now()+2500，G.echoPings 记录本次敌人/桩数量。DOM canvas 覆盖层 id=echoCanvas（fixed全屏,pointer-events none,z-index58）绘制：以玩家屏幕位置为中心（用 G.scene.cameras.main 的 scrollX/scrollY/worldView 与 canvas rect 换算，拿不到时用屏幕中心），半径随时间扩散的圆环；附近(<520世界距离)墙壁 blocks 与房间边框轮廓（青色半透明矩形描边）、敌人红点、充电桩绿点、出口金点，2.5s 后清除。声音吸引怪物：520内敌人 alert=max(alert,3) 并朝玩家方向短暂移动意图（设置 e.echoLure={x:G.px,y:G.py,until}，interval 中给有 echoLure 且未过期的敌人速度朝向该点 60速，若 sprite body 可用），sfx('pulse')，setHint 提示扫描吸引了怪物。电量不足提示需>0.15%。
+2) window.throwDecoy() 与 G 键、按钮 btnDecoy（bottom:332px，文案💡诱饵）：冷却8s，消耗0.1%电，朝 aimAngle 方向投掷到玩家前方220处（clamp 地图内），G.decoy={x,y,until:Date.now()+6000},G.decoyActive=true,G.decoyCount++；DOM 发光圆点 id=decoyDot 按相机换算定位闪烁，6s 后消失。interval：360内普通敌人被吸引朝诱饵移动（速度其 spd 或90，stun 中除外），窥视者由 v20a 段处理（只设 G.decoy 即可）；到期 decoyActive=false 隐藏。按钮显示冷却秒数，play 时显示。
+3) startLevel 重置冷却/诱饵/扫描。暴露 __v20.echoScan, throwDecoy。
+--- RAW OUTPUT ---
+(function () {
+  try {
+    if (window.__v20cLoaded) return;
+    window.__v20cLoaded = true;
+    var nowMs = function () { return Date.now(); };
+    var finite = function (v) { return typeof v === 'number' && isFinite(v); };
+    var num = function (v, d) { return finite(v) ? v : d; };
+    var playMode = function () {
+      return !!(G && G.state === 'play' && !G.tutorial);
+    };
+    var hint = function (s) {
+      try {
+        if (typeof window.setHint === 'function') window.setHint(s);
+        else if (typeof setHint === 'function') setHint(s);
+      } catch (e) {}
+    };
+    var sound = function (s) {
+      try {
+        if (typeof window.sfx === 'function') window.sfx(s);
+        else if (typeof sfx === 'function') sfx(s);
+      } catch (e) {}
+    };
+
+    var echoReadyAt = 0;
+    var decoyReadyAt = 0;
+    var echoDrawing = false;
+    var canvas = document.getElementById('echoCanvas');
+    if (!canvas) {
+      canvas = document.createElement('canvas');
+      canvas.id = 'echoCanvas';
+      document.body.appendChild(canvas);
+    }
+    canvas.style.position = 'fixed';
+    canvas.style.left = '0';
+    canvas.style.top = '0';
+    canvas.style.width = '100vw';
+    canvas.style.height = '100vh';
+    canvas.style.pointerEvents = 'none';
+    canvas.style.zIndex = '58';
+    canvas.style.display = 'block';
+
+    var resizeCanvas = function () {
+      var r = canvas.getBoundingClientRect();
+      canvas.width = Math.max(1, Math.round(r.width || window.innerWidth || 800));
+      canvas.height = Math.max(1, Math.round(r.height || window.innerHeight || 600));
+    };
+    resizeCanvas();
+    window.addEventListener('resize', resizeCanvas, false);
+
+    var makeButton = function (id, bottom, text) {
+      var b = document.getElementById(id);
+      if (!b) {
+        b = document.createElement('button');
+        b.id = id;
+        document.body.appendChild(b);
+      }
+      b.textContent = text;
+      b.style.position = 'fixed';
+      b.style.right = '14px';
+      b.style.bottom = bottom;
+      b.style.zIndex = '65';
+      b.style.padding = '9px 12px';
+      b.style.background = 'rgba(20,26,34,.82)';
+      b.style.color = '#ffe873';
+      b.style.border = '1px solid #6b7a8c';
+      b.style.borderRadius = '9px';
+      b.style.cursor = 'pointer';
+      b.style.display = 'none';
+      b.style.userSelect = 'none';
+      return b;
+    };
+    var btnEcho = makeButton('btnEcho', '278px', '📡扫描');
+    var btnDecoy = makeButton('btnDecoy', '332px', '💡诱饵');
+    btnEcho.onclick = function (ev) {
+      if (ev && ev.preventDefault) ev.preventDefault();
+      window.echoScan();
+    };
+    btnDecoy.onclick = function (ev) {
+      if (ev && ev.preventDefault) ev.preventDefault();
+      window.throwDecoy();
+    };
+
+    var dot = document.getElementById('decoyDot');
+    if (!dot) {
+      dot = document.createElement('div');
+      dot.id = 'decoyDot';
+      document.body.appendChild(dot);
+    }
+    dot.style.position = 'fixed';
+    dot.style.width = '18px';
+    dot.style.height = '18px';
+    dot.style.left = '0';
+    dot.style.top = '0';
+    dot.style.borderRadius = '50%';
+    dot.style.background = '#fff59d';
+    dot.style.border = '2px solid #fff';
+    dot.style.boxShadow = '0 0 14px 6px rgba(255,238,88,.72),0 0 32px 12px rgba(120,240,255,.25)';
+    dot.style.pointerEvents = 'none';
+    dot.style.zIndex = '59';
+    dot.style.display = 'none';
+
+    var viewInfo = function () {
+      var r = canvas.getBoundingClientRect();
+      var cam = G.scene && G.scene.cameras && G.scene.cameras.main;
+      var w = r.width || window.innerWidth || 800;
+      var h = r.height || window.innerHeight || 600;
+      var out = {
+        left: r.left || 0, top: r.top || 0, width: w, height: h,
+        ox: 0, oy: 0, sx: 1, sy: 1, center: true
+      };
+      if (!cam) return out;
+      var wv = cam.worldView || {};
+      out.ox = finite(cam.scrollX) ? cam.scrollX : num(wv.x, 0);
+      out.oy = finite(cam.scrollY) ? cam.scrollY : num(wv.y, 0);
+      var ww = finite(wv.width) && wv.width > 0 ? wv.width : w;
+      var wh = finite(wv.height) && wv.height > 0 ? wv.height : h;
+      out.sx = w / ww;
+      out.sy = h / wh;
+      out.center = false;
+      return out;
+    };
+    var toScreen = function (x, y, vi) {
+      vi = vi || viewInfo();
+      if (vi.center) {
+        return { x: vi.left + vi.width / 2, y: vi.top + vi.height / 2 };
+      }
+      return {
+        x: vi.left + (x - vi.ox) * vi.sx,
+        y: vi.top + (y - vi.oy) * vi.sy
+      };
+    };
+
+    var enemyPos = function (e) {
+      var s = e && e.sprite;
+      var inner = s && s.sprite;
+      var x = e && finite(e.x) ? e.x :
+        (s && finite(s.x) ? s.x : inner && num(inner.x, NaN));
+      var y = e && finite(e.y) ? e.y :
+        (s && finite(s.y) ? s.y : inner && num(inner.y, NaN));
+      return { x: x, y: y };
+    };
+    var bodyOf = function (e) {
+      var s = e && e.sprite;
+      return (s && s.body) ||
+        (s && s.sprite && s.sprite.body) ||
+        (e && e.body) || null;
+    };
+    var setVelocity = function (e, vx, vy) {
+      var b = bodyOf(e);
+      if (!b) return false;
+      try {
+        if (typeof b.setVelocity === 'function') b.setVelocity(vx, vy);
+        if (!b.velocity) b.velocity = { x: 0, y: 0 };
+        b.velocity.x = vx;
+        b.velocity.y = vy;
+        return true;
+      } catch (err) { return false; }
+    };
+    var moveToward = function (e, tx, ty, speed) {
+      var p = enemyPos(e);
+      if (!finite(p.x) || !finite(p.y)) return false;
+      var dx = tx - p.x;
+      var dy = ty - p.y;
+      var d = Math.sqrt(dx * dx + dy * dy);
+      if (d < 0.001) return setVelocity(e, 0, 0);
+      return setVelocity(e, dx / d * speed, dy / d * speed);
+    };
+    var distToRect = function (px, py, r) {
+      var x = num(r.x, 0), y = num(r.y, 0);
+      var w = num(r.w, 0), h = num(r.h, 0);
+      var dx = Math.max(x - px, 0, px - (x + w));
+      var dy = Math.max(y - py, 0, py - (y + h));
+      return Math.sqrt(dx * dx + dy * dy);
+    };
+    var dist = function (x1, y1, x2, y2) {
+      if (!finite(x1) || !finite(y1) || !finite(x2) || !finite(y2)) return Infinity;
+      return Math.hypot(x2 - x1, y2 - y1);
+    };
+    var circle = function (ctx, p, r, color) {
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, r, 0, Math.PI * 2);
+      ctx.fillStyle = color;
+      ctx.fill();
+    };
+
+    var drawEcho = function () {
+      var ctx = canvas.getContext('2d');
+      if (!ctx) return;
+      var now = nowMs();
+      if (!G.echoUntil || now >= G.echoUntil) {
+        if (echoDrawing) {
+          ctx.clearRect(0, 0, canvas.width, canvas.height);
+          echoDrawing = false;
+        }
+        return;
+      }
+      echoDrawing = true;
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      var vi = viewInfo();
+      var px = num(G.px, 0), py = num(G.py, 0);
+      var pp = toScreen(px, py, vi);
+      var started = G.echoUntil - 2500;
+      var prog = Math.max(0, Math.min(1, (now - started) / 2500));
+      var scale = (vi.sx + vi.sy) / 2;
+
+      ctx.save();
+      ctx.lineWidth = 2;
+      ctx.strokeStyle = 'rgba(70,240,255,' + (0.8 - prog * 0.45) + ')';
+      ctx.beginPath();
+      ctx.arc(pp.x, pp.y, Math.max(8, 520 * prog * scale), 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.lineWidth = 1;
+      ctx.strokeStyle = 'rgba(70,240,255,.2)';
+      ctx.beginPath();
+      ctx.arc(pp.x, pp.y, Math.max(4, 520 * prog * 0.72 * scale), 0, Math.PI * 2);
+      ctx.stroke();
+
+      var rooms = G.data && Array.isArray(G.data.rooms) ? G.data.rooms : [];
+      for (var r = 0; r < rooms.length; r++) {
+        var rm = rooms[r];
+        if (!rm) continue;
+        if (distToRect(px, py, rm) < 520) {
+          var a = toScreen(num(rm.x, 0), num(rm.y, 0), vi);
+          var b = toScreen(num(rm.x, 0) + num(rm.w, 0), num(rm.y, 0) + num(rm.h, 0), vi);
+          ctx.strokeStyle = 'rgba(60,235,255,.24)';
+          ctx.strokeRect(a.x, a.y, b.x - a.x, b.y - a.y);
+        }
+        var blocks = Array.isArray(rm.blocks) ? rm.blocks : [];
+        for (var k = 0; k < blocks.length; k++) {
+          var bl = blocks[k];
+          if (!bl || distToRect(px, py, bl) >= 520) continue;
+          var p0 = toScreen(num(bl.x, 0), num(bl.y, 0), vi);
+          var p1 = toScreen(num(bl.x, 0) + num(bl.w, 0), num(bl.y, 0) + num(bl.h, 0), vi);
+          ctx.strokeStyle = 'rgba(80,240,255,.48)';
+          ctx.strokeRect(p0.x, p0.y, p1.x - p0.x, p1.y - p0.y);
+        }
+      }
+
+      var enemies = Array.isArray(G.enemies) ? G.enemies : [];
+      for (var i = 0; i < enemies.length; i++) {
+        var e = enemies[i];
+        if (!e || e.dead) continue;
+        var ep = enemyPos(e);
+        if (dist(px, py, ep.x, ep.y) < 520) circle(ctx, toScreen(ep.x, ep.y, vi), 4.5, '#ff4d5e');
+      }
+      var saves = Array.isArray(G.saves) ? G.saves : [];
+      for (var s = 0; s < saves.length; s++) {
+        var sv = saves[s];
+        if (sv && dist(px, py, sv.x, sv.y) < 520) {
+          circle(ctx, toScreen(sv.x, sv.y, vi), 4.5, '#4dff91');
+        }
+      }
+      var ex = G.data && G.data.exit;
+      if (ex) circle(ctx, toScreen(ex.x, ex.y, vi), 6, '#ffd84d');
+      ctx.restore();
+    };
+
+    window.echoScan = function () {
+      try {
+        if (!playMode()) return false;
+        var now = nowMs();
+        if (G.emergencyActive) {
+          hint('紧急电源中无法使用回声扫描');
+          return false;
+        }
+        if (now < echoReadyAt) {
+          hint('扫描冷却中：' + Math.ceil((echoReadyAt - now) / 1000) + 's');
+          return false;
+        }
+        var battery = num(G.battery, 0);
+        if (!(battery > 0.15)) {
+          hint('电量不足：回声扫描需要电量 > 0.15%');
+          return false;
+        }
+        G.battery = Math.max(0, battery - 0.15);
+        echoReadyAt = now + 3000;
+        G.echoCount = (G.echoCount || 0) + 1;
+        G.echoUntil = now + 2500;
+        echoDrawing = true;
+
+        var enemyCount = 0;
+        var stationCount = 0;
+        var px = num(G.px, 0), py = num(G.py, 0);
+        var enemies = Array.isArray(G.enemies) ? G.enemies : [];
+        for (var i = 0; i < enemies.length; i++) {
+          var e = enemies[i];
+          if (!e || e.dead) continue;
+          var p = enemyPos(e);
+          if (dist(px, py, p.x, p.y) < 520) {
+            enemyCount++;
+            e.alert = Math.max(num(e.alert, 0), 3);
+            e.echoLure = { x: px, y: py, until: now + 1800 };
+          }
+        }
+        var saves = Array.isArray(G.saves) ? G.saves : [];
+        for (var j = 0; j < saves.length; j++) {
+          var sv = saves[j];
+          if (sv && dist(px, py, sv.x, sv.y) < 520) stationCount++;
+        }
+        G.echoPings = {
+          enemies: enemyCount,
+          stations: stationCount,
+          chargers: stationCount,
+          saves: stationCount,
+          total: enemyCount + stationCount
+        };
+        sound('pulse');
+        hint('📡 回声扫描：声波吸引了怪物（敌人 ' + enemyCount + '，充电桩 ' + stationCount + '）');
+        drawEcho();
+        updateButtons();
+        return true;
+      } catch (err) {
+        return false;
+      }
+    };
+
+    window.throwDecoy = function () {
+      try {
+        if (!playMode()) return false;
+        var now = nowMs();
+        if (now < decoyReadyAt) {
+          hint('诱饵冷却中：' + Math.ceil((decoyReadyAt - now) / 1000) + 's');
+          return false;
+        }
+        var battery = num(G.battery, 0);
+        if (battery < 0.1) {
+          hint('电量不足：投掷诱饵需要 0.1% 电量');
+          return false;
+        }
+        var angle = 0;
+        try {
+          angle = typeof aimAngle === 'number' ? aimAngle : num(G.aimAngle, 0);
+        } catch (ignore) {
+          angle = num(G.aimAngle, 0);
+        }
+        var x = num(G.px, 0) + Math.cos(angle) * 220;
+        var y = num(G.py, 0) + Math.sin(angle) * 220;
+        var mw = num(G.data && G.data.mapW, num(G.mapW, 0));
+        var mh = num(G.data && G.data.mapH, num(G.mapH, 0));
+        if (mw > 0) x = Math.max(0, Math.min(mw, x));
+        if (mh > 0) y = Math.max(0, Math.min(mh, y));
+
+        G.battery = Math.max(0, battery - 0.1);
+        decoyReadyAt = now + 8000;
+        G.decoy = { x: x, y: y, until: now + 6000 };
+        G.decoyActive = true;
+        G.decoyCount = (G.decoyCount || 0) + 1;
+        dot.style.display = 'block';
+        sound('pulse');
+        hint('💡 发光诱饵已投掷');
+        updateButtons();
+        return true;
+      } catch (err) {
+        return false;
+      }
+    };
+
+    function updateButtons() {
+      var now = nowMs();
+      var show = playMode() ? 'block' : 'none';
+      btnEcho.style.display = show;
+      btnDecoy.style.display = show;
+      var ec = Math.max(0, Math.ceil((echoReadyAt - now) / 1000));
+      var dc = Math.max(0, Math.ceil((decoyReadyAt - now) / 1000));
+      btnEcho.textContent = ec > 0 ? '📡扫描 ' + ec + 's' : '📡扫描';
+      btnDecoy.textContent = dc > 0 ? '💡诱饵 ' + dc + 's' : '💡诱饵';
+    }
+
+    var tick = function () {
+      try {
+        var now = nowMs();
+        drawEcho();
+        var decoyOK = !!(G.decoyActive && G.decoy && G.decoy.until > now);
+        if (G.decoyActive && !decoyOK) G.decoyActive = false;
+        if (!decoyOK) {
+          dot.style.display = 'none';
+        } else {
+          var dp = toScreen(G.decoy.x, G.decoy.y);
+          dot.style.left = dp.x + 'px';
+          dot.style.top = dp.y + 'px';
+          var bright = now % 260 < 150;
+          dot.style.opacity = bright ? '1' : '.42';
+          dot.style.transform = bright ?
+            'translate(-50%,-50%) scale(1.12)' : 'translate(-50%,-50%) scale(.88)';
+        }
+
+        var enemies = Array.isArray(G.enemies) ? G.enemies : [];
+        for (var i = 0; i < enemies.length; i++) {
+          var e = enemies[i];
+          if (!e || e.dead) continue;
+          var p = enemyPos(e);
+          var usedDecoy = false;
+          if (decoyOK && e.type !== 'watcher' && !e.stun) {
+            if (dist(p.x, p.y, G.decoy.x, G.decoy.y) <= 360) {
+              var sp = Number(e.spd);
+              if (!(sp > 0)) sp = 90;
+              moveToward(e, G.decoy.x, G.decoy.y, sp);
+              usedDecoy = true;
+            }
+          }
+          if (!usedDecoy && e.echoLure) {
+            if (e.echoLure.until > now) {
+              moveToward(e, e.echoLure.x, e.echoLure.y, 60);
+            } else {
+              e.echoLure = null;
+            }
+          }
+        }
+        updateButtons();
+      } catch (err) {}
+    };
+
+    var resetState = function () {
+      echoReadyAt = 0;
+      decoyReadyAt = 0;
+      echoDrawing = false;
+      G.echoCount = 0;
+      G.echoUntil = 0;
+      G.echoPings = null;
+      G.decoy = null;
+      G.decoyActive = false;
+      G.decoyCount = 0;
+      dot.style.display = 'none';
+      try {
+        var ctx = canvas.getContext('2d');
+        if (ctx) ctx.clearRect(0, 0, canvas.width, canvas.height);
+      } catch (err) {}
+      var enemies = Array.isArray(G.enemies) ? G.enemies : [];
+      for (var i = 0; i < enemies.length; i++) {
+        if (enemies[i]) enemies[i].echoLure = null;
+      }
+      updateButtons();
+    };
+
+    var oldStart = window.startLevel;
+    try {
+      if (typeof oldStart !== 'function' && typeof startLevel === 'function') oldStart = startLevel;
+    } catch (ignore) {}
+    if (typeof oldStart === 'function' && !oldStart.__v20cWrapped) {
+      var wrappedStart = function () {
+        try {
+          return oldStart.apply(this, arguments);
+        } finally {
+          resetState();
+        }
+      };
+      wrappedStart.__v20cWrapped = true;
+      wrappedStart.__v20cOriginal = oldStart;
+      window.startLevel = wrappedStart;
+      try { startLevel = wrappedStart; } catch (ignore2) {}
+    }
+
+    window.addEventListener('keydown', function (ev) {
+      if (!ev || ev.repeat || ev.ctrlKey || ev.metaKey || ev.altKey) return;
+      var t = document.activeElement;
+      if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable)) return;
+      var key = (ev.key || '').toLowerCase();
+      var code = ev.code || '';
+      if (key === 'e' || code === 'KeyE') {
+        if (window.echoScan() && ev.preventDefault) ev.preventDefault();
+      } else if (key === 'g' || code === 'KeyG') {
+        if (window.throwDecoy() && ev.preventDefault) ev.preventDefault();
+      }
+    }, false);
+
+    if (typeof G.decoyActive !== 'boolean') G.decoyActive = false;
+    if (!finite(G.decoyCount)) G.decoyCount = 0;
+    if (!finite(G.echoCount)) G.echoCount = 0;
+
+    G.v20 = (G.v20 && typeof G.v20 === 'object') ? G.v20 : {};
+    Object.assign(G.v20, {
+      echoScan: window.echoScan,
+      throwDecoy: window.throwDecoy
+    });
+    window.__v20 = window.__v20 || {};
+    Object.assign(window.__v20, {
+      echoScan: window.echoScan,
+      throwDecoy: window.throwDecoy
+    });
+
+    updateButtons();
+    var timer = setInterval(tick, 50);
+    if (timer && typeof timer.unref === 'function') timer.unref();
+  } catch (err) {
+    try { if (window.console && console.error) console.error('v20c', err); } catch (ignore) {}
+  }
+})();
+
+===== v20d.js | provider=aliyun model=qwen4-35b-a3b | 83.3s | usage={"prompt_tokens": 1166, "total_tokens": 9576, "completion_tokens": 8410, "prompt_tokens_details": {"cached_tokens": 0, "text_tokens": 1166}, "completion_tokens_details": {"reasoning_tokens": 3741}} finish=stop chars=13200 =====
+--- PROMPT (2527 chars) ---
+你是代码生成模型。只输出一段可直接拼接到现有单文件 Phaser 游戏 game.js 中 bootGame(); 之前的 JavaScript，不要解释、不要 markdown 围栏。代码必须自包含 IIFE、try/catch 防错、不用 import、不用外部资源。全局已有：G（游戏状态，G.enemies 数组元素 ref 有 type/hp/maxhp/dead/stun/litT/x/y/sprite{sprite.x,sprite.y,body.velocity,setTint,setScale,setVisible}，G.data{rooms[{x,y,w,h,blocks[{x,y,w,h}]}],exit{x,y},spawn,mapW,mapH}，G.saves[{x,y,uses,acc}]，G.px/py,aimAngle,lightOn,focus,battery,hp,hpMax,energy,heat,overheated,heatLock,flashCd,powerMode,powerMods,tide{phase,t,next},level,state,tutorial,paused,emergencyActive,emergencyUsed,emergencyT,exploredRooms,hasLOS(x1,y1,x2,y2),scene,mods,talents,kills,deaths,time,exitSec,charging,transmitting），window 函数 setHint,setBanner,sfx,startLevel,doDeath,finishWin,showResult,flashBurst,setPowerMode，GameScene.prototype.enemyAI(ref,dt)/hurtEnemyRef(ref,d,kx,ky,stun)/update/updateSystems，POWER_MODES{save,combat,explore,emergency,silent 各有 drain,atk,light,speed,regen,heat}，TUT_STEPS 数组。已有 v19：窥视者 type=watcher（v19e 每400ms把最远敌人转 watcher、照射静止背对190速、打不死击退），闪光 flashBurst（R键,耗0.25电,cd6s），五电力模式，紧急电源（电量0触发10秒到充电桩重启1.2%），BGM，小地图，黑暗遮罩。你的段在 v19 段之后执行，可包装/覆盖原型方法与 window 函数（注意防重复包装标记），可用 setInterval。DOM 按钮风格参考：position:fixed;right:14px;z-index:65;padding:9px 12px;background:rgba(20,26,34,.82);color:#ffe873;border:1px solid #6b7a8c;border-radius:9px。只在 state==='play' 且非 tutorial 时启用新玩法（教程文案除外）。startLevel 包装后要重置本段状态。暴露 QA 钩子到 G.v20 与 window.__v20（合并赋值不要覆盖其他段：window.__v20=window.__v20||{};Object.assign）。代码 250-420 行，紧凑但可读。
+任务段 v20d：随机房间事件（每关1-2个）。
+startLevel 后（play 非教程）按 level 种子随机选1-2种事件布置到随机非出生/非出口房间中心，G.events=[{type,x,y,room,state,...}]，G.eventCount。DOM 标记 div（emoji+名称，fixed，相机换算定位，interval 更新位置/显隐，z-index57，pointer-events none）。
+事件：
+a) rescue 求救机器人🤖：靠近<60 弹出选择面板 id=eventPanel（两个按钮：分给它0.5%电 / 离开）：分电需 battery>0.6，扣0.5，机器人跟随辅助（G.companion=true，interval 中每2s 给玩家+2能量、敌人 alert 衰减，标记跟随玩家），G.rescueDone=true；离开则事件消失。面板打开时 G.paused=true，关闭恢复。
+b) lockdown 封锁房间🔒：进入房间范围触发，state=active，20s 倒计时 HUD 提示，期间每4s 在房间内刷一只影子（从现有敌人池转化一个远处未激活敌人到房间内，或克隆 ref 结构推入 G.enemies 并尝试用 scene 生成 sprite——拿不到生成方法时转化现有敌人并 setPosition），坚持完奖励电池+0.8，G.lockdownDone=true；离开房间倒计时暂停不清零。
+c) lab 废弃实验室🧪：靠近<60 自动触发一次：随机强力改装（atk+30% 或 lightRange+40% 或 speed+20%，改 G.mods 并记录 G.labBuff）+随机负面（heat 基础+、battery 上限感漏电每10s-0.05、或 hpMax-20），setHint 写清，G.labDone=true，标记消失。
+d) infinite 无限充电桩♾️：往 G.saves 推 {x,y,uses:999,acc:0,infinite:true}，标记显示；玩家在桩70内且关灯充电时每5s 生成/转化一只影子到附近，G.infiniteSpawns 计数。
+事件选择保证类型不重复；level1 只出 rescue/lab 温和事件。暴露 __v20.events(), triggerEvent(type) 供 QA 强制布置。面板按钮可点击（pointerdown+click 防抖）。
+--- RAW OUTPUT ---
+(function(){try{
+if(window.__v20dLoaded)return;window.__v20dLoaded=true;
+var NAMES={rescue:'求救机器人',lockdown:'封锁房间',lab:'废弃实验室',infinite:'无限充电桩'};
+var EMOJI={rescue:'🤖',lockdown:'🔒',lab:'🧪',infinite:'♾️'};
+function mkRng(s){return function(){s|=0;s=s+0x6D2B79F5|0;var t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
+function dist(ax,ay,bx,by){var dx=ax-bx,dy=ay-by;return Math.sqrt(dx*dx+dy*dy);}
+function inRoom(x,y,r){return r&&x>=r.x&&x<=r.x+r.w&&y>=r.y&&y<=r.y+r.h;}
+function getCam(){try{var sc=G&&G.scene;if(sc&&sc.cameras&&sc.cameras.main)return sc.cameras.main;}catch(e){}return null;}
+function w2s(wx,wy){var cam=getCam();if(!cam)return null;try{var v=cam.worldView;var c=G.scene.game&&G.scene.game.canvas;var ox=0,oy=0;if(c&&c.getBoundingClientRect){var r=c.getBoundingClientRect();ox=r.left;oy=r.top;}return{x:(wx-v.x)*cam.zoom+ox,y:(wy-v.y)*cam.zoom+oy};}catch(e){return null;}}
+// ---------- DOM ----------
+var box=null,panel=null,giveBtn=null,leaveBtn=null,panelOpen=false,prevPaused=false,compMark=null;
+function ensureDom(){
+ if(!box){box=document.createElement('div');box.id='v20markers';box.style.cssText='position:fixed;left:0;top:0;z-index:57;pointer-events:none;';document.body.appendChild(box);}
+ if(!compMark){compMark=document.createElement('div');compMark.textContent='🤖';compMark.style.cssText='position:fixed;z-index:57;pointer-events:none;font-size:20px;display:none;';document.body.appendChild(compMark);}
+ if(!panel){panel=document.createElement('div');panel.id='eventPanel';panel.style.cssText='position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:70;padding:16px 20px;background:rgba(20,26,34,.92);color:#ffe873;border:1px solid #6b7a8c;border-radius:12px;text-align:center;display:none;pointer-events:auto;font-family:sans-serif;';
+  panel.innerHTML='<div style="font-size:26px">🤖</div><div style="margin:6px 0 12px;color:#cfe3ff">机器人在此呼救……<br>要分给它 0.5% 电量吗？</div>';
+  var row=document.createElement('div');row.style.cssText='display:flex;gap:10px;justify-content:center;';
+  giveBtn=document.createElement('button');giveBtn.textContent='分给它 0.5% 电';
+  leaveBtn=document.createElement('button');leaveBtn.textContent='离开';
+  [giveBtn,leaveBtn].forEach(function(b){b.style.cssText='padding:9px 12px;background:rgba(20,26,34,.82);color:#ffe873;border:1px solid #6b7a8c;border-radius:9px;cursor:pointer;font-size:14px;';row.appendChild(b);});
+  panel.appendChild(row);document.body.appendChild(panel);
+  var lastAct=0;
+  function act(fn){return function(e){var now=Date.now();if(now-lastAct<350)return;lastAct=now;e.preventDefault();try{fn();}catch(err){}};}
+  giveBtn.addEventListener('pointerdown',act(doGive));giveBtn.addEventListener('click',act(doGive));
+  leaveBtn.addEventListener('pointerdown',act(doLeave));leaveBtn.addEventListener('click',act(doLeave));}
+}
+function currentEvent(){for(var i=0;i<(G.events||[]).length;i++){if(G.events[i].type==='rescue'&&(G.events[i].state==='idle'))return G.events[i];}return null;}
+function openPanel(){if(panelOpen)return;ensureDom();panelOpen=true;prevPaused=!!G.paused;G.paused=true;panel.style.display='block';}
+function closePanel(){panelOpen=false;if(panel)panel.style.display='none';if(!prevPaused)G.paused=false;}
+function doGive(){var ev=currentEvent();if(!ev)return;
+ if((G.battery||0)>0.6){G.battery-=0.5;G.companion=true;G.rescueDone=true;ev.state='done';
+  if(typeof setHint==='function')setHint('机器人跟随你：每 2 秒回复能量，附近敌人警戒衰减。');
+  if(typeof sfx==='function')sfx('ui');closePanel();}
+ else{if(typeof setHint==='function')setHint('电量不足（需 >60% 才能分电）。');}}
+function doLeave(){var ev=currentEvent();if(!ev)return;ev.state='gone';
+ if(typeof setHint==='function')setHint('你离开了。呼救声渐渐消失……');closePanel();}
+// ---------- 影子生成 ----------
+function spawnShadow(x,y){try{
+ var sc=G.scene;
+ if(sc&&typeof sc.spawnShadow==='function'){sc.spawnShadow(x,y);return true;}
+ if(sc&&typeof sc.spawnEnemy==='function'){sc.spawnEnemy(x,y,'shadow');return true;}
+ var pool=(G.enemies||[]).filter(function(e){return e&&e.sprite&&!e.dead&&dist(e.x,e.y,G.px||0,G.py||0)>320;});
+ var t=pool.length?pool[0]:null;
+ if(!t&&G.enemies){for(var i=0;i<G.enemies.length;i++){var e=G.enemies[i];if(e&&e.sprite&&e.dead){t=e;break;}}}
+ if(t){t.dead=false;t.hp=(t.maxhp||1)*0.6;t.stun=0.3;if(typeof t.litT!=='undefined')t.litT=0;
+  t.x=x;t.y=y;if(t.sprite&&t.sprite.x!==undefined){t.sprite.setPosition(x,y);if(t.sprite.body&&t.sprite.body.velocity)t.sprite.body.velocity.set(0,0);}
+  if(typeof t.setTint==='function')t.setTint(0x5566aa);
+  return true;}
+ }catch(e){}return false;}
+// ---------- 事件构建 ----------
+function pickRooms(rng,count){try{
+ var rooms=(G.data&&G.data.rooms)||[];var sp=G.data&&G.data.spawn;
+ var ok=rooms.filter(function(r){return !inRoom(sp?sp.x:0,sp?sp.y:0,r)&&!inRoom((G.data.exit||{}).x||0,(G.data.exit||{}).y||0,r);});
+ if(!ok.length)ok=rooms.slice();
+ var pick=[];var used={};
+ for(var i=0;i<count&&ok.length;i++){var idx=Math.floor(rng()*ok.length);while(used[idx]&&pick.length<ok.length){idx=(idx+1)%ok.length;}
+  if(used[idx])break;used[idx]=true;pick.push(ok[idx]);}
+ return pick;}catch(e){return [];}}
+function makeEvent(type,room,rng){
+ var cx=room.x+room.w/2,cy=room.y+room.h/2;
+ var ev={type:type,x:cx,y:cy,room:room,state:'idle',t:0,spawnT:0,tLeft:20};
+ ev.el=null;
+ if(type==='infinite'){try{(G.saves=G.saves||[]).push({x:cx,y:cy,uses:999,acc:0,infinite:true});}catch(e){}}
+ return ev;}
+function mkMarker(ev){ensureDom();
+ var d=document.createElement('div');
+ d.style.cssText='position:fixed;z-index:57;pointer-events:none;transform:translate(-50%,-50%);text-align:center;color:#ffe873;font-size:13px;text-shadow:0 0 6px #000;font-family:sans-serif;';
+ d.innerHTML='<div style="font-size:22px">'+(EMOJI[ev.type]||'?')+'</div><div>'+(NAMES[ev.type]||'')+(ev.type==='lockdown'?' <span class="cd"></span>':'')+'</div>';
+ box.appendChild(d);ev.el=d;}
+function clearMarkers(){try{(G.events||[]).forEach(function(ev){if(ev.el&&ev.el.parentNode)ev.el.parentNode.removeChild(ev.el);if(ev.el)ev.el=null;});}catch(e){}}
+function buildEvents(){try{
+ clearMarkers();if(panelOpen)closePanel();
+ G.events=[];G.eventCount=0;G.companion=false;G.rescueDone=false;G.lockdownDone=false;
+ G.labDone=false;G.labBuff=null;G.labDebuff=null;G.infiniteSpawns=0;
+ if(compMark)compMark.style.display='none';
+ if(G.state!=='play'||G.tutorial)return;
+ var rng=mkRng(((G.level||1)*987654321+Date.now()%1000)|0);
+ var n=1+(rng()<0.55?1:0);
+ var types=(G.level<=1)?['rescue','lab']:['rescue','lockdown','lab','infinite'];
+ // 洗牌
+ var sh=types.slice();for(var i=sh.length-1;i>0;i--){var j=Math.floor(rng()*(i+1));var t=sh[i];sh[i]=sh[j];sh[j]=t;}
+ var rooms=pickRooms(rng,n);
+ for(var k=0;k<rooms.length&&k<n;k++){var ev=makeEvent(sh[k%sh.length],rooms[k],rng);G.events.push(ev);mkMarker(ev);}
+ G.eventCount=G.events.length;
+ if(G.events.length&&typeof setBanner==='function')setBanner('侦测到区域异常信号 '+G.events.length+' 处');
+}catch(e){console.warn('v20d buildEvents',e);}}
+// ---------- 事件逻辑 ----------
+var compT=0,leakT=0;
+function tickEvents(dt){try{
+ if(!G)return;
+ if(G.__v20pending&&G.state==='play'&&!G.tutorial){G.__v20pending=false;buildEvents();}
+ var evs=G.events||[];
+ // 标记定位
+ for(var i=0;i<evs.length;i++){var ev=evs[i];if(!ev.el)continue;
+  var vis=false;
+  if(ev.state!=='gone'&&ev.state!=='done'){var p=w2s(ev.x,ev.y);
+   if(p){ev.el.style.left=p.x+'px';ev.el.style.top=p.y+'px';vis=true;}}
+  ev.el.style.display=vis?'block':'none';
+  if(ev.type==='lockdown'&&ev.state==='active'){var cd=ev.el.querySelector('.cd');if(cd)cd.textContent=Math.ceil(Math.max(0,ev.tLeft))+'s';}}
+ if(G.state!=='play'||G.tutorial)return;
+ for(var j=0;j<evs.length;j++){var e2=evs[j];
+  var d=dist(G.px||0,G.py||0,e2.x,e2.y);
+  if(e2.type==='rescue'&&e2.state==='idle'&&d<60)openPanel();
+  if(e2.type==='lab'&&e2.state==='idle'&&d<60)triggerLab(e2);
+  if(e2.type==='lockdown')tickLockdown(e2,dt);
+  if(e2.type==='infinite')tickInfinite(e2,dt);}
+ // 同伴：每2s +2能量、敌人警戒衰减
+ if(G.companion){compT+=dt;
+  if(compT>=2){compT=0;
+   try{G.energy=(G.energy||0)>1?Math.min(100,(G.energy||0)+2):Math.min(1,(G.energy||0)+0.02);}catch(er){}
+   try{(G.enemies||[]).forEach(function(en){if(!en||en.dead)return;
+    if(typeof en.alert==='number')en.alert*=0.55;
+    if(typeof en.litT==='number'&&en.litT>0)en.litT*=0.7;});}catch(er){}
+   if(typeof sfx==='function')sfx('ui');}
+  // 同伴标记跟随玩家
+  if(compMark){var pp=w2s((G.px||0)+22,(G.py||0)-22);
+   if(pp){compMark.style.left=pp.x+'px';compMark.style.top=pp.y+'px';compMark.style.display='block';}
+   else compMark.style.display='none';}
+  // 附近敌人被驱散提示（微弱）
+  }
+ // 实验室负面：漏电每10s -0.05 电量；发热持续
+ if(G.labDebuff==='leak'){leakT+=dt;if(leakT>=10){leakT=0;G.battery=Math.max(0,(G.battery||0)-0.05);}}
+ if(G.labDebuff==='heat'){G.heat=Math.min(1,(G.heat||0)+0.06*dt);}
+}catch(e){console.warn('v20d tick',e);}}
+function triggerLab(ev){try{
+ ev.state='done';G.labDone=true;
+ var rng=mkRng(((G.level||1)*7919+Math.floor(ev.x))|0);
+ var buffs=['atk','light','speed'];var debuffs=['heat','leak','hpm'];
+ var b=buffs[Math.floor(rng()*buffs.length)];var db=debuffs[Math.floor(rng()*debuffs.length)];
+ G.mods=G.mods||{};G.labBuff={buff:b,debuff:db};G.labDebuff=db;
+ var bTxt='';
+ if(b==='atk'){G.mods.atkMult=(G.mods.atkMult||1)*1.3;bTxt='攻击 +30%';}
+ else if(b==='light'){G.mods.lightRangeMult=(G.mods.lightRangeMult||1)*1.4;bTxt='光照范围 +40%';}
+ else{G.mods.speedMult=(G.mods.speedMult||1)*1.2;bTxt='移速 +20%';}
+ var dTxt='';
+ if(db==='heat'){dTxt='散热压力增大（热量持续上升）';}
+ else if(db==='leak'){dTxt='线路漏电（每 10 秒电量 -5%）';}
+ else{G.hpMax=Math.max(40,(G.hpMax||100)-20);G.hp=Math.min(G.hp||99,G.hpMax);dTxt='生命上限 -20';}
+ if(typeof setHint==='function')setHint('实验室成果：'+bTxt+'；副作用：'+dTxt);
+ if(typeof setBanner==='function')setBanner('🧪 废弃实验室：'+bTxt);
+ if(typeof sfx==='function')sfx('power');
+}catch(e){console.warn('v20d lab',e);}}
+function tickLockdown(ev,dt){try{
+ var inside=inRoom(G.px||0,G.py||0,ev.room);
+ if(ev.state==='idle'){if(inside){ev.state='active';ev.tLeft=20;ev.spawnT=0;
+   if(typeof setBanner==='function')setBanner('🔒 房间封锁！坚守 20 秒');
+   if(typeof sfx==='function')sfx('alarm');}return;}
+ if(ev.state!=='active')return;
+ if(!inside)return; // 离开房间：倒计时暂停不清零
+ ev.tLeft-=dt;ev.spawnT+=dt;
+ if(ev.spawnT>=4){ev.spawnT=0;spawnShadow(ev.x+(Math.random()-0.5)*120,ev.y+(Math.random()-0.5)*120);}
+ if(ev.tLeft<=0){ev.state='done';G.lockdownDone=true;
+  G.battery=Math.min(1,(G.battery||0)+0.8);
+  if(typeof setBanner==='function')setBanner('🔓 封锁解除！电池 +80%');
+  if(typeof flashBurst==='function')flashBurst();}
+}catch(e){console.warn('v20d lockdown',e);}}
+function tickInfinite(ev,dt){try{
+ if(ev.state==='done')return;
+ var near=dist(G.px||0,G.py||0,ev.x,ev.y)<70;
+ if(near&&!G.lightOn&&G.charging){ev.t+=dt;
+  if(ev.t>=5){ev.t=0;G.infiniteSpawns=(G.infiniteSpawns||0)+1;
+   spawnShadow(ev.x+(Math.random()-0.5)*160,ev.y+(Math.random()-0.5)*160);}}
+ else ev.t=0;
+}catch(e){}}
+// ---------- startLevel 包装 ----------
+try{
+ var orig=window.startLevel;
+ if(typeof orig==='function'&&!orig.__v20dWrap){
+  var w=function(){var r=orig.apply(this,arguments);
+   try{G.events=[];G.eventCount=0;G.companion=false;G.rescueDone=false;G.lockdownDone=false;
+    G.labDone=false;G.labBuff=null;G.labDebuff=null;G.infiniteSpawns=0;compT=0;leakT=0;
+    clearMarkers();if(panelOpen)closePanel();if(compMark)compMark.style.display='none';
+    G.__v20pending=true;}catch(e){}
+   return r;};
+  w.__v20dWrap=true;window.startLevel=w;}
+}catch(e){console.warn('v20d wrap',e);}
+// ---------- QA 钩子 ----------
+function qaEvents(){return (G.events||[]).map(function(e){return{type:e.type,x:e.x,y:e.y,state:e.state};});}
+function triggerEvent(type){try{
+ if(!G||!G.data||!G.data.rooms)return false;
+ ensureDom();
+ var rooms=pickRooms(mkRng(((G.level||1)*131+Math.random()*9997)|0),1);
+ if(!rooms.length)return false;
+ var ev=makeEvent(type,rooms[0],mkRng(Date.now()&0xffff));
+ ev.state='idle';
+ if(type==='rescue'){/* 允许重复触发：替换旧救援事件 */
+  (G.events||[]).forEach(function(o){if(o.type==='rescue'&&o.el&&o.el.parentNode)o.el.parentNode.removeChild(o.el);});
+  G.events=(G.events||[]).filter(function(o){return !(o.type==='rescue');});}
+ G.events.push(ev);G.eventCount=(G.events||[]).length;mkMarker(ev);
+ if(typeof setHint==='function')setHint('【QA】强制布置事件：'+(NAMES[type]||type));
+ return true;}catch(e){return false;}}
+window.__v20=window.__v20||{};
+Object.assign(window.__v20,{events:qaEvents,triggerEvent:triggerEvent,markers:function(){return box?box.children.length:0;},
+ spawnShadow:spawnShadow,companion:function(){return !!G.companion;},labBuff:function(){return G.labBuff||null;},
+ lockdownState:function(){var l=(G.events||[]).filter(function(e){return e.type==='lockdown';})[0];return l?{state:l.state,tLeft:l.tLeft}:null;}});
+G.v20=Object.assign(G.v20||{},{events:qaEvents,triggerEvent:triggerEvent,version:'v20d'});
+// ---------- 主循环 interval ----------
+var lastT=Date.now();
+var iv=setInterval(function(){try{
+ var now=Date.now();var dt=Math.min(1,(now-lastT)/1000);lastT=now;
+ ensureDom();tickEvents(dt);
+}catch(e){}},200);
+if(!window.__v20dIntervals)window.__v20dIntervals=[];
+window.__v20dIntervals.push(iv);
+console.log('[v20d] 随机房间事件系统已装载');
+}catch(err){console.warn('v20d 初始化失败',err);}})();
+
+===== v20e.js | provider=tencent model=hy4-flash | 83.8s | usage={"prompt_tokens": 1116, "completion_tokens": 16384, "total_tokens": 17500, "prompt_tokens_details": {"cached_tokens": 0}, "completion_tokens_details": {"reasoning_tokens": 16384}} finish=length chars=0 =====
+--- PROMPT (2395 chars) ---
+你是代码生成模型。只输出一段可直接拼接到现有单文件 Phaser 游戏 game.js 中 bootGame(); 之前的 JavaScript，不要解释、不要 markdown 围栏。代码必须自包含 IIFE、try/catch 防错、不用 import、不用外部资源。全局已有：G（游戏状态，G.enemies 数组元素 ref 有 type/hp/maxhp/dead/stun/litT/x/y/sprite{sprite.x,sprite.y,body.velocity,setTint,setScale,setVisible}，G.data{rooms[{x,y,w,h,blocks[{x,y,w,h}]}],exit{x,y},spawn,mapW,mapH}，G.saves[{x,y,uses,acc}]，G.px/py,aimAngle,lightOn,focus,battery,hp,hpMax,energy,heat,overheated,heatLock,flashCd,powerMode,powerMods,tide{phase,t,next},level,state,tutorial,paused,emergencyActive,emergencyUsed,emergencyT,exploredRooms,hasLOS(x1,y1,x2,y2),scene,mods,talents,kills,deaths,time,exitSec,charging,transmitting），window 函数 setHint,setBanner,sfx,startLevel,doDeath,finishWin,showResult,flashBurst,setPowerMode，GameScene.prototype.enemyAI(ref,dt)/hurtEnemyRef(ref,d,kx,ky,stun)/update/updateSystems，POWER_MODES{save,combat,explore,emergency,silent 各有 drain,atk,light,speed,regen,heat}，TUT_STEPS 数组。已有 v19：窥视者 type=watcher（v19e 每400ms把最远敌人转 watcher、照射静止背对190速、打不死击退），闪光 flashBurst（R键,耗0.25电,cd6s），五电力模式，紧急电源（电量0触发10秒到充电桩重启1.2%），BGM，小地图，黑暗遮罩。你的段在 v19 段之后执行，可包装/覆盖原型方法与 window 函数（注意防重复包装标记），可用 setInterval。DOM 按钮风格参考：position:fixed;right:14px;z-index:65;padding:9px 12px;background:rgba(20,26,34,.82);color:#ffe873;border:1px solid #6b7a8c;border-radius:9px。只在 state==='play' 且非 tutorial 时启用新玩法（教程文案除外）。startLevel 包装后要重置本段状态。暴露 QA 钩子到 G.v20 与 window.__v20（合并赋值不要覆盖其他段：window.__v20=window.__v20||{};Object.assign）。代码 250-420 行，紧凑但可读。
+任务段 v20e：第5关 Boss 吞光者。
+1) level===5 且 play 非教程时，interval 检查把一只精英/最强敌人转化为 Boss（或已有 boss 不重复）：type='boss',name='吞光者',hp=maxhp=420,spd=95,dmg=22,scale1.9,tint0x1a0533，G.boss=ref,G.bossAlive=true,G.bossSpawned++，setBanner/setHint 警告。其他关不生成。
+2) Boss AI（包装 enemyAI，boss 走你的逻辑）：朝玩家移动（95速，距<70停并周期攻击：每1.6s 若距<90 扣玩家 hp12 并击退提示，记录 G.bossHits）；吸收手电：玩家 lightOn 且 Boss 在扇形内有 LOS 时每秒回血+18（不超过maxhp）且 G.bossAbsorb 累计、状态 absorbing、玩家 heat 额外+6/s；关灯时不回血且 Boss 速度*0.8 状态 blind；闪光破防：监听 G.flashCount 变化，闪光时若 Boss 距<320 则破防窗口 G.bossVulnUntil=now+4000，期间受伤*2、Boss stun 至少1s，提示'吞光者破防！'。
+3) 受伤（包装 hurtEnemyRef）：boss 正常光照下受伤*0.4（装甲吸收），破防窗口*2，关灯时*1；hp<=0 时 bossAlive=false，G.bossDefeated=true，奖励 battery+1.5（clamp5）+提示出口开启，调用原 hurt 逻辑处理死亡/掉落（注意不要双扣：先按倍率算 d 再传原函数）。
+4) 出口锁定：Boss 存活时包装 finishWin 阻止通关并提示先击败吞光者；interval 中若玩家在出口附近且 bossAlive，G.exitSec=0。Boss 血条 DOM id=bossBarWrap（顶部居中，名称+血条宽度%，存活且 level5 显示，击败隐藏）。
+暴露 __v20.boss(), spawnBossNow()。
+--- RAW OUTPUT ---
+
+
+===== v20a.js | provider=tencent model=mimo-v2.6-flash | 121.1s | usage={} finish= chars=0 =====
+--- PROMPT (2633 chars) ---
+你是代码生成模型。只输出一段可直接拼接到现有单文件 Phaser 游戏 game.js 中 bootGame(); 之前的 JavaScript，不要解释、不要 markdown 围栏。代码必须自包含 IIFE、try/catch 防错、不用 import、不用外部资源。全局已有：G（游戏状态，G.enemies 数组元素 ref 有 type/hp/maxhp/dead/stun/litT/x/y/sprite{sprite.x,sprite.y,body.velocity,setTint,setScale,setVisible}，G.data{rooms[{x,y,w,h,blocks[{x,y,w,h}]}],exit{x,y},spawn,mapW,mapH}，G.saves[{x,y,uses,acc}]，G.px/py,aimAngle,lightOn,focus,battery,hp,hpMax,energy,heat,overheated,heatLock,flashCd,powerMode,powerMods,tide{phase,t,next},level,state,tutorial,paused,emergencyActive,emergencyUsed,emergencyT,exploredRooms,hasLOS(x1,y1,x2,y2),scene,mods,talents,kills,deaths,time,exitSec,charging,transmitting），window 函数 setHint,setBanner,sfx,startLevel,doDeath,finishWin,showResult,flashBurst,setPowerMode，GameScene.prototype.enemyAI(ref,dt)/hurtEnemyRef(ref,d,kx,ky,stun)/update/updateSystems，POWER_MODES{save,combat,explore,emergency,silent 各有 drain,atk,light,speed,regen,heat}，TUT_STEPS 数组。已有 v19：窥视者 type=watcher（v19e 每400ms把最远敌人转 watcher、照射静止背对190速、打不死击退），闪光 flashBurst（R键,耗0.25电,cd6s），五电力模式，紧急电源（电量0触发10秒到充电桩重启1.2%），BGM，小地图，黑暗遮罩。你的段在 v19 段之后执行，可包装/覆盖原型方法与 window 函数（注意防重复包装标记），可用 setInterval。DOM 按钮风格参考：position:fixed;right:14px;z-index:65;padding:9px 12px;background:rgba(20,26,34,.82);color:#ffe873;border:1px solid #6b7a8c;border-radius:9px。只在 state==='play' 且非 tutorial 时启用新玩法（教程文案除外）。startLevel 包装后要重置本段状态。暴露 QA 钩子到 G.v20 与 window.__v20（合并赋值不要覆盖其他段：window.__v20=window.__v20||{};Object.assign）。代码 250-420 行，紧凑但可读。
+任务段 v20a：窥视者出生修复+行为升级。
+1) 抢在 v19e 之前转化窥视者：setInterval 60ms 检查 play 非教程且无 watcher 时，从 G.enemies 随机选一个转化：优先不在出口房间（出口所在 room 索引）内、距玩家>260；候选池随机，不要最远。30% 概率延迟型：watcherPending=true、sprite 隐藏、body velocity 0，直到断电潮完成次数 G.tideCount>=2 才激活（自己监听 tide phase 从 active 变非 active 计数，每关重置；QA 可直接改 G.tideCount）。记录 G.watcherInfo={spawnX,spawnY,spawnRoom,exitRoom,delayed,activated}。转化属性同 v19e（hp9999,spd190,dmg14,tint 0x2a0a3a,scale1.25,name窥视者），G.watcherSpawned++，激活时 setHint 提醒。
+2) 覆盖 enemyAI 中 watcher 行为（包装原型，watcher 走你的 AI，其他走原 AI）：pending 时不动；被手电扇形照射（range=[430,340,260][focus]*mods.lightRange，half=[.32,.55,.85][focus]，hasLOS）且 tide 非 active 时静止 frozen；断电潮 active 时手电实际未亮，绝不因照射定住（按关灯追击）；假装静止：照射累计>2.5s 后有概率/定时触发 0.6s 突然加速冲刺（速度240，状态 feint，冷却5s，setHint 警告+ sfx('warn')）；背对(angDiff>2.2)或关灯 190 速追， 正面未照到 65 速潜行，silentMul=0.5 时*0.75；绕障碍：若与玩家无 LOS，速度方向加垂直分量绕行（选离障碍中心远的一侧或固定按时间交替），状态 detour；关灯充电逼近：玩家距任一 save<70 且 !lightOn 时速度*1.25 且每1.2s sfx('warn')+状态 chargeStalk；stun 时衰减速度；距玩家<30 停。ref.watcherState 记录状态，ref.watcherLit 记录。
+3) 若 G.decoyActive 且诱饵位置存在（其他段设置 G.decoy={x,y,until}），窥视者朝诱饵移动（优先级高于玩家，状态 decoy），到诱饵30内停。
+暴露 __v20.spawnWatcherNow(forceDelayed), watcherInfo 读取。
+--- RAW OUTPUT ---
+
+
+===== v20b.js | provider=tencent model=glm-5.3-flash | 121.3s | usage={} finish= chars=0 =====
+--- PROMPT (2737 chars) ---
+你是代码生成模型。只输出一段可直接拼接到现有单文件 Phaser 游戏 game.js 中 bootGame(); 之前的 JavaScript，不要解释、不要 markdown 围栏。代码必须自包含 IIFE、try/catch 防错、不用 import、不用外部资源。全局已有：G（游戏状态，G.enemies 数组元素 ref 有 type/hp/maxhp/dead/stun/litT/x/y/sprite{sprite.x,sprite.y,body.velocity,setTint,setScale,setVisible}，G.data{rooms[{x,y,w,h,blocks[{x,y,w,h}]}],exit{x,y},spawn,mapW,mapH}，G.saves[{x,y,uses,acc}]，G.px/py,aimAngle,lightOn,focus,battery,hp,hpMax,energy,heat,overheated,heatLock,flashCd,powerMode,powerMods,tide{phase,t,next},level,state,tutorial,paused,emergencyActive,emergencyUsed,emergencyT,exploredRooms,hasLOS(x1,y1,x2,y2),scene,mods,talents,kills,deaths,time,exitSec,charging,transmitting），window 函数 setHint,setBanner,sfx,startLevel,doDeath,finishWin,showResult,flashBurst,setPowerMode，GameScene.prototype.enemyAI(ref,dt)/hurtEnemyRef(ref,d,kx,ky,stun)/update/updateSystems，POWER_MODES{save,combat,explore,emergency,silent 各有 drain,atk,light,speed,regen,heat}，TUT_STEPS 数组。已有 v19：窥视者 type=watcher（v19e 每400ms把最远敌人转 watcher、照射静止背对190速、打不死击退），闪光 flashBurst（R键,耗0.25电,cd6s），五电力模式，紧急电源（电量0触发10秒到充电桩重启1.2%），BGM，小地图，黑暗遮罩。你的段在 v19 段之后执行，可包装/覆盖原型方法与 window 函数（注意防重复包装标记），可用 setInterval。DOM 按钮风格参考：position:fixed;right:14px;z-index:65;padding:9px 12px;background:rgba(20,26,34,.82);color:#ffe873;border:1px solid #6b7a8c;border-radius:9px。只在 state==='play' 且非 tutorial 时启用新玩法（教程文案除外）。startLevel 包装后要重置本段状态。暴露 QA 钩子到 G.v20 与 window.__v20（合并赋值不要覆盖其他段：window.__v20=window.__v20||{};Object.assign）。代码 250-420 行，紧凑但可读。
+任务段 v20b：机制修复包。
+注意协调方会机械删除 v19d 中把电量钉死0.1的那行，并让其重启只选 uses>0 的桩；闪光提示 25% 会改 0.25%。
+1) 紧急电源：interval 100ms：emergencyActive 时若 battery>0.15 说明捡到电池，保留电量不重置，setHint 显示当前电量，并延长 emergencyT 至至少5s（只延长一次/捡到时）；若 battery>=0.8 结束紧急状态（emergencyActive=false，隐藏 emergencyOverlay/emergencyGuide，提示靠备用电池恢复）；玩家靠近 uses<=0 的桩(<56)时提示'该充电桩已耗尽，无法重启'（节流2s）且不重启；hp<=0 或 state==='dead' 时清除紧急状态与提示 DOM。包装 doDeath/showResult 后同样清理（死亡时）。
+2) 电力模式发热倍率生效：先改 POWER_MODES 的 heat：save0.6,combat2.0,explore1.2,emergency0.8,silent0.5（若 POWER_MODES 已存在）。interval 50ms 跟踪 G.heat 正增量（仅 lightOn 且 play），额外补 delta*(heatMul-1)（可正可负，clamp0-100），避免把闪光+45等大跳变放大（单次 delta>3 不补偿）；heat>=100 触发 overheated/heatLock=4/lightOn=false。记录 G.heatMulApplied=当前倍率。模式切换后同步 G.powerMods。
+3) 闪光冷却暂停：interval 50ms，若 G.paused 或 state!=='play'，把 flashCd 恢复为暂停前记录值（不让它继续减少）；正常时记录。
+4) 评级只留一套：包装 showResult 与 interval 清理 resultBody 中旧规则文本（含'剩电≥3.4%'或'S＝'的 div/片段）与重复'评级规则'，只保留含 SSS≥92 的一套；winRule 元素文本统一为通关说明+评级 SSS≥92 SS≥82 S≥68 A≥52 B≥38（不要旧 S≥3.4% 文案），interval 防其他段改回。
+5) 教程新增：向 TUT_STEPS 追加（防重复）4步：闪光R键、电力模式Tab/1-5、窥视者与紧急电源、回声扫描E与诱饵Q...注意Q已有光刃，诱饵用G键。task 字段用已有可完成事件或 'attack'，文案写清按键。另在菜单面板加一行 v20 操作说明 id=v20Help（E扫描 G诱饵 R闪光 Tab模式）。
+6) G.version='v20'，document.title='余电 v20 · 只剩5%电量'。
+暴露 __v20.heatMul(), cleanupEmergency()。
+--- RAW OUTPUT ---
+
+
+===== v20a.js | provider=aliyun model=qwen4-35b-a3b | 79.9s | usage={"prompt_tokens": 1272, "total_tokens": 8950, "completion_tokens": 7678, "prompt_tokens_details": {"cached_tokens": 512, "text_tokens": 1272}, "completion_tokens_details": {"reasoning_tokens": 3705}} finish=stop chars=10723 =====
+--- PROMPT (2659 chars) ---
+你是代码生成模型。只输出一段可直接拼接到现有单文件 Phaser 游戏 game.js 中 bootGame(); 之前的 JavaScript，不要解释、不要 markdown 围栏。代码必须自包含 IIFE、try/catch 防错、不用 import、不用外部资源。全局已有：G（游戏状态，G.enemies 数组元素 ref 有 type/hp/maxhp/dead/stun/litT/x/y/sprite{sprite.x,sprite.y,body.velocity,setTint,setScale,setVisible}，G.data{rooms[{x,y,w,h,blocks[{x,y,w,h}]}],exit{x,y},spawn,mapW,mapH}，G.saves[{x,y,uses,acc}]，G.px/py,aimAngle,lightOn,focus,battery,hp,hpMax,energy,heat,overheated,heatLock,flashCd,powerMode,powerMods,tide{phase,t,next},level,state,tutorial,paused,emergencyActive,emergencyUsed,emergencyT,exploredRooms,hasLOS(x1,y1,x2,y2),scene,mods,talents,kills,deaths,time,exitSec,charging,transmitting），window 函数 setHint,setBanner,sfx,startLevel,doDeath,finishWin,showResult,flashBurst,setPowerMode，GameScene.prototype.enemyAI(ref,dt)/hurtEnemyRef(ref,d,kx,ky,stun)/update/updateSystems，POWER_MODES{save,combat,explore,emergency,silent 各有 drain,atk,light,speed,regen,heat}，TUT_STEPS 数组。已有 v19：窥视者 type=watcher（v19e 每400ms把最远敌人转 watcher、照射静止背对190速、打不死击退），闪光 flashBurst（R键,耗0.25电,cd6s），五电力模式，紧急电源（电量0触发10秒到充电桩重启1.2%），BGM，小地图，黑暗遮罩。你的段在 v19 段之后执行，可包装/覆盖原型方法与 window 函数（注意防重复包装标记），可用 setInterval。DOM 按钮风格参考：position:fixed;right:14px;z-index:65;padding:9px 12px;background:rgba(20,26,34,.82);color:#ffe873;border:1px solid #6b7a8c;border-radius:9px。只在 state==='play' 且非 tutorial 时启用新玩法（教程文案除外）。startLevel 包装后要重置本段状态。暴露 QA 钩子到 G.v20 与 window.__v20（合并赋值不要覆盖其他段：window.__v20=window.__v20||{};Object.assign）。代码 250-420 行，紧凑但可读。
+任务段 v20a：窥视者出生修复+行为升级。
+1) 抢在 v19e 之前转化窥视者：setInterval 60ms 检查 play 非教程且无 watcher 时，从 G.enemies 随机选一个转化：优先不在出口房间（出口所在 room 索引）内、距玩家>260；候选池随机，不要最远。30% 概率延迟型：watcherPending=true、sprite 隐藏、body velocity 0，直到断电潮完成次数 G.tideCount>=2 才激活（自己监听 tide phase 从 active 变非 active 计数，每关重置；QA 可直接改 G.tideCount）。记录 G.watcherInfo={spawnX,spawnY,spawnRoom,exitRoom,delayed,activated}。转化属性同 v19e（hp9999,spd190,dmg14,tint 0x2a0a3a,scale1.25,name窥视者），G.watcherSpawned++，激活时 setHint 提醒。
+2) 覆盖 enemyAI 中 watcher 行为（包装原型，watcher 走你的 AI，其他走原 AI）：pending 时不动；被手电扇形照射（range=[430,340,260][focus]*mods.lightRange，half=[.32,.55,.85][focus]，hasLOS）且 tide 非 active 时静止 frozen；断电潮 active 时手电实际未亮，绝不因照射定住（按关灯追击）；假装静止：照射累计>2.5s 后有概率/定时触发 0.6s 突然加速冲刺（速度240，状态 feint，冷却5s，setHint 警告+ sfx('warn')）；背对(angDiff>2.2)或关灯 190 速追， 正面未照到 65 速潜行，silentMul=0.5 时*0.75；绕障碍：若与玩家无 LOS，速度方向加垂直分量绕行（选离障碍中心远的一侧或固定按时间交替），状态 detour；关灯充电逼近：玩家距任一 save<70 且 !lightOn 时速度*1.25 且每1.2s sfx('warn')+状态 chargeStalk；stun 时衰减速度；距玩家<30 停。ref.watcherState 记录状态，ref.watcherLit 记录。
+3) 若 G.decoyActive 且诱饵位置存在（其他段设置 G.decoy={x,y,until}），窥视者朝诱饵移动（优先级高于玩家，状态 decoy），到诱饵30内停。
+暴露 __v20.spawnWatcherNow(forceDelayed), watcherInfo 读取。不要长篇推理，尽快直接输出代码，控制在300行内。
+
+--- RAW OUTPUT ---
+(function(){
+try{
+if(G.__v20aWrap) return;
+G.__v20aWrap=true;
+var PI2=Math.PI*2;
+function angDiff(a,b){var d=Math.abs(((a-b+Math.PI)%PI2+PI2)%PI2-Math.PI);return d;}
+function dist(ax,ay,bx,by){var dx=ax-bx,dy=ay-by;return Math.sqrt(dx*dx+dy*dy);}
+function findRoom(x,y){
+  var rooms=(G.data&&G.data.rooms)||[];
+  for(var i=0;i<rooms.length;i++){var r=rooms[i];
+    if(x>=r.x&&x<=r.x+r.w&&y>=r.y&&y<=r.y+r.h)return i;}
+  return -1;
+}
+function inBlock(x,y){
+  var rooms=(G.data&&G.data.rooms)||[];
+  for(var i=0;i<rooms.length;i++){var bl=rooms[i].blocks||[];
+    for(var j=0;j<bl.length;j++){var b=bl[j];
+      if(x>=b.x&&x<=b.x+b.w&&y>=b.y&&y<=b.y+b.h)return true;}}
+  return false;
+}
+function hint(t){try{if(window.setHint)setHint(t);}catch(e){}}
+function sfxW(n){try{if(window.sfx)sfx(n);}catch(e){}}
+
+/* ---------- 状态重置（startLevel 包装后调用） ---------- */
+var lastTidePhase=null;
+function resetV20a(){
+  G.tideCount=0;
+  G.watcherSpawned=0;
+  G.watcherInfo=null;
+  lastTidePhase=null;
+}
+
+/* ---------- 转化窥视者 ---------- */
+function convertToWatcher(ref,delayed,exitRoom){
+  if(!ref||ref.type==='watcher'||ref.dead)return false;
+  var spr=ref.sprite||{};
+  var sp=spr.sprite||{};
+  ref.type='watcher';
+  ref.hp=9999;ref.maxhp=9999;
+  ref.spd=190;ref.dmg=14;
+  ref.name='窥视者';
+  ref.watcherPending=false;
+  ref.watcherDelayed=!!delayed;
+  ref.watcherLit=false;
+  ref.watchLitAcc=0;
+  ref.feintT=0;ref.feintCd=0;
+  ref.chargeWarnT=0;
+  ref.detourSide=1;
+  ref.watcherState='idle';
+  try{
+    if(spr.setTint)spr.setTint(0x2a0a3a);
+    if(spr.setScale)spr.setScale(1.25);
+    if(delayed){
+      ref.watcherPending=true;
+      if(spr.setVisible)spr.setVisible(false);
+      if(spr.body&&spr.body.velocity)spr.body.velocity.set(0,0);
+    }else{
+      if(spr.setVisible)spr.setVisible(true);
+    }
+  }catch(e){}
+  G.watcherSpawned=(G.watcherSpawned||0)+1;
+  G.watcherInfo={
+    spawnX:sp.x!==undefined?sp.x:ref.x,
+    spawnY:sp.y!==undefined?sp.y:ref.y,
+    spawnRoom:findRoom(ref.x,ref.y),
+    exitRoom:exitRoom,
+    delayed:!!delayed,
+    activated:!delayed
+  };
+  return true;
+}
+function spawnWatcherNow(forceDelayed){
+  try{
+    var list=(G.enemies||[]).filter(function(e){
+      return e&&!e.dead&&e.type!=='watcher'&&e.sprite&&e.sprite.sprite;});
+    if(!list.length)return false;
+    var ex=G.data&&G.data.exit;
+    var exitRoom=ex?findRoom(ex.x,ex.y):-1;
+    var pick=list[Math.floor(Math.random()*list.length)];
+    var d=forceDelayed!==undefined?!!forceDelayed:(Math.random()<0.3);
+    var ok=convertToWatcher(pick,d,exitRoom);
+    if(ok){
+      if(G.watcherInfo)window.__v20.watcherInfo=G.watcherInfo;
+      if(!d)hint('阴影中似乎有东西在注视你…');
+    }
+    return ok;
+  }catch(e){return false;}
+}
+
+/* ---------- 60ms 主循环：转化检查 + 断电潮计数 + 延迟激活 ---------- */
+setInterval(function(){
+  try{
+    if(G.tideCount===undefined)G.tideCount=0;
+    /* 断电潮 active->非active 计数 */
+    var phase=(G.tide&&G.tide.phase)||null;
+    if(lastTidePhase==='active'&&phase!=='active'){
+      G.tideCount=(G.tideCount||0)+1;
+    }
+    lastTidePhase=phase;
+    if(G.state!=='play'||G.tutorial)return;
+    var list=G.enemies||[];
+    var hasWatcher=false;
+    for(var i=0;i<list.length;i++){
+      var e=list[i];
+      if(e&&e.type==='watcher'&&!e.dead){hasWatcher=true;break;}
+    }
+    /* 延迟型激活 */
+    for(var j=0;j<list.length;j++){
+      var w=list[j];
+      if(w&&w.type==='watcher'&&w.watcherPending&&w.watcherDelayed&&G.tideCount>=2){
+        try{
+          w.watcherPending=false;
+          if(w.sprite&&w.sprite.setVisible)w.sprite.setVisible(true);
+          if(G.watcherInfo){G.watcherInfo.activated=true;window.__v20.watcherInfo=G.watcherInfo;}
+          hint('断电潮结束了…它现在睁开眼睛了。快跑。');
+          sfxW('warn');
+        }catch(e2){}
+      }
+    }
+    if(hasWatcher)return;
+    /* 选候选：非出口房间、距玩家>260，随机池 */
+    var ex=G.data&&G.data.exit;
+    var exitRoom=ex?findRoom(ex.x,ex.y):-1;
+    var cands=[];
+    for(var k=0;k<list.length;k++){
+      var c=list[k];
+      if(!c||c.dead||c.type==='watcher'||!c.sprite||!c.sprite.sprite)continue;
+      if(findRoom(c.x,c.y)===exitRoom)continue;
+      if(dist(c.x,c.y,G.px,G.py)<=260)continue;
+      cands.push(c);
+    }
+    if(!cands.length)return;
+    var pick=cands[Math.floor(Math.random()*cands.length)];
+    var delayed=Math.random()<0.3;
+    if(convertToWatcher(pick,delayed,exitRoom)){
+      window.__v20.watcherInfo=G.watcherInfo;
+      if(!delayed)hint('有什么东西在暗处盯着你…');
+    }
+  }catch(e){}
+},60);
+
+/* ---------- 窥视者 AI ---------- */
+function watcherAI(scene,ref,dt){
+  var spr=ref.sprite||{};
+  var sp=spr.sprite||{};
+  var body=spr.body;
+  if(!sp||sp.x===undefined)return;
+  if(ref.watcherPending){
+    ref.watcherState='pending';
+    try{if(body&&body.velocity)body.velocity.set(0,0);}catch(e){}
+    return;
+  }
+  /* 延迟激活兜底（若 interval 尚未触发） */
+  if(ref.watcherDelayed&&!ref.watcherPending&&G.tideCount>=2){
+    ref.watcherDelayed=false;
+    try{if(spr.setVisible)spr.setVisible(true);}catch(e){}
+    if(G.watcherInfo)G.watcherInfo.activated=true;
+    hint('断电潮结束了…它现在睁开眼睛了。快跑。');
+    sfxW('warn');
+  }
+  var px=G.px,py=G.py,wx=sp.x,wy=sp.y;
+  var dPlayer=dist(px,py,wx,wy);
+  ref.watchLitAcc=Math.max(0,(ref.watchLitAcc||0)-dt*0.0);
+  ref.feintCd=Math.max(0,(ref.feintCd||0)-dt);
+  ref.feintT=Math.max(0,(ref.feintT||0)-dt);
+  ref.chargeWarnT=Math.max(0,(ref.chargeWarnT||0)-dt);
+  /* 手电照射判定 */
+  var fi=Math.max(0,Math.min(2,G.focus|0));
+  var rangeArr=[430,340,260];
+  var halfArr=[.32,.55,.85];
+  var lightMul=(G.mods&&G.mods.lightRange)||1;
+  var range=rangeArr[fi]*lightMul;
+  var half=halfArr[fi];
+  var tideActive=(G.tide&&G.tide.phase==='active');
+  var lit=false;
+  if(G.lightOn&&!tideActive&&dPlayer<=range){
+    var aimTo=angDiff(G.aimAngle,Math.atan2(wy-py,wx-px));
+    if(aimTo<=half){
+      try{lit=G.hasLOS?!!G.hasLOS(px,py,wx,wy):true;}catch(e){lit=true;}
+    }
+  }
+  ref.watcherLit=lit;
+  /* 诱饵优先级最高 */
+  var decoy=null;
+  try{
+    if(G.decoyActive&&G.decoy&&(G.decoy.until===undefined||G.time<G.decoy.until)){
+      decoy=G.decoy;
+    }
+  }catch(e){}
+  var tx,ty,tdist;
+  if(decoy){tx=decoy.x;ty=decoy.y;}
+  else{tx=px;ty=py;}
+  tdist=dist(tx,ty,wx,wy);
+  /* 到达目标附近停止 */
+  if(!decoy&&dPlayer<30){
+    ref.watcherState='lurk';
+    try{if(body&&body.velocity)body.velocity.set(0,0);}catch(e){}
+    ref.x=wx;ref.y=wy;
+    return;
+  }
+  if(decoy&&tdist<30){
+    ref.watcherState='decoy';
+    try{if(body&&body.velocity)body.velocity.set(0,0);}catch(e){}
+    ref.x=wx;ref.y=wy;
+    return;
+  }
+  /* 假装静止 + feint 冲刺 */
+  if(lit){
+    ref.watchLitAcc=(ref.watchLitAcc||0)+dt;
+    if(ref.feintCd<=0&&ref.watchLitAcc>2.5&&ref.feintT<=0){
+      ref.feintT=0.6;
+      ref.feintCd=5;
+      ref.watchLitAcc=0;
+      hint('窥视者突然爆发冲刺！');
+      sfxW('warn');
+    }
+  }else{
+    ref.watchLitAcc=0;
+  }
+  var spd=0;
+  var state='stalk';
+  if(ref.feintT>0){
+    spd=240;state='feint';
+  }else if(lit){
+    spd=0;state='frozen';
+  }else{
+    if(decoy){
+      spd=190;state='decoy';
+    }else{
+      var back=angDiff(G.aimAngle,Math.atan2(wy-py,wx-px))>2.2;
+      if(!G.lightOn||back){
+        spd=190;state='chase';
+      }else{
+        spd=65;state='sneak';
+      }
+      /* 潜行模式加成 */
+      try{
+        var pm=POWER_MODES[G.powerMode];
+        if(pm&&Math.abs((pm.speed||1)-0.5)<0.01)spd*=0.75;
+      }catch(e){}
+      /* 关灯充电逼近 */
+      var nearSave=false;
+      var saves=G.saves||[];
+      for(var s=0;s<saves.length;s++){
+        if(dist(px,py,saves[s].x,saves[s].y)<70){nearSave=true;break;}
+      }
+      if(nearSave&&!G.lightOn){
+        spd*=1.25;state='chargeStalk';
+        if(ref.chargeWarnT<=0){
+          sfxW('warn');
+          ref.chargeWarnT=1.2;
+        }
+      }
+      /* 绕障碍 */
+      var los=false;
+      try{los=G.hasLOS?!!G.hasLOS(px,py,wx,wy):true;}catch(e){los=true;}
+      if(!los&&spd>0){
+        var ang=Math.atan2(ty-wy,tx-wx);
+        var side=ref.detourSide||1;
+        /* 试探两侧哪边无障碍 */
+        var perpA=ang+Math.PI/2*side;
+        var cx=wx+Math.cos(perpA)*46,cy=wy+Math.sin(perpA)*46;
+        if(inBlock(cx,cy)){
+          var perpB=ang-Math.PI/2*side;
+          var cx2=wx+Math.cos(perpB)*46,cy2=wy+Math.sin(perpB)*46;
+          if(!inBlock(cx2,cy2))side=-side;
+          else if(((G.time|0)%4)===0)side=-side;
+          ref.detourSide=side;
+        }else{
+          ref.detourSide=side;
+        }
+        var detourA=ang+Math.PI/2*ref.detourSide*0.85;
+        var mvx=Math.cos(detourA),mvy=Math.sin(detourA);
+        /* 保留部分朝向玩家的分量 */
+        mvx=mvx*0.75+Math.cos(ang)*0.45;
+        mvy=mvy*0.75+Math.sin(ang)*0.45;
+        var ml=Math.sqrt(mvx*mvx+mvy*mvy)||1;
+        try{
+          if(body&&body.velocity)body.velocity.set(mvx/ml*spd,mvy/ml*spd);
+        }catch(e){}
+        ref.watcherState='detour';
+        ref.x=wx;ref.y=wy;
+        return;
+      }
+    }
+  }
+  /* stun 衰减 */
+  if(ref.stun>0)spd*=0.25;
+  /* 移动 */
+  if(spd>0){
+    var ma=Math.atan2(ty-wy,tx-wx);
+    try{
+      if(body&&body.velocity)body.velocity.set(Math.cos(ma)*spd,Math.sin(ma)*spd);
+    }catch(e){}
+  }else{
+    try{if(body&&body.velocity)body.velocity.set(0,0);}catch(e){}
+  }
+  ref.watcherState=state;
+  ref.x=wx;ref.y=wy;
+}
+
+/* ---------- 包装 enemyAI ---------- */
+if(!GameScene.prototype.__v20aEnemyWrap&&typeof GameScene.prototype.enemyAI==='function'){
+  GameScene.prototype.__v20aEnemyWrap=true;
+  var origAI=GameScene.prototype.enemyAI;
+  GameScene.prototype.enemyAI=function(ref,dt){
+    try{
+      if(ref&&ref.type==='watcher'&&!ref.dead){
+        watcherAI(this,ref,dt);
+        return;
+      }
+    }catch(e){}
+    return origAI.call(this,ref,dt);
+  };
+}
+
+/* ---------- 包装 startLevel 重置状态 ---------- */
+function wrapStart(fn){
+  if(!fn||fn.__v20aStartWrap)return fn;
+  var wrapped=function(){
+    try{resetV20a();}catch(e){}
+    var r;
+    try{r=fn.apply(this,arguments);}catch(e){try{r=fn.call(window,arguments[0],arguments[1],arguments[2]);}catch(e2){}}
+    return r;
+  };
+  wrapped.__v20aStartWrap=true;
+  return wrapped;
+}
+if(typeof window.startLevel==='function'){
+  window.startLevel=wrapStart(window.startLevel);
+}
+if(typeof GameScene.prototype.startLevel==='function'&&!GameScene.prototype.startLevel.__v20aStartWrap){
+  GameScene.prototype.startLevel=wrapStart(GameScene.prototype.startLevel);
+}
+
+/* ---------- QA 钩子 ---------- */
+window.__v20=window.__v20||{};
+G.v20=G.v20||{};
+Object.assign(window.__v20,{spawnWatcherNow:spawnWatcherNow,version:'v20a'});
+Object.assign(G.v20,{spawnWatcherNow:spawnWatcherNow,version:'v20a'});
+try{
+  Object.defineProperty(window.__v20,'watcherInfo',{get:function(){return G.watcherInfo;},configurable:true});
+  Object.defineProperty(G.v20,'watcherInfo',{get:function(){return G.watcherInfo;},configurable:true});
+}catch(e){
+  window.__v20.watcherInfo=null;G.v20.watcherInfo=null;
+}
+}catch(err){console.warn('v20a init error',err);}
+})();
+
+===== v20b.js | provider=tencent model=mimo-v2.6-pro | 120.9s | usage={} finish= chars=0 =====
+--- PROMPT (2763 chars) ---
+你是代码生成模型。只输出一段可直接拼接到现有单文件 Phaser 游戏 game.js 中 bootGame(); 之前的 JavaScript，不要解释、不要 markdown 围栏。代码必须自包含 IIFE、try/catch 防错、不用 import、不用外部资源。全局已有：G（游戏状态，G.enemies 数组元素 ref 有 type/hp/maxhp/dead/stun/litT/x/y/sprite{sprite.x,sprite.y,body.velocity,setTint,setScale,setVisible}，G.data{rooms[{x,y,w,h,blocks[{x,y,w,h}]}],exit{x,y},spawn,mapW,mapH}，G.saves[{x,y,uses,acc}]，G.px/py,aimAngle,lightOn,focus,battery,hp,hpMax,energy,heat,overheated,heatLock,flashCd,powerMode,powerMods,tide{phase,t,next},level,state,tutorial,paused,emergencyActive,emergencyUsed,emergencyT,exploredRooms,hasLOS(x1,y1,x2,y2),scene,mods,talents,kills,deaths,time,exitSec,charging,transmitting），window 函数 setHint,setBanner,sfx,startLevel,doDeath,finishWin,showResult,flashBurst,setPowerMode，GameScene.prototype.enemyAI(ref,dt)/hurtEnemyRef(ref,d,kx,ky,stun)/update/updateSystems，POWER_MODES{save,combat,explore,emergency,silent 各有 drain,atk,light,speed,regen,heat}，TUT_STEPS 数组。已有 v19：窥视者 type=watcher（v19e 每400ms把最远敌人转 watcher、照射静止背对190速、打不死击退），闪光 flashBurst（R键,耗0.25电,cd6s），五电力模式，紧急电源（电量0触发10秒到充电桩重启1.2%），BGM，小地图，黑暗遮罩。你的段在 v19 段之后执行，可包装/覆盖原型方法与 window 函数（注意防重复包装标记），可用 setInterval。DOM 按钮风格参考：position:fixed;right:14px;z-index:65;padding:9px 12px;background:rgba(20,26,34,.82);color:#ffe873;border:1px solid #6b7a8c;border-radius:9px。只在 state==='play' 且非 tutorial 时启用新玩法（教程文案除外）。startLevel 包装后要重置本段状态。暴露 QA 钩子到 G.v20 与 window.__v20（合并赋值不要覆盖其他段：window.__v20=window.__v20||{};Object.assign）。代码 250-420 行，紧凑但可读。
+任务段 v20b：机制修复包。
+注意协调方会机械删除 v19d 中把电量钉死0.1的那行，并让其重启只选 uses>0 的桩；闪光提示 25% 会改 0.25%。
+1) 紧急电源：interval 100ms：emergencyActive 时若 battery>0.15 说明捡到电池，保留电量不重置，setHint 显示当前电量，并延长 emergencyT 至至少5s（只延长一次/捡到时）；若 battery>=0.8 结束紧急状态（emergencyActive=false，隐藏 emergencyOverlay/emergencyGuide，提示靠备用电池恢复）；玩家靠近 uses<=0 的桩(<56)时提示'该充电桩已耗尽，无法重启'（节流2s）且不重启；hp<=0 或 state==='dead' 时清除紧急状态与提示 DOM。包装 doDeath/showResult 后同样清理（死亡时）。
+2) 电力模式发热倍率生效：先改 POWER_MODES 的 heat：save0.6,combat2.0,explore1.2,emergency0.8,silent0.5（若 POWER_MODES 已存在）。interval 50ms 跟踪 G.heat 正增量（仅 lightOn 且 play），额外补 delta*(heatMul-1)（可正可负，clamp0-100），避免把闪光+45等大跳变放大（单次 delta>3 不补偿）；heat>=100 触发 overheated/heatLock=4/lightOn=false。记录 G.heatMulApplied=当前倍率。模式切换后同步 G.powerMods。
+3) 闪光冷却暂停：interval 50ms，若 G.paused 或 state!=='play'，把 flashCd 恢复为暂停前记录值（不让它继续减少）；正常时记录。
+4) 评级只留一套：包装 showResult 与 interval 清理 resultBody 中旧规则文本（含'剩电≥3.4%'或'S＝'的 div/片段）与重复'评级规则'，只保留含 SSS≥92 的一套；winRule 元素文本统一为通关说明+评级 SSS≥92 SS≥82 S≥68 A≥52 B≥38（不要旧 S≥3.4% 文案），interval 防其他段改回。
+5) 教程新增：向 TUT_STEPS 追加（防重复）4步：闪光R键、电力模式Tab/1-5、窥视者与紧急电源、回声扫描E与诱饵Q...注意Q已有光刃，诱饵用G键。task 字段用已有可完成事件或 'attack'，文案写清按键。另在菜单面板加一行 v20 操作说明 id=v20Help（E扫描 G诱饵 R闪光 Tab模式）。
+6) G.version='v20'，document.title='余电 v20 · 只剩5%电量'。
+暴露 __v20.heatMul(), cleanupEmergency()。不要长篇推理，尽快直接输出代码，控制在300行内。
+
+--- RAW OUTPUT ---
+
+
+===== v20b1.js | provider=tencent model=kimi-k3.2-flash | 37.9s | usage={"prompt_tokens": 948, "completion_tokens": 6042, "total_tokens": 6990, "prompt_tokens_details": {"cached_tokens": 512, "cache_write_tokens": 256, "cache_creation_input_tokens": 256, "cache_creation": {"ephemeral_5m_input_tokens": 256}}, "completion_tokens_details": {"reasoning_tokens": 4748}} finish=stop chars=4503 =====
+--- PROMPT (2068 chars) ---
+你是代码生成模型。只输出一段可直接拼接到现有单文件 Phaser 游戏 game.js 中 bootGame(); 之前的 JavaScript，不要解释、不要 markdown 围栏。代码必须自包含 IIFE、try/catch 防错、不用 import、不用外部资源。全局已有：G（游戏状态，G.enemies 数组元素 ref 有 type/hp/maxhp/dead/stun/litT/x/y/sprite{sprite.x,sprite.y,body.velocity,setTint,setScale,setVisible}，G.data{rooms[{x,y,w,h,blocks[{x,y,w,h}]}],exit{x,y},spawn,mapW,mapH}，G.saves[{x,y,uses,acc}]，G.px/py,aimAngle,lightOn,focus,battery,hp,hpMax,energy,heat,overheated,heatLock,flashCd,powerMode,powerMods,tide{phase,t,next},level,state,tutorial,paused,emergencyActive,emergencyUsed,emergencyT,exploredRooms,hasLOS(x1,y1,x2,y2),scene,mods,talents,kills,deaths,time,exitSec,charging,transmitting），window 函数 setHint,setBanner,sfx,startLevel,doDeath,finishWin,showResult,flashBurst,setPowerMode，GameScene.prototype.enemyAI(ref,dt)/hurtEnemyRef(ref,d,kx,ky,stun)/update/updateSystems，POWER_MODES{save,combat,explore,emergency,silent 各有 drain,atk,light,speed,regen,heat}，TUT_STEPS 数组。已有 v19：窥视者 type=watcher（v19e 每400ms把最远敌人转 watcher、照射静止背对190速、打不死击退），闪光 flashBurst（R键,耗0.25电,cd6s），五电力模式，紧急电源（电量0触发10秒到充电桩重启1.2%），BGM，小地图，黑暗遮罩。你的段在 v19 段之后执行，可包装/覆盖原型方法与 window 函数（注意防重复包装标记），可用 setInterval。DOM 按钮风格参考：position:fixed;right:14px;z-index:65;padding:9px 12px;background:rgba(20,26,34,.82);color:#ffe873;border:1px solid #6b7a8c;border-radius:9px。只在 state==='play' 且非 tutorial 时启用新玩法（教程文案除外）。startLevel 包装后要重置本段状态。暴露 QA 钩子到 G.v20 与 window.__v20（合并赋值不要覆盖其他段：window.__v20=window.__v20||{};Object.assign）。代码 250-420 行，紧凑但可读。
+任务段 v20b1（小段，150行内，直接输出代码少推理）：机制修复1。
+协调方会删除v19d钉死电量0.1行、重启只选uses>0桩、闪光提示改0.25%。
+1)紧急电源interval100ms：emergencyActive且battery>0.15保留电量、提示当前电量、emergencyT至少延长到5s(只一次)；battery>=0.8结束紧急、隐藏emergencyOverlay/emergencyGuide、提示恢复；靠近uses<=0桩<56提示已耗尽无法重启(节流2s)；hp<=0或state dead清除紧急状态与DOM。包装doDeath/showResult后清理。
+2)发热倍率：改POWER_MODES heat save0.6 combat2.0 explore1.2 emergency0.8 silent0.5；interval50ms跟踪heat正增量(lightOn,play,单次delta<=3)补delta*(mul-1) clamp0-100，>=100触发overheated,heatLock=4,lightOn=false；G.heatMulApplied=当前倍率。
+3)闪光冷却暂停：paused或state!=play时flashCd不减少(恢复记录值)，正常记录。
+暴露__v20.cleanupEmergency。
+--- RAW OUTPUT ---
+(function () {
+  try {
+    if (window.__v20b1Repair) return;
+    window.__v20b1Repair = true;
+    var S = { emExt: false, keepBattery: null, lastHeat: null, lastFlashCd: null, exhaustHintT: 0 };
+
+    function hideEmergencyDOM() {
+      if (typeof document === 'undefined') return;
+      ['emergencyOverlay', 'emergencyGuide'].forEach(function (id) {
+        var el = document.getElementById(id);
+        if (el) el.style.display = 'none';
+      });
+    }
+
+    function cleanupEmergency() {
+      try {
+        G.emergencyActive = false;
+        G.emergencyT = 0;
+        hideEmergencyDOM();
+        S.emExt = false;
+        S.keepBattery = null;
+      } catch (e) {}
+    }
+
+    function wrapWindow(name, after) {
+      var fn = window[name];
+      if (typeof fn !== 'function' || fn.__v20b1Repair) return;
+      var wrapped = function () {
+        var r;
+        try { r = fn.apply(this, arguments); } finally { after(); }
+        return r;
+      };
+      wrapped.__v20b1Repair = true;
+      wrapped.__orig = fn;
+      window[name] = wrapped;
+    }
+
+    wrapWindow('doDeath', cleanupEmergency);
+    wrapWindow('showResult', cleanupEmergency);
+    wrapWindow('startLevel', function () {
+      S.emExt = false;
+      S.keepBattery = null;
+      S.exhaustHintT = 0;
+      S.lastHeat = G.heat;
+      S.lastFlashCd = G.flashCd;
+    });
+
+    function setHeatRates() {
+      var PM = typeof POWER_MODES !== 'undefined' ? POWER_MODES : window.POWER_MODES;
+      if (!PM) return null;
+      if (PM.save) PM.save.heat = 0.6;
+      if (PM.combat) PM.combat.heat = 2.0;
+      if (PM.explore) PM.explore.heat = 1.2;
+      if (PM.emergency) PM.emergency.heat = 0.8;
+      if (PM.silent) PM.silent.heat = 0.5;
+      return PM;
+    }
+    setHeatRates();
+
+    setInterval(function () {
+      try {
+        if (G.hp <= 0 || G.state === 'dead') {
+          cleanupEmergency();
+          return;
+        }
+        if (G.state !== 'play' || G.tutorial) return;
+        var now = Date.now();
+        if (G.emergencyActive) {
+          if (G.battery >= 0.8) {
+            G.emergencyActive = false;
+            G.emergencyT = 0;
+            S.emExt = false;
+            S.keepBattery = null;
+            hideEmergencyDOM();
+            if (typeof setHint === 'function') setHint('电力已恢复，紧急电源结束');
+          } else if (G.battery > 0.15) {
+            if (S.keepBattery == null || G.battery > S.keepBattery) S.keepBattery = G.battery;
+            else if (G.battery < S.keepBattery) G.battery = S.keepBattery;
+            if (!S.emExt) {
+              G.emergencyT = Math.max(Number(G.emergencyT) || 0, 5);
+              S.emExt = true;
+            }
+            if (typeof setHint === 'function') {
+              setHint('紧急电源运行中，当前电量 ' + Math.round(G.battery * 100) + '%');
+            }
+          } else {
+            S.keepBattery = G.battery;
+          }
+        } else {
+          S.emExt = false;
+          S.keepBattery = null;
+        }
+        var saves = G.saves || [];
+        for (var i = 0; i < saves.length; i++) {
+          var s = saves[i];
+          if (!s || s.uses > 0) continue;
+          var dx = (s.x || 0) - G.px, dy = (s.y || 0) - G.py;
+          if (Math.sqrt(dx * dx + dy * dy) < 56 && now - S.exhaustHintT >= 2000) {
+            S.exhaustHintT = now;
+            if (typeof setHint === 'function') setHint('充电桩已耗尽，无法重启');
+            break;
+          }
+        }
+      } catch (e) {}
+    }, 100);
+
+    setInterval(function () {
+      try {
+        var PM = setHeatRates();
+        var mul = PM && PM[G.powerMode] ? PM[G.powerMode].heat : 1;
+        G.heatMulApplied = mul;
+        var cd = G.flashCd;
+        if (G.paused || G.state !== 'play') {
+          if (S.lastFlashCd != null) G.flashCd = S.lastFlashCd;
+        } else {
+          S.lastFlashCd = cd;
+        }
+        var h = Number(G.heat) || 0, prev = S.lastHeat;
+        S.lastHeat = h;
+        if (G.state !== 'play' || G.tutorial || prev == null) return;
+        var d = h - prev;
+        if (G.lightOn && d > 0 && d <= 3) {
+          G.heat = Math.max(0, Math.min(100, h + d * (mul - 1)));
+        }
+        if (G.heat >= 100) {
+          G.heat = 100;
+          G.overheated = true;
+          G.heatLock = 4;
+          G.lightOn = false;
+        }
+        S.lastHeat = G.heat;
+      } catch (e) {}
+    }, 50);
+
+    G.v20 = G.v20 || {};
+    Object.assign(G.v20, { cleanupEmergency: cleanupEmergency });
+    window.__v20 = window.__v20 || {};
+    Object.assign(window.__v20, { cleanupEmergency: cleanupEmergency });
+  } catch (e) {}
+})();
+
+===== v20e2.js | provider=tencent model=glm-5.3-flashx | 47.9s | usage={"prompt_tokens": 764, "completion_tokens": 7665, "total_tokens": 8429, "prompt_tokens_details": {"cached_tokens": 0}, "completion_tokens_details": {"reasoning_tokens": 6374}} finish=stop chars=3950 =====
+--- PROMPT (1803 chars) ---
+你是代码生成模型。只输出一段可直接拼接到现有单文件 Phaser 游戏 game.js 中 bootGame(); 之前的 JavaScript，不要解释、不要 markdown 围栏。代码必须自包含 IIFE、try/catch 防错、不用 import、不用外部资源。全局已有：G（游戏状态，G.enemies 数组元素 ref 有 type/hp/maxhp/dead/stun/litT/x/y/sprite{sprite.x,sprite.y,body.velocity,setTint,setScale,setVisible}，G.data{rooms[{x,y,w,h,blocks[{x,y,w,h}]}],exit{x,y},spawn,mapW,mapH}，G.saves[{x,y,uses,acc}]，G.px/py,aimAngle,lightOn,focus,battery,hp,hpMax,energy,heat,overheated,heatLock,flashCd,powerMode,powerMods,tide{phase,t,next},level,state,tutorial,paused,emergencyActive,emergencyUsed,emergencyT,exploredRooms,hasLOS(x1,y1,x2,y2),scene,mods,talents,kills,deaths,time,exitSec,charging,transmitting），window 函数 setHint,setBanner,sfx,startLevel,doDeath,finishWin,showResult,flashBurst,setPowerMode，GameScene.prototype.enemyAI(ref,dt)/hurtEnemyRef(ref,d,kx,ky,stun)/update/updateSystems，POWER_MODES{save,combat,explore,emergency,silent 各有 drain,atk,light,speed,regen,heat}，TUT_STEPS 数组。已有 v19：窥视者 type=watcher（v19e 每400ms把最远敌人转 watcher、照射静止背对190速、打不死击退），闪光 flashBurst（R键,耗0.25电,cd6s），五电力模式，紧急电源（电量0触发10秒到充电桩重启1.2%），BGM，小地图，黑暗遮罩。你的段在 v19 段之后执行，可包装/覆盖原型方法与 window 函数（注意防重复包装标记），可用 setInterval。DOM 按钮风格参考：position:fixed;right:14px;z-index:65;padding:9px 12px;background:rgba(20,26,34,.82);color:#ffe873;border:1px solid #6b7a8c;border-radius:9px。只在 state==='play' 且非 tutorial 时启用新玩法（教程文案除外）。startLevel 包装后要重置本段状态。暴露 QA 钩子到 G.v20 与 window.__v20（合并赋值不要覆盖其他段：window.__v20=window.__v20||{};Object.assign）。代码 250-420 行，紧凑但可读。
+任务段 v20e2（小段120行内直接输出少推理）：Boss受伤+出口锁。
+包装hurtEnemyRef：ref type boss时倍率 破防窗口(Date.now()<G.bossVulnUntil)*2，关灯*1，开灯*0.4；按倍率改d传原函数；处理后hp<=0则G.bossAlive=false,G.bossDefeated=true,battery=min(5,battery+1.5),提示出口开启,隐藏bossBarWrap。非boss原样。
+包装finishWin：G.bossAlive时阻止并提示先击败吞光者 return false；interval玩家近出口(<90)且bossAlive时G.exitSec=0。防重复包装。
+--- RAW OUTPUT ---
+/* ============ v20e2: 吞光者(Boss)受伤倍率 + 出口锁 ============ */
+(function(){
+  try{
+    var TAG='v20e2';
+    window.__v20=window.__v20||{};
+    G.v20=G.v20||{};
+    if(window.__v20[TAG+'_on'])return;            // 防重复执行
+    window.__v20[TAG+'_on']=true;
+    function st(){return G&&G.state==='play'&&!G.tutorial;}
+    function hint(t){try{setHint(t);}catch(e){}}
+    function banner(t){try{setBanner(t);}catch(e){hint(t);}}
+    function hideBossBar(){try{var el=document.getElementById('bossBarWrap');if(el)el.style.display='none';}catch(e){}}
+    function resetBoss(){try{G.bossVulnUntil=0;G.bossAlive=true;G.bossDefeated=false;hideBossBar();}catch(e){}}
+    resetBoss();
+    /* -- 包装 hurtEnemyRef：boss受击倍率 破防x2/关灯x1/开灯x0.4 -- */
+    if(!window.__v20._he20&&typeof window.hurtEnemyRef==='function'){
+      window.__v20._he20=true;
+      var _hurt=window.hurtEnemyRef;
+      window.hurtEnemyRef=function(ref,d,kx,ky,stun){
+        try{
+          if(ref&&ref.type==='boss'&&st()){
+            var m=Date.now()<(G.bossVulnUntil||0)?2:(G.lightOn?0.4:1);
+            d=d*m;
+            var r=_hurt(ref,d,kx,ky,stun);
+            try{
+              if(!G.bossDefeated&&ref&&(ref.dead||ref.hp<=0)){
+                G.bossAlive=false;G.bossDefeated=true;
+                G.battery=Math.min(5,(G.battery||0)+1.5);   // 击杀奖励电量
+                banner('吞光者已倒下！出口开启，电量+1.5');
+                try{sfx('win');}catch(e){}
+                hideBossBar();
+              }
+            }catch(e){}
+            return r;
+          }
+        }catch(e){}
+        return _hurt(ref,d,kx,ky,stun);           // 非boss / 非激活态：原样
+      };
+    }
+    /* -- 包装 finishWin：boss存活时封锁胜利 -- */
+    if(!window.__v20._fw20&&typeof window.finishWin==='function'){
+      window.__v20._fw20=true;
+      var _win=window.finishWin;
+      window.finishWin=function(){
+        try{
+          if(st()&&G.bossAlive){
+            hint('出口被吞光者封锁——先击败它！');
+            try{sfx('deny');}catch(e){}
+            return false;
+          }
+        }catch(e){}
+        return _win.apply(this,arguments);
+      };
+    }
+    /* -- 轮询：boss存活时玩家近出口(<90)则出口进度清零；同步存活标记 -- */
+    setInterval(function(){
+      try{
+        if(!st())return;
+        var has=false,i,e;
+        for(i=0;G.enemies&&i<G.enemies.length;i++){
+          e=G.enemies[i];
+          if(e&&e.type==='boss'&&!e.dead&&e.hp>0){has=true;break;}
+        }
+        if(has&&!G.bossDefeated)G.bossAlive=true;
+        if(!G.bossAlive)return;
+        if(G.data&&G.data.exit&&typeof G.px==='number'){
+          var dx=G.px-G.data.exit.x,dy=G.py-G.data.exit.y;
+          if(dx*dx+dy*dy<8100)G.exitSec=0;
+        }
+      }catch(err){}
+    },250);
+    /* -- startLevel 后重置本段状态 -- */
+    if(!window.__v20._sl20&&typeof window.startLevel==='function'){
+      window.__v20._sl20=true;
+      var _sl=window.startLevel;
+      window.startLevel=function(){
+        var r=_sl.apply(this,arguments);
+        resetBoss();
+        return r;
+      };
+    }
+    /* -- QA 钩子（命名空间合并，不覆盖其他段）-- */
+    var A={};
+    A.name=TAG;
+    A.state=function(){return{alive:!!G.bossAlive,defeated:!!G.bossDefeated,vulnMs:Math.max(0,(G.bossVulnUntil||0)-Date.now())};};
+    A.setVuln=function(ms){var t=ms==null?6000:ms;G.bossVulnUntil=Date.now()+t;hint('[QA] 破防窗口 '+Math.round(t/1000)+'s');};
+    A.findBoss=function(){for(var i=0;G.enemies&&i<G.enemies.length;i++){var e=G.enemies[i];if(e&&e.type==='boss'&&!e.dead)return e;}return null;};
+    A.hurtBoss=function(d){var b=A.findBoss();if(!b){hint('[QA] 场上无boss');return false;}try{hurtEnemyRef(b,d||30,0,0,0);}catch(e){}return true;};
+    A.killBoss=function(){var b=A.findBoss();if(!b){hint('[QA] 场上无boss');return false;}try{hurtEnemyRef(b,999999,0,0,0);}catch(e){}return true;};
+    A.lockExit=function(){G.bossAlive=true;G.bossDefeated=false;};
+    A.unlockExit=function(){G.bossAlive=false;G.bossDefeated=true;hideBossBar();};
+    Object.assign(window.__v20,A);
+    G.v20[TAG]=Object.assign(G.v20[TAG]||{},A);
+  }catch(err){}
+})();
+
+===== v20b2.js | provider=tencent model=minimax-m4-highspeed | 112.4s | usage={"prompt_tokens": 957, "completion_tokens": 16384, "total_tokens": 17341, "prompt_tokens_details": {"cached_tokens": 128}, "completion_tokens_details": {"reasoning_tokens": 16383}} finish=length chars=0 =====
+--- PROMPT (1780 chars) ---
+你是代码生成模型。只输出一段可直接拼接到现有单文件 Phaser 游戏 game.js 中 bootGame(); 之前的 JavaScript，不要解释、不要 markdown 围栏。代码必须自包含 IIFE、try/catch 防错、不用 import、不用外部资源。全局已有：G（游戏状态，G.enemies 数组元素 ref 有 type/hp/maxhp/dead/stun/litT/x/y/sprite{sprite.x,sprite.y,body.velocity,setTint,setScale,setVisible}，G.data{rooms[{x,y,w,h,blocks[{x,y,w,h}]}],exit{x,y},spawn,mapW,mapH}，G.saves[{x,y,uses,acc}]，G.px/py,aimAngle,lightOn,focus,battery,hp,hpMax,energy,heat,overheated,heatLock,flashCd,powerMode,powerMods,tide{phase,t,next},level,state,tutorial,paused,emergencyActive,emergencyUsed,emergencyT,exploredRooms,hasLOS(x1,y1,x2,y2),scene,mods,talents,kills,deaths,time,exitSec,charging,transmitting），window 函数 setHint,setBanner,sfx,startLevel,doDeath,finishWin,showResult,flashBurst,setPowerMode，GameScene.prototype.enemyAI(ref,dt)/hurtEnemyRef(ref,d,kx,ky,stun)/update/updateSystems，POWER_MODES{save,combat,explore,emergency,silent 各有 drain,atk,light,speed,regen,heat}，TUT_STEPS 数组。已有 v19：窥视者 type=watcher（v19e 每400ms把最远敌人转 watcher、照射静止背对190速、打不死击退），闪光 flashBurst（R键,耗0.25电,cd6s），五电力模式，紧急电源（电量0触发10秒到充电桩重启1.2%），BGM，小地图，黑暗遮罩。你的段在 v19 段之后执行，可包装/覆盖原型方法与 window 函数（注意防重复包装标记），可用 setInterval。DOM 按钮风格参考：position:fixed;right:14px;z-index:65;padding:9px 12px;background:rgba(20,26,34,.82);color:#ffe873;border:1px solid #6b7a8c;border-radius:9px。只在 state==='play' 且非 tutorial 时启用新玩法（教程文案除外）。startLevel 包装后要重置本段状态。暴露 QA 钩子到 G.v20 与 window.__v20（合并赋值不要覆盖其他段：window.__v20=window.__v20||{};Object.assign）。代码 250-420 行，紧凑但可读。
+任务段 v20b2（小段，150行内，直接输出少推理）：机制修复2。
+1)评级只留一套：包装showResult+interval清理resultBody旧规则(含剩电≥3.4%或S＝片段)与重复评级规则，只留SSS≥92一套；winRule文本统一通关说明+SSS≥92 SS≥82 S≥68 A≥52 B≥38，interval防改回。
+2)教程：TUT_STEPS追加防重复4步闪光R、电力Tab/1-5、窥视者+紧急电源、回声E+诱饵G，task用attack；菜单加v20Help一行操作说明。
+3)G.version='v20';document.title='余电 v20 · 只剩5%电量'。
+--- RAW OUTPUT ---
+
+
+===== v20e1.js | provider=tencent model=deepseek-v4.1-flash-economy | 121.3s | usage={} finish= chars=0 =====
+--- PROMPT (2017 chars) ---
+你是代码生成模型。只输出一段可直接拼接到现有单文件 Phaser 游戏 game.js 中 bootGame(); 之前的 JavaScript，不要解释、不要 markdown 围栏。代码必须自包含 IIFE、try/catch 防错、不用 import、不用外部资源。全局已有：G（游戏状态，G.enemies 数组元素 ref 有 type/hp/maxhp/dead/stun/litT/x/y/sprite{sprite.x,sprite.y,body.velocity,setTint,setScale,setVisible}，G.data{rooms[{x,y,w,h,blocks[{x,y,w,h}]}],exit{x,y},spawn,mapW,mapH}，G.saves[{x,y,uses,acc}]，G.px/py,aimAngle,lightOn,focus,battery,hp,hpMax,energy,heat,overheated,heatLock,flashCd,powerMode,powerMods,tide{phase,t,next},level,state,tutorial,paused,emergencyActive,emergencyUsed,emergencyT,exploredRooms,hasLOS(x1,y1,x2,y2),scene,mods,talents,kills,deaths,time,exitSec,charging,transmitting），window 函数 setHint,setBanner,sfx,startLevel,doDeath,finishWin,showResult,flashBurst,setPowerMode，GameScene.prototype.enemyAI(ref,dt)/hurtEnemyRef(ref,d,kx,ky,stun)/update/updateSystems，POWER_MODES{save,combat,explore,emergency,silent 各有 drain,atk,light,speed,regen,heat}，TUT_STEPS 数组。已有 v19：窥视者 type=watcher（v19e 每400ms把最远敌人转 watcher、照射静止背对190速、打不死击退），闪光 flashBurst（R键,耗0.25电,cd6s），五电力模式，紧急电源（电量0触发10秒到充电桩重启1.2%），BGM，小地图，黑暗遮罩。你的段在 v19 段之后执行，可包装/覆盖原型方法与 window 函数（注意防重复包装标记），可用 setInterval。DOM 按钮风格参考：position:fixed;right:14px;z-index:65;padding:9px 12px;background:rgba(20,26,34,.82);color:#ffe873;border:1px solid #6b7a8c;border-radius:9px。只在 state==='play' 且非 tutorial 时启用新玩法（教程文案除外）。startLevel 包装后要重置本段状态。暴露 QA 钩子到 G.v20 与 window.__v20（合并赋值不要覆盖其他段：window.__v20=window.__v20||{};Object.assign）。代码 250-420 行，紧凑但可读。
+任务段 v20e1（小段150行内直接输出少推理）：Boss吞光者生成+AI。
+level5 play非教程 interval把最强敌人转Boss type=boss name吞光者 hp=maxhp420 spd95 dmg22 scale1.9 tint0x1a0533 G.boss,G.bossAlive=true,G.bossSpawned++ 警告；其他关不生成；startLevel重置boss状态。
+包装enemyAI：boss朝玩家95速，距<70停，每1.6s距<90扣玩家hp12 G.bossHits++；lightOn且扇形(range[430,340,260][focus]*mods.lightRange,half[.32,.55,.85][focus],hasLOS)内每秒回血18 G.bossAbsorb累计 状态absorbing 玩家heat+6/s；关灯不回血速度*0.8状态blind；监听flashCount变化，闪光且距<320破防G.bossVulnUntil=now+4000 stun>=1提示破防。
+血条DOM bossBarWrap顶部居中名称+宽度%，存活显示击败隐藏。暴露__v20.spawnBossNow,boss。
+--- RAW OUTPUT ---
+
+
+===== v20b2.js | provider=tencent model=kimi-k3.2-flash | 35.5s | usage={"prompt_tokens": 853, "completion_tokens": 5763, "total_tokens": 6616, "prompt_tokens_details": {"cached_tokens": 512, "cache_write_tokens": 256, "cache_creation_input_tokens": 256, "cache_creation": {"ephemeral_5m_input_tokens": 256}}, "completion_tokens_details": {"reasoning_tokens": 4157}} finish=stop chars=5023 =====
+--- PROMPT (1780 chars) ---
+你是代码生成模型。只输出一段可直接拼接到现有单文件 Phaser 游戏 game.js 中 bootGame(); 之前的 JavaScript，不要解释、不要 markdown 围栏。代码必须自包含 IIFE、try/catch 防错、不用 import、不用外部资源。全局已有：G（游戏状态，G.enemies 数组元素 ref 有 type/hp/maxhp/dead/stun/litT/x/y/sprite{sprite.x,sprite.y,body.velocity,setTint,setScale,setVisible}，G.data{rooms[{x,y,w,h,blocks[{x,y,w,h}]}],exit{x,y},spawn,mapW,mapH}，G.saves[{x,y,uses,acc}]，G.px/py,aimAngle,lightOn,focus,battery,hp,hpMax,energy,heat,overheated,heatLock,flashCd,powerMode,powerMods,tide{phase,t,next},level,state,tutorial,paused,emergencyActive,emergencyUsed,emergencyT,exploredRooms,hasLOS(x1,y1,x2,y2),scene,mods,talents,kills,deaths,time,exitSec,charging,transmitting），window 函数 setHint,setBanner,sfx,startLevel,doDeath,finishWin,showResult,flashBurst,setPowerMode，GameScene.prototype.enemyAI(ref,dt)/hurtEnemyRef(ref,d,kx,ky,stun)/update/updateSystems，POWER_MODES{save,combat,explore,emergency,silent 各有 drain,atk,light,speed,regen,heat}，TUT_STEPS 数组。已有 v19：窥视者 type=watcher（v19e 每400ms把最远敌人转 watcher、照射静止背对190速、打不死击退），闪光 flashBurst（R键,耗0.25电,cd6s），五电力模式，紧急电源（电量0触发10秒到充电桩重启1.2%），BGM，小地图，黑暗遮罩。你的段在 v19 段之后执行，可包装/覆盖原型方法与 window 函数（注意防重复包装标记），可用 setInterval。DOM 按钮风格参考：position:fixed;right:14px;z-index:65;padding:9px 12px;background:rgba(20,26,34,.82);color:#ffe873;border:1px solid #6b7a8c;border-radius:9px。只在 state==='play' 且非 tutorial 时启用新玩法（教程文案除外）。startLevel 包装后要重置本段状态。暴露 QA 钩子到 G.v20 与 window.__v20（合并赋值不要覆盖其他段：window.__v20=window.__v20||{};Object.assign）。代码 250-420 行，紧凑但可读。
+任务段 v20b2（小段，150行内，直接输出少推理）：机制修复2。
+1)评级只留一套：包装showResult+interval清理resultBody旧规则(含剩电≥3.4%或S＝片段)与重复评级规则，只留SSS≥92一套；winRule文本统一通关说明+SSS≥92 SS≥82 S≥68 A≥52 B≥38，interval防改回。
+2)教程：TUT_STEPS追加防重复4步闪光R、电力Tab/1-5、窥视者+紧急电源、回声E+诱饵G，task用attack；菜单加v20Help一行操作说明。
+3)G.version='v20';document.title='余电 v20 · 只剩5%电量'。
+--- RAW OUTPUT ---
+(function(){
+  try{
+    var W=window,D=document,S={cleaned:0,runs:0};
+    var WIN='通关说明：达到出口撤离；评级：SSS≥92 SS≥82 S≥68 A≥52 B≥38';
+    var RULE='评级：SSS≥92　SS≥82　S≥68　A≥52　B≥38';
+    var TID='v20ResultRule',HELP='v20Help';
+    try{if(W.__v20b2Timer)clearInterval(W.__v20b2Timer);}catch(e){}
+    function ruleText(t){
+      t=String(t||'');
+      return /S＝片段|S=片段|评级规则|评分规则/.test(t)||
+        (t.indexOf('剩电')>=0&&(t.indexOf('3.4')>=0||t.indexOf('≥')>=0||t.indexOf('>=')>=0))||
+        (t.indexOf('SSS')>=0&&(t.indexOf('≥')>=0||t.indexOf('=')>=0))||
+        (/(评级|评分)/.test(t)&&/\d/.test(t))||
+        /SS≥82|S≥68|A≥52|B≥38/.test(t);
+    }
+    function clean(){
+      try{
+        var rb=D.getElementById('resultBody');
+        if(rb){
+          var own=Array.prototype.slice.call(rb.querySelectorAll?rb.querySelectorAll('#'+TID):[]);
+          for(var i=1;i<own.length;i++)if(own[i].parentNode)own[i].parentNode.removeChild(own[i]);
+          var els=Array.prototype.slice.call(rb.querySelectorAll?rb.querySelectorAll('div,p,li,section,span'):[]);
+          for(i=els.length-1;i>=0;i--){
+            var el=els[i];
+            if(!el||el.id===TID)continue;
+            if(el.querySelector&&el.querySelector('#'+TID))continue;
+            if(el.children&&el.children.length)continue;
+            if(ruleText(el.textContent)&&el.parentNode)el.parentNode.removeChild(el);
+          }
+          var nodes=Array.prototype.slice.call(rb.childNodes||[]);
+          for(i=0;i<nodes.length;i++){
+            var n=nodes[i];
+            if(n.nodeType!==3)continue;
+            var txt=n.nodeValue||'';
+            if(txt.indexOf('\n')>=0){
+              n.nodeValue=txt.split('\n').filter(function(x){return !ruleText(x);}).join('\n');
+            }else if(ruleText(txt)&&txt.length<180&&n.parentNode)n.parentNode.removeChild(n);
+          }
+          if(!D.getElementById(TID)){
+            var d=D.createElement('div');
+            d.id=TID;d.textContent=RULE;
+            d.style.cssText='margin-top:8px;color:#ffe873;line-height:1.45;';
+            rb.appendChild(d);
+          }
+          S.cleaned++;
+        }
+        var wr=D.getElementById('winRule');
+        if(wr&&wr.textContent!==WIN)wr.textContent=WIN;
+      }catch(e){}
+    }
+    function ensureTutorial(){
+      try{
+        if(typeof TUT_STEPS==='undefined'||!TUT_STEPS||!TUT_STEPS.push)return;
+        var has=TUT_STEPS.some(function(s){return s&&s.__v20b2;});
+        if(has)return;
+        function step(title,text){
+          return {title:title,name:title,text:text,desc:text,body:text,tip:text,task:'attack',__v20b2:1};
+        }
+        TUT_STEPS.push(
+          step('闪光 R','按 R 释放闪光，消耗电量并控制近身敌人；闪光有冷却，注意剩余电量。'),
+          step('电力 Tab / 1-5','按 Tab 循环切换电力模式，或按 1-5 直接选择；模式会改变耗电、攻击、照明与移动。'),
+          step('窥视者 + 紧急电源','窥视者会混入敌群，注意辨认；电量归零会触发 10 秒紧急电源，及时到充电桩重启。'),
+          step('回声 E + 诱饵 G','按 E 释放回声探查周围，按 G 投放诱饵吸引敌人，两者都可用来争取撤离时间。')
+        );
+      }catch(e){}
+    }
+    function menuHelp(){
+      try{
+        var el=D.getElementById(HELP),host=null;
+        if(!el){
+          host=D.getElementById('menu')||D.getElementById('menuPanel')||
+            D.getElementById('startMenu')||D.querySelector('.menu')||D.querySelector('.menuBox');
+          if(!host){
+            var bs=Array.prototype.slice.call(D.querySelectorAll?D.querySelectorAll('button'):[]);
+            for(var i=0;i<bs.length;i++)if(/开始|进入游戏|新游戏/.test(bs[i].textContent||'')){host=bs[i].parentElement;break;}
+          }
+          el=D.createElement('div');el.id=HELP;
+          el.style.cssText=(host&&host!==D.body?'':'position:fixed;left:14px;bottom:14px;z-index:65;')+
+            'margin-top:10px;padding:7px 10px;background:rgba(20,26,34,.82);color:#ffe873;'+
+            'border:1px solid #6b7a8c;border-radius:9px;font-size:12px;line-height:1.35;max-width:92vw;';
+          (host||D.body).appendChild(el);
+        }
+        el.textContent='操作：WASD移动｜闪光R｜电力Tab/1-5｜窥视者与紧急电源｜回声E｜诱饵G｜左键手电';
+      }catch(e){}
+    }
+    function apply(){
+      try{if(G)G.version='v20';}catch(e){}
+      try{D.title='余电 v20 · 只剩5%电量';}catch(e){}
+      clean();menuHelp();
+    }
+    var oldShow=W.showResult;
+    if(typeof oldShow==='function'&&!oldShow.__v20b2Wrapped){
+      var wrapped=function(){
+        var r=oldShow.apply(this,arguments);
+        try{clean();setTimeout(clean,0);setTimeout(clean,80);}catch(e){}
+        return r;
+      };
+      wrapped.__v20b2Wrapped=true;wrapped.__v20b2Orig=oldShow;
+      W.showResult=wrapped;
+      try{showResult=wrapped;}catch(e){}
+    }
+    ensureTutorial();apply();
+    W.__v20b2Timer=setInterval(function(){
+      try{ensureTutorial();apply();}catch(e){}
+    },400);
+    var api={
+      version:'v20b2',winRule:WIN,rule:RULE,state:S,
+      clean:clean,apply:apply,ensureTutorial:ensureTutorial,menuHelp:menuHelp,
+      tutorialSteps:function(){return TUT_STEPS.filter(function(s){return s&&s.__v20b2;});}
+    };
+    try{if(G){G.v20=G.v20||{};Object.assign(G.v20,api);}}catch(e){}
+    W.__v20=W.__v20||{};Object.assign(W.__v20,api);
+  }catch(e){}
+})();
+
+===== v20e1.js | provider=tencent model=kimi-k2.7-code | 67.4s | usage={"prompt_tokens": 849, "completion_tokens": 5048, "total_tokens": 5897, "prompt_tokens_details": {"cached_tokens": 0}, "completion_tokens_details": {"reasoning_tokens": 3292}} finish=stop chars=5248 =====
+--- PROMPT (2017 chars) ---
+你是代码生成模型。只输出一段可直接拼接到现有单文件 Phaser 游戏 game.js 中 bootGame(); 之前的 JavaScript，不要解释、不要 markdown 围栏。代码必须自包含 IIFE、try/catch 防错、不用 import、不用外部资源。全局已有：G（游戏状态，G.enemies 数组元素 ref 有 type/hp/maxhp/dead/stun/litT/x/y/sprite{sprite.x,sprite.y,body.velocity,setTint,setScale,setVisible}，G.data{rooms[{x,y,w,h,blocks[{x,y,w,h}]}],exit{x,y},spawn,mapW,mapH}，G.saves[{x,y,uses,acc}]，G.px/py,aimAngle,lightOn,focus,battery,hp,hpMax,energy,heat,overheated,heatLock,flashCd,powerMode,powerMods,tide{phase,t,next},level,state,tutorial,paused,emergencyActive,emergencyUsed,emergencyT,exploredRooms,hasLOS(x1,y1,x2,y2),scene,mods,talents,kills,deaths,time,exitSec,charging,transmitting），window 函数 setHint,setBanner,sfx,startLevel,doDeath,finishWin,showResult,flashBurst,setPowerMode，GameScene.prototype.enemyAI(ref,dt)/hurtEnemyRef(ref,d,kx,ky,stun)/update/updateSystems，POWER_MODES{save,combat,explore,emergency,silent 各有 drain,atk,light,speed,regen,heat}，TUT_STEPS 数组。已有 v19：窥视者 type=watcher（v19e 每400ms把最远敌人转 watcher、照射静止背对190速、打不死击退），闪光 flashBurst（R键,耗0.25电,cd6s），五电力模式，紧急电源（电量0触发10秒到充电桩重启1.2%），BGM，小地图，黑暗遮罩。你的段在 v19 段之后执行，可包装/覆盖原型方法与 window 函数（注意防重复包装标记），可用 setInterval。DOM 按钮风格参考：position:fixed;right:14px;z-index:65;padding:9px 12px;background:rgba(20,26,34,.82);color:#ffe873;border:1px solid #6b7a8c;border-radius:9px。只在 state==='play' 且非 tutorial 时启用新玩法（教程文案除外）。startLevel 包装后要重置本段状态。暴露 QA 钩子到 G.v20 与 window.__v20（合并赋值不要覆盖其他段：window.__v20=window.__v20||{};Object.assign）。代码 250-420 行，紧凑但可读。
+任务段 v20e1（小段150行内直接输出少推理）：Boss吞光者生成+AI。
+level5 play非教程 interval把最强敌人转Boss type=boss name吞光者 hp=maxhp420 spd95 dmg22 scale1.9 tint0x1a0533 G.boss,G.bossAlive=true,G.bossSpawned++ 警告；其他关不生成；startLevel重置boss状态。
+包装enemyAI：boss朝玩家95速，距<70停，每1.6s距<90扣玩家hp12 G.bossHits++；lightOn且扇形(range[430,340,260][focus]*mods.lightRange,half[.32,.55,.85][focus],hasLOS)内每秒回血18 G.bossAbsorb累计 状态absorbing 玩家heat+6/s；关灯不回血速度*0.8状态blind；监听flashCount变化，闪光且距<320破防G.bossVulnUntil=now+4000 stun>=1提示破防。
+血条DOM bossBarWrap顶部居中名称+宽度%，存活显示击败隐藏。暴露__v20.spawnBossNow,boss。
+--- RAW OUTPUT ---
+(function(){
+try{
+var TAG='__v20e1_done';
+if(window[TAG])return;
+window[TAG]=true;
+
+var wrap=document.createElement('div');
+Object.assign(wrap.style,{position:'fixed',top:'12px',left:'50%',transform:'translateX(-50%)',zIndex:'65',width:'320px',padding:'8px 10px',background:'rgba(20,26,34,.82)',border:'1px solid #6b7a8c',borderRadius:'9px',display:'none'});
+var nm=document.createElement('div');
+nm.textContent='吞光者';
+Object.assign(nm.style,{color:'#ffe873',fontSize:'14px',textAlign:'center',marginBottom:'4px'});
+var bg=document.createElement('div');
+Object.assign(bg.style,{width:'100%',height:'10px',background:'#2a1a3a',borderRadius:'5px',overflow:'hidden'});
+var bar=document.createElement('div');
+Object.assign(bar.style,{width:'100%',height:'100%',background:'#9d4edd',transition:'width .1s linear'});
+bg.appendChild(bar);wrap.appendChild(nm);wrap.appendChild(bg);
+document.body.appendChild(wrap);
+
+function resetBoss(){
+  G.boss=null;G.bossAlive=false;G.bossSpawned=0;G.bossAbsorb=0;G.bossHits=0;G.bossVulnUntil=0;
+  wrap.style.display='none';
+}
+function setBoss(ref){
+  ref.type='boss';ref.name='吞光者';ref.maxhp=420;ref.hp=420;ref.spd=95;ref.dmg=22;
+  if(ref.sprite){ref.sprite.setScale(1.9);ref.sprite.setTint(0x1a0533);}
+  G.boss=ref;G.bossAlive=true;G.bossSpawned=(G.bossSpawned||0)+1;
+  wrap.style.display='block';if(typeof setBanner==='function')setBanner('吞光者已降临！');
+}
+function dist(a,b){var ax=a.x||a.sprite&&a.sprite.x||0,ay=a.y||a.sprite&&a.sprite.y||0,bx=b.x||b.sprite&&b.sprite.x||0,by=b.y||b.sprite&&b.sprite.y||0;return Math.sqrt((ax-bx)*(ax-bx)+(ay-by)*(ay-by));}
+
+function angDiff(a,b){var d=Math.abs(a-b);while(d>Math.PI)d-=2*Math.PI;return Math.abs(d);}
+
+if(typeof window.startLevel==='function'){
+  var oldStart=window.startLevel;
+  window.startLevel=function(){var r=oldStart.apply(this,arguments);resetBoss();return r;};
+}
+
+setInterval(function(){
+  if(G.state!=='play'||G.tutorial||G.level!==5||G.bossAlive||!G.enemies||!G.enemies.length)return;
+  var best=null,hp=-1;
+  for(var i=0;i<G.enemies.length;i++){var e=G.enemies[i];if(!e.dead&&e.hp>hp){hp=e.hp;best=e;}}
+  if(best)setBoss(best);
+},400);
+
+if(GameScene&&GameScene.prototype&&typeof GameScene.prototype.enemyAI==='function'){
+  var oldAI=GameScene.prototype.enemyAI;
+  GameScene.prototype.enemyAI=function(ref,dt){
+    if(ref&&ref.type==='boss'){
+      var now=performance.now(),s=ref.sprite||{},px=G.px||0,py=G.py||0;
+      if(!ref.bossAI)ref.bossAI={lastDmg:0,lastHeal:0};
+      var ex=ref.x||s.x||0,ey=ref.y||s.y||0,dx=px-ex,dy=py-ey,d=Math.sqrt(dx*dx+dy*dy);
+      if(d>70){
+        var sp=(ref.spd||95)*(G.lightOn?1:0.8);
+        if(s.body){s.body.velocity.x=(dx/d)*sp;s.body.velocity.y=(dy/d)*sp;}
+        ref.state='chase';
+      }else{
+        if(s.body){s.body.velocity.x=0;s.body.velocity.y=0;}
+        ref.state='attack';
+      }
+      if(d<90&&now-ref.bossAI.lastDmg>1600){G.hp=Math.max(0,(G.hp||0)-12);G.bossHits=(G.bossHits||0)+1;ref.bossAI.lastDmg=now;if(typeof setHint==='function')setHint('吞光者撕咬了你！',1200);}
+      var focus=Math.max(0,Math.min(2,G.focus||0));
+      var ranges=[430,340,260],halves=[.32,.55,.85];
+      var range=(ranges[focus]||260)*(G.mods&&G.mods.lightRange||1);
+      var half=halves[focus]||.85;
+      var los=typeof G.hasLOS==='function'?G.hasLOS(px,py,ex,ey):true;
+      var aToBoss=Math.atan2(ey-py,ex-px);
+      var diff=angDiff(aToBoss,G.aimAngle||0);
+      var vuln=G.bossVulnUntil&&now<G.bossVulnUntil;
+      if(G.lightOn&&d<range&&diff<half&&los&&!vuln){
+        ref.state='absorbing';
+        if(now-ref.bossAI.lastHeal>1000){
+          ref.hp=Math.min(ref.maxhp||420,(ref.hp||0)+18);
+          G.bossAbsorb=(G.bossAbsorb||0)+18;
+          G.heat=Math.min(100,(G.heat||0)+6);
+          ref.bossAI.lastHeal=now;
+          if(typeof setHint==='function')setHint('吞光者在吸收光线！',800);
+        }
+      }else if(!G.lightOn){ref.state='blind';}
+      if(vuln&&(ref.stun||0)>=1&&typeof setHint==='function')setHint('吞光者破防了，全力攻击！',800);
+      bar.style.width=Math.max(0,Math.min(100,(ref.hp||0)/(ref.maxhp||420)*100))+'%';
+      if((ref.hp||0)<=0){ref.dead=true;G.bossAlive=false;wrap.style.display='none';if(typeof setBanner==='function')setBanner('吞光者被击败');}
+      return;
+    }
+    return oldAI.call(this,ref,dt);
+  };
+}
+
+if(typeof window.flashBurst==='function'){
+  var oldFlash=window.flashBurst;
+  window.flashBurst=function(){
+    var r=oldFlash.apply(this,arguments);
+    window.flashCount=(window.flashCount||0)+1;
+    try{
+      if(G.state==='play'&&G.bossAlive&&G.boss){
+        var d=dist({x:G.px,y:G.py},G.boss);
+        if(d<320){G.bossVulnUntil=performance.now()+4000;G.boss.stun=(G.boss.stun||0)+1.5;if(typeof setHint==='function')setHint('闪光击破吞光者护甲！',1500);}
+      }
+    }catch(e){}
+    return r;
+  };
+}
+
+function spawnBossNow(){if(!G.enemies||!G.enemies.length)return;for(var i=0,best=null,hp=-1;i<G.enemies.length;i++){var e=G.enemies[i];if(!e.dead&&e.hp>hp){hp=e.hp;best=e;}}if(best){setBoss(best);}return best;}
+resetBoss();
+
+G.v20=G.v20||{};
+Object.assign(G.v20,{spawnBossNow:spawnBossNow,get boss(){return G.boss;},resetBoss:resetBoss});
+window.__v20=window.__v20||{};
+Object.assign(window.__v20,{spawnBossNow:spawnBossNow,boss:G.boss,resetBoss:resetBoss});
+
+}catch(e){console.error('v20e1',e);}
+})();
+
+===== v20f.js | provider=tencent model=kimi-k3.2-flash | 115.8s | usage={"prompt_tokens": 1412, "completion_tokens": 16384, "total_tokens": 17796, "prompt_tokens_details": {"cached_tokens": 0, "cache_write_tokens": 1280, "cache_creation_input_tokens": 1280, "cache_creation": {"ephemeral_5m_input_tokens": 1280}}, "completion_tokens_details": {"reasoning_tokens": 16381}} finish=length chars=0 =====
+--- PROMPT (3167 chars) ---
+你是代码生成模型。只输出一段可直接拼接到现有单文件 Phaser 游戏 game.js 中 bootGame(); 之前的 JavaScript，不要解释、不要 markdown 围栏。代码必须自包含 IIFE、try/catch 防错、不用 import、不用外部资源。全局已有：G（游戏状态，G.enemies 数组元素 ref 有 type/hp/maxhp/dead/stun/litT/x/y/sprite{sprite.x,sprite.y,body.velocity,setTint,setScale,setVisible}，G.data{rooms[{x,y,w,h,blocks[{x,y,w,h}]}],exit{x,y},spawn,mapW,mapH}，G.saves[{x,y,uses,acc}]，G.px/py,aimAngle,lightOn,focus,battery,hp,hpMax,energy,heat,overheated,heatLock,flashCd,powerMode,powerMods,tide{phase,t,next},level,state,tutorial,paused,emergencyActive,emergencyUsed,emergencyT,exploredRooms,hasLOS(x1,y1,x2,y2),scene,mods,talents,kills,deaths,time,exitSec,charging,transmitting），window 函数 setHint,setBanner,sfx,startLevel,doDeath,finishWin,showResult,flashBurst,setPowerMode，GameScene.prototype.enemyAI(ref,dt)/hurtEnemyRef(ref,d,kx,ky,stun)/update/updateSystems，POWER_MODES{save,combat,explore,emergency,silent 各有 drain,atk,light,speed,regen,heat}，TUT_STEPS 数组。已有 v19：窥视者 type=watcher（v19e 每400ms把最远敌人转 watcher、照射静止背对190速、打不死击退），闪光 flashBurst（R键,耗0.25电,cd6s），五电力模式，紧急电源（电量0触发10秒到充电桩重启1.2%），BGM，小地图，黑暗遮罩。你的段在 v19 段之后执行，可包装/覆盖原型方法与 window 函数（注意防重复包装标记），可用 setInterval。DOM 按钮风格参考：position:fixed;right:14px;z-index:65;padding:9px 12px;background:rgba(20,26,34,.82);color:#ffe873;border:1px solid #6b7a8c;border-radius:9px。只在 state==='play' 且非 tutorial 时启用新玩法（教程文案除外）。startLevel 包装后要重置本段状态。暴露 QA 钩子到 G.v20 与 window.__v20（合并赋值不要覆盖其他段：window.__v20=window.__v20||{};Object.assign）。代码 250-420 行，紧凑但可读。
+任务段 v20f 修复段（200行内，直接输出少推理）。已知根因逐条修：
+1)Boss: v20e2的resetBoss把G.bossAlive=true导致全关卡finishWin被挡且e1不生成Boss。你的段最后执行：interval100ms校正：实际boss敌人存在(type boss未dead)才bossAlive=true并G.boss=它；无boss敌人时bossAlive=false。level5 play非教程且无boss时调用__v20.spawnBossNow()生成。确保DOM id=bossBarWrap存在(没有就创建顶部血条)，boss存活显示并更新宽度，boss的hp/maxhp。
+2)hurtEnemyRef在GameScene.prototype上不在window：包装原型hurtEnemyRef实现boss倍率(破防Date.now()<bossVulnUntil *2，关灯*1，开灯*0.4)，处理后hp<=0/dead则bossAlive=false,bossDefeated=true,battery+1.5 clamp5,隐藏血条,提示。非boss原样。防重复。
+3)finishWin再包装一层：仅实际boss敌人存活才阻止(return false)，否则放行原finishWin链。
+4)窥视者：v20a候选过滤误用ref.sprite.sprite(实际ref.sprite就是sprite)。interval80ms：play非教程无watcher时随机选非出口房间距玩家>260敌人转化watcher(hp9999等,30%延迟pending隐藏)，写G.watcherInfo{spawnRoom,exitRoom,delayed,activated}。已有watcher但watcherInfo为空时补写info。包装enemyAI最外层：watcher时若tide active绝不frozen(朝玩家190速,state chase)；若lightOn扇形内有LOS且tide非active则frozen速度0（feint逻辑可保留简单：照射累计>3s触发0.6s冲刺240 state feint冷却5s）；pending不动；decoyActive朝诱饵；其他情况交给原AI链但若原AI把watcherState设frozen且tide active要纠正。注意ref.x/y与sprite.x/y都可能有，取sprite优先。
+5)紧急电源：v20b1包装doDeath后cleanup把刚触发的紧急状态清掉。你的段包装doDeath/showResult最外层：调用后若emergencyActive且hp>0且state play，恢复/保持emergencyActive=true并显示emergencyOverlay/Guide；仅hp<=0或state dead才清理隐藏。interval100ms同样校正：emergencyActive且battery>0.15不重置。
+6)闪光冷却暂停：interval30ms，paused或state!=play时flashCd=max(flashCd,记录值)并更新记录=flashCd（QA会直接设5后暂停，不能恢复成旧0）；正常时记录flashCd。
+7)评级清理：interval300ms清理resultBody：删除含'剩电≥3.4%'的整个div片段与旧'评级规则'div，只保留一个含SSS≥92的规则div(id v20ResultRule，没有就加)。用字符串正则或DOM遍历子节点删除textContent含剩电≥3.4%的元素。
+8)输电提示：transmitting且exitSec>0时hint不显示电量不足，改为输电中（interval200ms纠正hint/goalTip）。
+暴露__v20.fixState()返回{bossAlive,watcher:!!watcher,emergencyActive}。
+--- RAW OUTPUT ---
+
+
+===== v20f1.js | provider=tencent model=kimi-k2.7-code | 120.9s | usage={} finish= chars=0 =====
+--- PROMPT (2335 chars) ---
+你是代码生成模型。只输出一段可直接拼接到现有单文件 Phaser 游戏 game.js 中 bootGame(); 之前的 JavaScript，不要解释、不要 markdown 围栏。代码必须自包含 IIFE、try/catch 防错、不用 import、不用外部资源。全局已有：G（游戏状态，G.enemies 数组元素 ref 有 type/hp/maxhp/dead/stun/litT/x/y/sprite{sprite.x,sprite.y,body.velocity,setTint,setScale,setVisible}，G.data{rooms[{x,y,w,h,blocks[{x,y,w,h}]}],exit{x,y},spawn,mapW,mapH}，G.saves[{x,y,uses,acc}]，G.px/py,aimAngle,lightOn,focus,battery,hp,hpMax,energy,heat,overheated,heatLock,flashCd,powerMode,powerMods,tide{phase,t,next},level,state,tutorial,paused,emergencyActive,emergencyUsed,emergencyT,exploredRooms,hasLOS(x1,y1,x2,y2),scene,mods,talents,kills,deaths,time,exitSec,charging,transmitting），window 函数 setHint,setBanner,sfx,startLevel,doDeath,finishWin,showResult,flashBurst,setPowerMode，GameScene.prototype.enemyAI(ref,dt)/hurtEnemyRef(ref,d,kx,ky,stun)/update/updateSystems，POWER_MODES{save,combat,explore,emergency,silent 各有 drain,atk,light,speed,regen,heat}，TUT_STEPS 数组。已有 v19：窥视者 type=watcher（v19e 每400ms把最远敌人转 watcher、照射静止背对190速、打不死击退），闪光 flashBurst（R键,耗0.25电,cd6s），五电力模式，紧急电源（电量0触发10秒到充电桩重启1.2%），BGM，小地图，黑暗遮罩。你的段在 v19 段之后执行，可包装/覆盖原型方法与 window 函数（注意防重复包装标记），可用 setInterval。DOM 按钮风格参考：position:fixed;right:14px;z-index:65;padding:9px 12px;background:rgba(20,26,34,.82);color:#ffe873;border:1px solid #6b7a8c;border-radius:9px。只在 state==='play' 且非 tutorial 时启用新玩法（教程文案除外）。startLevel 包装后要重置本段状态。暴露 QA 钩子到 G.v20 与 window.__v20（合并赋值不要覆盖其他段：window.__v20=window.__v20||{};Object.assign）。代码 250-420 行，紧凑但可读。
+任务段v20f1修复(150行内直接输出,不要推理过程,尽快给代码):
+1)Boss校正interval100ms:实际boss敌人(type=boss未dead)存在才G.bossAlive=true,G.boss=它;无则bossAlive=false。level5 play非教程无boss调用__v20.spawnBossNow()。确保id=bossBarWrap血条DOM存在,存活显示更新宽度。
+2)包装GameScene.prototype.hurtEnemyRef:boss倍率破防(Date.now()<G.bossVulnUntil)*2关灯*1开灯*0.4,改d传原函数,后hp<=0则bossAlive=false,bossDefeated=true,battery=min(5,+1.5),隐藏血条提示。非boss原样。防重复标记。
+3)包装window.finishWin:仅实际boss存活阻止return false,否则放行。
+4)窥视者interval80ms:play非教程无watcher时随机选非出口房间距玩家>260敌人转化watcher(hp9999,spd190,dmg14,tint0x2a0a3a,scale1.25,30%延迟watcherPending隐藏),写G.watcherInfo{spawnRoom,exitRoom,delayed,activated};已有watcher无info补写。ref.sprite就是sprite,坐标取sprite.x优先否则ref.x。
+5)包装enemyAI最外层:watcher且pending不动;tide active绝不frozen朝玩家190速state=chase;lightOn扇形(range[430,340,260][focus],half[.32,.55,.85][focus],hasLOS)且tide非active则frozen速度0;decoyActive朝G.decoy;其余交原AI。
+--- RAW OUTPUT ---
+
+
+===== v20f2.js | provider=tencent model=glm-5.3-flashx | 37.4s | usage={"prompt_tokens": 816, "completion_tokens": 5687, "total_tokens": 6503, "prompt_tokens_details": {"cached_tokens": 0}, "completion_tokens_details": {"reasoning_tokens": 4474}} finish=stop chars=3569 =====
+--- PROMPT (1947 chars) ---
+你是代码生成模型。只输出一段可直接拼接到现有单文件 Phaser 游戏 game.js 中 bootGame(); 之前的 JavaScript，不要解释、不要 markdown 围栏。代码必须自包含 IIFE、try/catch 防错、不用 import、不用外部资源。全局已有：G（游戏状态，G.enemies 数组元素 ref 有 type/hp/maxhp/dead/stun/litT/x/y/sprite{sprite.x,sprite.y,body.velocity,setTint,setScale,setVisible}，G.data{rooms[{x,y,w,h,blocks[{x,y,w,h}]}],exit{x,y},spawn,mapW,mapH}，G.saves[{x,y,uses,acc}]，G.px/py,aimAngle,lightOn,focus,battery,hp,hpMax,energy,heat,overheated,heatLock,flashCd,powerMode,powerMods,tide{phase,t,next},level,state,tutorial,paused,emergencyActive,emergencyUsed,emergencyT,exploredRooms,hasLOS(x1,y1,x2,y2),scene,mods,talents,kills,deaths,time,exitSec,charging,transmitting），window 函数 setHint,setBanner,sfx,startLevel,doDeath,finishWin,showResult,flashBurst,setPowerMode，GameScene.prototype.enemyAI(ref,dt)/hurtEnemyRef(ref,d,kx,ky,stun)/update/updateSystems，POWER_MODES{save,combat,explore,emergency,silent 各有 drain,atk,light,speed,regen,heat}，TUT_STEPS 数组。已有 v19：窥视者 type=watcher（v19e 每400ms把最远敌人转 watcher、照射静止背对190速、打不死击退），闪光 flashBurst（R键,耗0.25电,cd6s），五电力模式，紧急电源（电量0触发10秒到充电桩重启1.2%），BGM，小地图，黑暗遮罩。你的段在 v19 段之后执行，可包装/覆盖原型方法与 window 函数（注意防重复包装标记），可用 setInterval。DOM 按钮风格参考：position:fixed;right:14px;z-index:65;padding:9px 12px;background:rgba(20,26,34,.82);color:#ffe873;border:1px solid #6b7a8c;border-radius:9px。只在 state==='play' 且非 tutorial 时启用新玩法（教程文案除外）。startLevel 包装后要重置本段状态。暴露 QA 钩子到 G.v20 与 window.__v20（合并赋值不要覆盖其他段：window.__v20=window.__v20||{};Object.assign）。代码 250-420 行，紧凑但可读。
+任务段v20f2修复(130行内直接输出,不要推理,尽快给代码):
+1)紧急电源:包装doDeath/showResult最外层,调用后若emergencyActive且hp>0且state=play保持并显示emergencyOverlay/Guide;仅hp<=0或state dead清理隐藏。interval100ms同校正,emergencyActive且battery>0.15不重置。
+2)闪光冷却:interval30ms,paused或state!=play时flashCd=max(flashCd,记录值),记录=flashCd;正常记录flashCd。
+3)评级:interval300ms遍历resultBody子元素删除textContent含'剩电≥3.4%'的元素;确保只有一个含SSS≥92规则div(id=v20ResultRule)。
+4)输电提示:transmitting且exitSec>0时hint/goalTip含电量不足则改'⚡ 输电中…保持关灯别离开金圈'。
+暴露__v20.fixState。
+--- RAW OUTPUT ---
+/* ===== v20f2 修复段：紧急电源/闪光CD/评级清理/输电提示 ===== */
+(function(){try{
+if(window.__v20f2)return;window.__v20f2=1;
+G.v20=G.v20||{};window.__v20=window.__v20||{};
+var RULE='评级规则：SSS≥92 · S≥80 · A≥65 · B≥50 · C及以下存活';
+var F={flashRec:0,emShown:false};
+function bar(id,txt,top,bg,fg,bd){var e=document.getElementById(id);
+ if(!e){e=document.createElement('div');e.id=id;
+  e.style.cssText='position:fixed;left:50%;transform:translateX(-50%);z-index:70;padding:9px 14px;border-radius:10px;font-size:14px;display:none;background:'+bg+';color:'+fg+';border:1px solid '+bd;
+  e.textContent=txt;document.body.appendChild(e);}
+ e.style.top=top;return e;}
+function syncEm(on){try{
+ var a=bar('emergencyOverlay','⚡ 紧急电源：前往充电桩重启！','26%','rgba(60,10,10,.85)','#ffd7d7','#ff9c6b');
+ var b=bar('emergencyGuide','靠近充电桩（黄圈）保持接触即可重启','33%','rgba(20,26,34,.82)','#ffe873','#6b7a8c');
+ var d=on?'block':'none';a.style.display=d;b.style.display=d;F.emShown=!!on;
+}catch(e){}}
+function postCheck(){try{
+ if(G.emergencyActive&&G.hp>0&&G.state==='play')syncEm(true);
+ else if(!G.emergencyActive||G.hp<=0||G.state==='dead')syncEm(false);
+}catch(e){}}
+/* 1) 最外层包装 doDeath / showResult（防重复标记） */
+['doDeath','showResult'].forEach(function(n){var f=window[n];
+ if(typeof f!=='function'||f.__v20f2)return;
+ var w=function(){var r=f.apply(this,arguments);try{postCheck();}catch(e){}return r;};
+ w.__v20f2=1;window[n]=w;});
+/* startLevel 包装重置本段状态 */
+var sl=window.startLevel;
+if(typeof sl==='function'&&!sl.__v20f2){
+ var sw=function(){var r=sl.apply(this,arguments);
+  try{F.flashRec=0;syncEm(false);}catch(e){}return r;};
+ sw.__v20f2=1;window.startLevel=sw;}
+/* 1b) 100ms 校正：紧急电源显示/清理；battery>0.15 且 active 时不重置 */
+setInterval(function(){try{
+ postCheck();
+ if(G.emergencyActive&&G.battery>0.15)G.emergencyActive=true;
+}catch(e){}},100);
+/* 2) 30ms 闪光CD：暂停/非play时冻结不低于记录值；正常时仅记录 */
+setInterval(function(){try{
+ if(G.paused||G.state!=='play'){
+  G.flashCd=Math.max(G.flashCd||0,F.flashRec);
+  F.flashRec=G.flashCd||0;
+ }else{F.flashRec=G.flashCd||0;}
+}catch(e){}},30);
+/* 3) 300ms 评级清理 + 4) 输电提示改写 */
+setInterval(function(){try{
+ var rb=document.getElementById('resultBody');
+ if(rb){
+  var k=[].slice.call(rb.children),i;
+  for(i=k.length-1;i>=0;i--)
+   if((k[i].textContent||'').indexOf('剩电≥3.4%')>=0)k[i].remove();
+  var rs=document.querySelectorAll('#v20ResultRule'),i2;
+  for(i2=1;i2<rs.length;i2++)rs[i2].remove();
+  var ex=document.getElementById('v20ResultRule');
+  if(!ex){ex=document.createElement('div');ex.id='v20ResultRule';
+   ex.style.cssText='color:#ffe873;font-size:12px;margin-top:4px';
+   if(rb.firstChild)rb.insertBefore(ex,rb.firstChild);else rb.appendChild(ex);}
+  if((ex.textContent||'').indexOf('SSS≥92')<0)ex.textContent=RULE;
+ }
+ if(G.transmitting&&G.exitSec>0){
+  var els=document.querySelectorAll('#hint,#goalTip,#tipText,#goal'),j;
+  for(j=0;j<els.length;j++){
+   var t=els[j].textContent||'';
+   if(t.indexOf('电量不足')>=0)els[j].textContent='⚡ 输电中…保持关灯别离开金圈';
+  }
+ }
+}catch(e){}},300);
+/* QA 钩子 */
+F.fixState=function(){try{return{
+ flashRec:F.flashRec,emShown:F.emShown,
+ emActive:!!G.emergencyActive,battery:G.battery,
+ hp:G.hp,state:G.state,paused:!!G.paused,
+ flashCd:G.flashCd||0,
+ ruleOk:!!document.getElementById('v20ResultRule'),
+ emOverlay:!!document.getElementById('emergencyOverlay')
+};}catch(e){return null;}};
+F.syncEm=syncEm;F.postCheck=postCheck;
+Object.assign(G.v20,{fixState:F.fixState,syncEm:syncEm,postCheck:postCheck,flashRec:F.flashRec,emShown:F.emShown});
+Object.assign(window.__v20,{fixState:F.fixState,syncEm:syncEm,postCheck:postCheck});
+}catch(e){}})();
+
+===== v20f1.js | provider=tencent model=glm-5.3-flashx | 86.9s | usage={"prompt_tokens": 983, "completion_tokens": 15914, "total_tokens": 16897, "prompt_tokens_details": {"cached_tokens": 0}, "completion_tokens_details": {"reasoning_tokens": 13212}} finish=stop chars=8116 =====
+--- PROMPT (2335 chars) ---
+你是代码生成模型。只输出一段可直接拼接到现有单文件 Phaser 游戏 game.js 中 bootGame(); 之前的 JavaScript，不要解释、不要 markdown 围栏。代码必须自包含 IIFE、try/catch 防错、不用 import、不用外部资源。全局已有：G（游戏状态，G.enemies 数组元素 ref 有 type/hp/maxhp/dead/stun/litT/x/y/sprite{sprite.x,sprite.y,body.velocity,setTint,setScale,setVisible}，G.data{rooms[{x,y,w,h,blocks[{x,y,w,h}]}],exit{x,y},spawn,mapW,mapH}，G.saves[{x,y,uses,acc}]，G.px/py,aimAngle,lightOn,focus,battery,hp,hpMax,energy,heat,overheated,heatLock,flashCd,powerMode,powerMods,tide{phase,t,next},level,state,tutorial,paused,emergencyActive,emergencyUsed,emergencyT,exploredRooms,hasLOS(x1,y1,x2,y2),scene,mods,talents,kills,deaths,time,exitSec,charging,transmitting），window 函数 setHint,setBanner,sfx,startLevel,doDeath,finishWin,showResult,flashBurst,setPowerMode，GameScene.prototype.enemyAI(ref,dt)/hurtEnemyRef(ref,d,kx,ky,stun)/update/updateSystems，POWER_MODES{save,combat,explore,emergency,silent 各有 drain,atk,light,speed,regen,heat}，TUT_STEPS 数组。已有 v19：窥视者 type=watcher（v19e 每400ms把最远敌人转 watcher、照射静止背对190速、打不死击退），闪光 flashBurst（R键,耗0.25电,cd6s），五电力模式，紧急电源（电量0触发10秒到充电桩重启1.2%），BGM，小地图，黑暗遮罩。你的段在 v19 段之后执行，可包装/覆盖原型方法与 window 函数（注意防重复包装标记），可用 setInterval。DOM 按钮风格参考：position:fixed;right:14px;z-index:65;padding:9px 12px;background:rgba(20,26,34,.82);color:#ffe873;border:1px solid #6b7a8c;border-radius:9px。只在 state==='play' 且非 tutorial 时启用新玩法（教程文案除外）。startLevel 包装后要重置本段状态。暴露 QA 钩子到 G.v20 与 window.__v20（合并赋值不要覆盖其他段：window.__v20=window.__v20||{};Object.assign）。代码 250-420 行，紧凑但可读。
+任务段v20f1修复(150行内直接输出,不要推理过程,尽快给代码):
+1)Boss校正interval100ms:实际boss敌人(type=boss未dead)存在才G.bossAlive=true,G.boss=它;无则bossAlive=false。level5 play非教程无boss调用__v20.spawnBossNow()。确保id=bossBarWrap血条DOM存在,存活显示更新宽度。
+2)包装GameScene.prototype.hurtEnemyRef:boss倍率破防(Date.now()<G.bossVulnUntil)*2关灯*1开灯*0.4,改d传原函数,后hp<=0则bossAlive=false,bossDefeated=true,battery=min(5,+1.5),隐藏血条提示。非boss原样。防重复标记。
+3)包装window.finishWin:仅实际boss存活阻止return false,否则放行。
+4)窥视者interval80ms:play非教程无watcher时随机选非出口房间距玩家>260敌人转化watcher(hp9999,spd190,dmg14,tint0x2a0a3a,scale1.25,30%延迟watcherPending隐藏),写G.watcherInfo{spawnRoom,exitRoom,delayed,activated};已有watcher无info补写。ref.sprite就是sprite,坐标取sprite.x优先否则ref.x。
+5)包装enemyAI最外层:watcher且pending不动;tide active绝不frozen朝玩家190速state=chase;lightOn扇形(range[430,340,260][focus],half[.32,.55,.85][focus],hasLOS)且tide非active则frozen速度0;decoyActive朝G.decoy;其余交原AI。
+--- RAW OUTPUT ---
+(function(){
+'use strict';
+try{
+  var PH=GameScene.prototype,bossCd=0;
+  function sv(e){return e&&e.sprite&&e.sprite.x!=null?e.sprite.x:e.x;}
+  function sy(e){return e&&e.sprite&&e.sprite.y!=null?e.sprite.y:e.y;}
+  function roomOf(x,y){var rs=(G.data&&G.data.rooms)||[];for(var i=0;i<rs.length;i++){var r=rs[i];if(x>=r.x&&x<r.x+r.w&&y>=r.y&&y<r.y+r.h)return r;}return null;}
+  function rname(r){return r?'ROOM-'+(((G.data&&G.data.rooms)||[]).indexOf(r)+1):'HALL';}
+  function inPlay(){return G.state==='play'&&!G.tutorial;}
+  function ensureBar(){
+    var w=document.getElementById('bossBarWrap');if(w)return w;
+    w=document.createElement('div');w.id='bossBarWrap';
+    w.style.cssText='position:fixed;left:50%;top:12px;transform:translateX(-50%);width:260px;z-index:65;display:none;padding:6px 10px;background:rgba(20,26,34,.82);color:#ffe873;border:1px solid #6b7a8c;border-radius:9px;font:11px/1.4 monospace;text-align:center';
+    w.innerHTML='<div style="letter-spacing:3px;margin-bottom:4px">◈ OVERSEER</div><div style="height:10px;background:#0d131a;border:1px solid #445262;border-radius:5px;overflow:hidden"><div id="bossBarFill" style="height:100%;width:100%;background:linear-gradient(90deg,#ff5a5a,#ffb14a)"></div></div>';
+    document.body.appendChild(w);return w;
+  }
+  function hideBar(msg){var w=document.getElementById('bossBarWrap');if(w)w.style.display='none';if(msg&&window.setBanner)setBanner(msg);}
+  function spawnBossNow(){
+    var n=Date.now();if(n<bossCd||!G.scene||!G.data)return false;bossCd=n+4000;
+    var sp0=G.data.spawn||{x:(G.data.mapW||20)/2,y:(G.data.mapH||20)/2},best=null,bd=-1;
+    (G.data.rooms||[]).forEach(function(r){var d=Math.hypot(r.x+r.w/2-sp0.x,r.y+r.h/2-sp0.y);if(d>bd){bd=d;best=r;}});
+    var bx=best?best.x+best.w/2:sp0.x,by=best?best.y+best.h/2:sp0.y,key='enemy',tpl=null;
+    (G.enemies||[]).forEach(function(e){if(!tpl&&e.sprite&&e.sprite.texture)tpl=e.sprite;});
+    if(tpl)key=tpl.texture.key;
+    var sp=null;
+    try{sp=(G.scene.physics&&G.scene.physics.add)?G.scene.physics.add.sprite(bx*32,by*32,key):null;}catch(err){}
+    if(!sp){try{sp=G.scene.add.rectangle(bx*32,by*32,30,30,0xff4444);}catch(err){return false;}}
+    try{sp.setTint&&sp.setTint(0xff2b2b);sp.setScale&&sp.setScale(1.5);if(sp.body&&sp.setCollideWorldBounds)sp.setCollideWorldBounds(true);}catch(err){}
+    var ref={type:'boss',hp:420,maxhp:420,dead:false,stun:0,litT:0,x:bx,y:by,spd:85,dmg:22,state:'chase',sprite:sp};
+    G.enemies.push(ref);G.boss=ref;G.bossAlive=true;
+    if(window.setBanner)setBanner('⚠ OVERSEER 介入 · 出口已封锁');
+    if(window.sfx)sfx('alarm');
+    return true;
+  }
+  function resetV20(){
+    G.boss=null;G.bossAlive=false;G.bossDefeated=false;G.bossVulnUntil=0;
+    G.watcherInfo=null;G.decoyActive=false;G.decoy=null;bossCd=0;
+    var w=document.getElementById('bossBarWrap');if(w)w.style.display='none';
+  }
+  function writeWInfo(t,delayed){
+    var rm=roomOf(sv(t),sy(t)),ex=G.data?roomOf(G.data.exit.x,G.data.exit.y):null;
+    G.watcherInfo={spawnRoom:rname(rm),exitRoom:rname(ex),delayed:!!delayed,activated:!delayed,at:Date.now()};
+  }
+  function makeWatcher(t){
+    var delayed=Math.random()<0.3;
+    t.type='watcher';t.hp=9999;t.maxhp=9999;t.spd=190;t.dmg=14;t.watcherSpd=190;t.watcherDmg=14;t.litT=0;
+    t.watcherPending=delayed;t.watcherPendingUntil=Date.now()+3500;
+    try{if(t.sprite){if(t.sprite.setTint)t.sprite.setTint(0x2a0a3a);if(t.sprite.setScale)t.sprite.setScale(1.25);
+      if(t.sprite.setVisible)t.sprite.setVisible(!delayed);
+      if(t.sprite.body){t.sprite.body.velocity.x=0;t.sprite.body.velocity.y=0;}}}catch(err){}
+    writeWInfo(t,delayed);return t;
+  }
+  function pickWatcher(){
+    var out=[],ex=G.data?roomOf(G.data.exit.x,G.data.exit.y):null;
+    (G.enemies||[]).forEach(function(e){
+      if(e.dead||e.type==='watcher'||e.type==='boss')return;
+      if(Math.hypot(sv(e)-G.px,sy(e)-G.py)<=260)return;
+      var rm=roomOf(sv(e),sy(e));if(!rm||rm===ex)return;
+      out.push(e);
+    });
+    return out.length?out[(Math.random()*out.length)|0]:null;
+  }
+  function inCone(x,y){
+    var f=Math.max(0,Math.min(2,G.focus|0)),rg=[430,340,260][f],hf=[0.32,0.55,0.85][f];
+    var dx=x-G.px,dy=y-G.py,L=Math.hypot(dx,dy);
+    if(L<1)return true;if(L>rg)return false;
+    var a=Math.atan2(dy,dx),df=Math.abs(Math.atan2(Math.sin(a-(G.aimAngle||0)),Math.cos(a-(G.aimAngle||0))));
+    return df<=hf&&G.hasLOS(G.px,G.py,x,y);
+  }
+  setInterval(function(){try{
+    if(!inPlay()){var b0=document.getElementById('bossBarWrap');if(b0)b0.style.display='none';return;}
+    var b=null;(G.enemies||[]).forEach(function(e){if(!b&&e.type==='boss'&&!e.dead)b=e;});
+    G.boss=b;G.bossAlive=!!b;
+    var bar=ensureBar();
+    if(b){bar.style.display='block';var f=document.getElementById('bossBarFill');if(f)f.style.width=Math.max(0,b.hp/b.maxhp*100).toFixed(1)+'%';}
+    else bar.style.display='none';
+    if(G.level==5&&!b)spawnBossNow();
+  }catch(err){}},100);
+  setInterval(function(){try{
+    if(!inPlay())return;
+    var w=null;(G.enemies||[]).forEach(function(e){if(!w&&e.type==='watcher'&&!e.dead)w=e;});
+    if(w){
+      if(w.watcherPending&&Date.now()>=(w.watcherPendingUntil||0)){
+        w.watcherPending=false;
+        try{if(w.sprite&&w.sprite.setVisible)w.sprite.setVisible(true);}catch(err){}
+        if(G.watcherInfo)G.watcherInfo.activated=true;
+      }
+      if(!G.watcherInfo)writeWInfo(w,w.watcherPending);
+    }else{var t=pickWatcher();if(t)makeWatcher(t);}
+  }catch(err){}},80);
+  if(!PH.hurtEnemyRef.__v20f1){
+    var oh=PH.hurtEnemyRef;
+    PH.hurtEnemyRef=function(ref,d,kx,ky,stun){
+      try{if(ref&&ref.type==='boss'&&!ref.dead)d*=(Date.now()<(G.bossVulnUntil||0))?2:(G.lightOn?0.4:1);}catch(err){}
+      var r=oh.call(this,ref,d,kx,ky,stun);
+      try{
+        if(ref&&ref.type==='boss'&&!G.bossDefeated&&(ref.dead||ref.hp<=0)){
+          G.bossDefeated=true;G.bossAlive=false;
+          G.battery=Math.min(5,(G.battery||0)+1.5);
+          hideBar('◈ OVERSEER 瘫痪 · 电池回收 +1.5');
+          if(window.sfx)sfx('win');
+        }
+      }catch(err){}
+      return r;
+    };
+    PH.hurtEnemyRef.__v20f1=1;
+  }
+  if(!window.finishWin.__v20f1){
+    var ow=window.finishWin;
+    window.finishWin=function(){
+      var b=false;(G.enemies||[]).forEach(function(e){if(e.type==='boss'&&!e.dead)b=true;});
+      if(b&&inPlay()){if(window.setBanner)setBanner('出口封锁 · 先瘫痪 OVERSEER');if(window.sfx)sfx('deny');return false;}
+      return ow.apply(this,arguments);
+    };
+    window.finishWin.__v20f1=1;
+  }
+  if(!PH.enemyAI.__v20f1){
+    var oa=PH.enemyAI;
+    PH.enemyAI=function(ref,dt){
+      try{
+        if(!inPlay()||!ref||ref.dead)return oa.call(this,ref,dt);
+        var ex=sv(ref),ey=sy(ref),vel=(ref.sprite&&ref.sprite.body)?ref.sprite.body.velocity:null;
+        var go=function(a,b){if(vel){vel.x=a;vel.y=b;}};
+        if(ref.type==='watcher'&&ref.watcherPending){go(0,0);return;}
+        var tide=!!(G.tide&&G.tide.phase==='active');
+        if(tide){
+          var dx=G.px-ex,dy=G.py-ey,L=Math.hypot(dx,dy)||1;
+          ref.state='chase';go(dx/L*190,dy/L*190);return;
+        }
+        if(G.lightOn&&inCone(ex,ey)){ref.state='frozen';ref.litT=(ref.litT||0)+dt;go(0,0);return;}
+        if(G.decoyActive&&G.decoy&&ref.type!=='boss'){
+          var ddx=G.decoy.x-ex,ddy=G.decoy.y-ey,dl=Math.hypot(ddx,ddy)||1,s2=ref.spd||90;
+          ref.state='chase';go(ddx/dl*s2,ddy/dl*s2);return;
+        }
+        return oa.call(this,ref,dt);
+      }catch(err){return;}
+    };
+    PH.enemyAI.__v20f1=1;
+  }
+  if(!window.startLevel.__v20f1){
+    var os=window.startLevel;
+    window.startLevel=function(){resetV20();return os.apply(this,arguments);};
+    window.startLevel.__v20f1=1;
+  }
+  var api={spawnBossNow:spawnBossNow,reset:resetV20,makeWatcher:makeWatcher,pickWatcher:pickWatcher,
+    bossVuln:function(ms){G.bossVulnUntil=Date.now()+(ms||6000);},
+    info:function(){return{bossAlive:G.bossAlive,boss:G.boss,bossDefeated:G.bossDefeated,vulnMs:Math.max(0,(G.bossVulnUntil||0)-Date.now()),watcher:G.watcherInfo};}};
+  window.__v20=window.__v20||{};Object.assign(window.__v20,api);G.v20=G.v20||{};Object.assign(G.v20,api);
+}catch(e){}
+})();
+
+===== v20g.js | provider=tencent model=glm-5.3-flashx | 42.4s | usage={"prompt_tokens": 944, "completion_tokens": 7256, "total_tokens": 8200, "prompt_tokens_details": {"cached_tokens": 0}, "completion_tokens_details": {"reasoning_tokens": 5607}} finish=stop chars=4737 =====
+--- PROMPT (2314 chars) ---
+你是代码生成模型。只输出一段可直接拼接到现有单文件 Phaser 游戏 game.js 中 bootGame(); 之前的 JavaScript，不要解释、不要 markdown 围栏。代码必须自包含 IIFE、try/catch 防错、不用 import、不用外部资源。全局已有：G（游戏状态，G.enemies 数组元素 ref 有 type/hp/maxhp/dead/stun/litT/x/y/sprite{sprite.x,sprite.y,body.velocity,setTint,setScale,setVisible}，G.data{rooms[{x,y,w,h,blocks[{x,y,w,h}]}],exit{x,y},spawn,mapW,mapH}，G.saves[{x,y,uses,acc}]，G.px/py,aimAngle,lightOn,focus,battery,hp,hpMax,energy,heat,overheated,heatLock,flashCd,powerMode,powerMods,tide{phase,t,next},level,state,tutorial,paused,emergencyActive,emergencyUsed,emergencyT,exploredRooms,hasLOS(x1,y1,x2,y2),scene,mods,talents,kills,deaths,time,exitSec,charging,transmitting），window 函数 setHint,setBanner,sfx,startLevel,doDeath,finishWin,showResult,flashBurst,setPowerMode，GameScene.prototype.enemyAI(ref,dt)/hurtEnemyRef(ref,d,kx,ky,stun)/update/updateSystems，POWER_MODES{save,combat,explore,emergency,silent 各有 drain,atk,light,speed,regen,heat}，TUT_STEPS 数组。已有 v19：窥视者 type=watcher（v19e 每400ms把最远敌人转 watcher、照射静止背对190速、打不死击退），闪光 flashBurst（R键,耗0.25电,cd6s），五电力模式，紧急电源（电量0触发10秒到充电桩重启1.2%），BGM，小地图，黑暗遮罩。你的段在 v19 段之后执行，可包装/覆盖原型方法与 window 函数（注意防重复包装标记），可用 setInterval。DOM 按钮风格参考：position:fixed;right:14px;z-index:65;padding:9px 12px;background:rgba(20,26,34,.82);color:#ffe873;border:1px solid #6b7a8c;border-radius:9px。只在 state==='play' 且非 tutorial 时启用新玩法（教程文案除外）。startLevel 包装后要重置本段状态。暴露 QA 钩子到 G.v20 与 window.__v20（合并赋值不要覆盖其他段：window.__v20=window.__v20||{};Object.assign）。代码 250-420 行，紧凑但可读。
+任务段v20g最后修复(120行内直接输出不要推理):
+1)紧急电源复活:interval50ms,若G.emergencyUsed&&!G.emergencyActive&&G.state==='play'&&!G.tutorial&&G.hp>0&&G.battery<0.2&&!G.bossDefeated则重新emergencyActive=true,emergencyT=Math.max(G.emergencyT||0,8),lightOn=false,显示emergencyOverlay(文本含最后0.1%)与emergencyGuide(文本含最后0.1%和充电桩)。battery>=0.8或state dead时不复活并隐藏。注意重启后battery>=1.2不会复活。
+2)watcherState镜像:interval50ms把watcher的state同步到watcherState;包装enemyAI最外层:watcher时tide active设watcherState=chase且朝玩家190速绝不frozen;lightOn扇形内LOS且tide非active设watcherState=frozen速度0;pending设pending。
+3)flashCd冻结:interval10ms,paused或state!=play时flashCd=max(flashCd,记录),记录=flashCd;正常记录。
+4)Boss击杀防错:包装hurtEnemyRef最外层,boss时先补默认字段color=0x9d4edd,name,elite=false;try调用原函数catch时若hp<=0手动dead=true;后hp<=0确保bossAlive=false,bossDefeated=true,隐藏bossBarWrap。
+5)finishWin最外层:实际boss存活且play非教程return false阻止;否则放行。
+--- RAW OUTPUT ---
+/* v20g final fixes */
+(function(){try{
+window.__v20=window.__v20||{};var V=window.__v20;
+G.v20=G.v20||{};var GG=G.v20;
+if(GG.__v20g)return;GG.__v20g=1;
+function $id(i){return document.getElementById(i);}
+function bossRef(){try{var a=G.enemies||[];for(var i=0;i<a.length;i++){var r=a[i];if(r&&r.type==='boss'&&!r.dead&&r.hp>0)return r;}}catch(e){}return null;}
+function zeroV(r){try{var s=r.sprite;if(s&&s.body&&s.body.velocity){s.body.velocity.x=0;s.body.velocity.y=0;}}catch(e){}}
+function syncSpr(r){try{var s=r.sprite;if(s&&s.sprite){s.sprite.x=r.x;s.sprite.y=r.y;}}catch(e){}}
+/* 1) 紧急电源复活 interval50ms */
+GG.revInt=setInterval(function(){try{
+ if(!G)return;
+ var ov=$id('emergencyOverlay'),gd=$id('emergencyGuide');
+ var dead=(G.state==='dead')||(G.hp<=0);
+ if(G.emergencyUsed&&!G.emergencyActive&&!dead&&G.state==='play'&&!G.tutorial&&G.battery<0.2&&!G.bossDefeated){
+  G.emergencyActive=true;G.emergencyT=Math.max(G.emergencyT||0,8);G.lightOn=false;
+  if(ov){ov.style.display='flex';ov.innerHTML='<div style="color:#ffe873">⚠ 紧急电源 · 电量最后0.1% · 立刻前往充电桩重启！</div>';}
+  if(gd){gd.style.display='block';gd.textContent='最后0.1%电量：跟随指引前往充电桩即可重启系统';}
+  try{if(typeof setHint==='function')setHint('最后0.1%电量！前往充电桩！');}catch(e){}
+ }
+ if(G.battery>=0.8||dead){if(ov)ov.style.display='none';if(gd)gd.style.display='none';}
+}catch(e){}},50);
+/* 2) watcherState 镜像 interval50ms */
+GG.wInt=setInterval(function(){try{
+ var a=G.enemies||[];for(var i=0;i<a.length;i++){var r=a[i];
+  if(r&&r.type==='watcher'&&!r.dead&&r.state)r.watcherState=r.state;
+ }
+}catch(e){}},50);
+/* 2b) enemyAI 最外层包装 */
+if(!GameScene.prototype.__v20gAI){
+ var _ai=GameScene.prototype.enemyAI;
+ GameScene.prototype.enemyAI=function(ref,dt){
+  var isW=ref&&ref.type==='watcher'&&!ref.dead;
+  if(isW){
+   var tideOn=!!(G.tide&&G.tide.phase==='active');
+   if(tideOn){
+    ref.watcherState='chase';ref.state='chase';ref.frozen=false;
+    var ang=Math.atan2(G.py-ref.y,G.px-ref.x)||0;
+    ref.x+=Math.cos(ang)*190*dt;ref.y+=Math.sin(ang)*190*dt;
+    zeroV(ref);syncSpr(ref);
+    return;
+   }
+   var lit=false;
+   if(G.lightOn&&typeof G.hasLOS==='function'){
+    var da=Math.atan2(ref.y-G.py,ref.x-G.px);
+    var df=Math.abs(Math.atan2(Math.sin(da-G.aimAngle),Math.cos(da-G.aimAngle)));
+    if(df<0.48&&G.hasLOS(G.px,G.py,ref.x,ref.y))lit=true;
+   }
+   ref._v20gFrz=lit?1:0;
+   if(lit){ref._v20gx=ref.x;ref._v20gy=ref.y;}
+  }
+  var out=_ai.call(this,ref,dt);
+  if(isW){
+   if(ref._v20gFrz){
+    ref.x=ref._v20gx;ref.y=ref._v20gy;
+    ref.watcherState='frozen';ref.state='frozen';
+    zeroV(ref);syncSpr(ref);
+   }else if(ref.state==='pending'){ref.watcherState='pending';}
+  }
+  return out;
+ };
+ GameScene.prototype.__v20gAI=1;
+}
+/* 3) flashCd 冻结 interval10ms */
+GG._flashCdRec=0;
+GG.fInt=setInterval(function(){try{
+ if(G.paused||G.state!=='play'){
+  G.flashCd=Math.max(G.flashCd||0,GG._flashCdRec);GG._flashCdRec=G.flashCd||0;
+ }else{GG._flashCdRec=G.flashCd||0;}
+}catch(e){}},10);
+/* 4) hurtEnemyRef 最外层包装 Boss防错 */
+if(!GameScene.prototype.__v20gHurt){
+ var _hu=GameScene.prototype.hurtEnemyRef;
+ GameScene.prototype.hurtEnemyRef=function(ref,d,kx,ky,stun){
+  var isB=ref&&ref.type==='boss';
+  if(isB){
+   if(ref.color===undefined)ref.color=0x9d4edd;
+   if(!ref.name)ref.name='警戒核心 BOSS';
+   if(ref.elite===undefined)ref.elite=false;
+   if(ref.maxhp===undefined)ref.maxhp=ref.hp||1;
+  }
+  try{return _hu.call(this,ref,d,kx,ky,stun);}
+  catch(e){try{if(ref&&ref.hp<=0)ref.dead=true;}catch(e2){}return undefined;}
+  finally{
+   try{if(ref&&isB&&ref.hp<=0){ref.dead=true;G.bossAlive=false;G.bossDefeated=true;
+    var bw=$id('bossBarWrap');if(bw)bw.style.display='none';}}catch(e3){}
+  }
+ };
+ GameScene.prototype.__v20gHurt=1;
+}
+/* 5) finishWin 最外层包装 */
+if(!window.__v20gWin){
+ var _fw=window.finishWin;
+ window.finishWin=function(){
+  try{
+   if(G&&G.state==='play'&&!G.tutorial&&!G.bossDefeated){
+    var b=bossRef();
+    if(b){try{if(typeof setBanner==='function')setBanner('BOSS 仍然存活，无法启动撤离！');}catch(e){}return false;}
+   }
+  }catch(e){}
+  return _fw.apply(this,arguments);
+ };
+ window.__v20gWin=1;
+}
+/* startLevel 包装重置本段状态 */
+if(!window.__v20gSL){
+ var _sl=window.startLevel;
+ window.startLevel=function(){try{
+  GG._flashCdRec=0;
+  var ov=$id('emergencyOverlay'),gd=$id('emergencyGuide');
+  if(ov)ov.style.display='none';
+  if(gd)gd.style.display='none';
+ }catch(e){}return _sl.apply(this,arguments);};
+ window.__v20gSL=1;
+}
+/* QA 钩子 */
+Object.assign(GG,{v:'v20g',bossRef:bossRef,flashRec:function(){return GG._flashCdRec;}});
+Object.assign(V,{v:'v20g',bossRef:bossRef,
+ flashRec:function(){return GG._flashCdRec;},
+ revForce:function(){try{G.emergencyActive=false;}catch(e){}},
+ unboss:function(){try{G.bossDefeated=false;G.bossAlive=true;}catch(e){}}});
+}catch(e){}})();
+
+===== v20h.js | provider=tencent model=glm-5.3-flashx | 60.1s | usage={"prompt_tokens": 834, "completion_tokens": 9801, "total_tokens": 10635, "prompt_tokens_details": {"cached_tokens": 0}, "completion_tokens_details": {"reasoning_tokens": 8694}} finish=stop chars=3554 =====
+--- PROMPT (2010 chars) ---
+你是代码生成模型。只输出一段可直接拼接到现有单文件 Phaser 游戏 game.js 中 bootGame(); 之前的 JavaScript，不要解释、不要 markdown 围栏。代码必须自包含 IIFE、try/catch 防错、不用 import、不用外部资源。全局已有：G（游戏状态，G.enemies 数组元素 ref 有 type/hp/maxhp/dead/stun/litT/x/y/sprite{sprite.x,sprite.y,body.velocity,setTint,setScale,setVisible}，G.data{rooms[{x,y,w,h,blocks[{x,y,w,h}]}],exit{x,y},spawn,mapW,mapH}，G.saves[{x,y,uses,acc}]，G.px/py,aimAngle,lightOn,focus,battery,hp,hpMax,energy,heat,overheated,heatLock,flashCd,powerMode,powerMods,tide{phase,t,next},level,state,tutorial,paused,emergencyActive,emergencyUsed,emergencyT,exploredRooms,hasLOS(x1,y1,x2,y2),scene,mods,talents,kills,deaths,time,exitSec,charging,transmitting），window 函数 setHint,setBanner,sfx,startLevel,doDeath,finishWin,showResult,flashBurst,setPowerMode，GameScene.prototype.enemyAI(ref,dt)/hurtEnemyRef(ref,d,kx,ky,stun)/update/updateSystems，POWER_MODES{save,combat,explore,emergency,silent 各有 drain,atk,light,speed,regen,heat}，TUT_STEPS 数组。已有 v19：窥视者 type=watcher（v19e 每400ms把最远敌人转 watcher、照射静止背对190速、打不死击退），闪光 flashBurst（R键,耗0.25电,cd6s），五电力模式，紧急电源（电量0触发10秒到充电桩重启1.2%），BGM，小地图，黑暗遮罩。你的段在 v19 段之后执行，可包装/覆盖原型方法与 window 函数（注意防重复包装标记），可用 setInterval。DOM 按钮风格参考：position:fixed;right:14px;z-index:65;padding:9px 12px;background:rgba(20,26,34,.82);color:#ffe873;border:1px solid #6b7a8c;border-radius:9px。只在 state==='play' 且非 tutorial 时启用新玩法（教程文案除外）。startLevel 包装后要重置本段状态。暴露 QA 钩子到 G.v20 与 window.__v20（合并赋值不要覆盖其他段：window.__v20=window.__v20||{};Object.assign）。代码 250-420 行，紧凑但可读。
+任务段v20h(90行内直接输出不要推理):
+1)包装enemyAI最外层watcher:坐标取sprite.x/y优先否则ref.x/y并同步ref.x/y。tide active:watcherState=state=chase,朝玩家速度190(sprite body velocity),绝不frozen,return。lightOn且扇形(range[430,340,260][focus]*mods.lightRange,half[.32,.55,.85][focus],hasLOS)且tide非active:watcherState=state=frozen,速度0,return。pending:pending不动。decoyActive朝诱饵。其他交原AI后若watcherState未设同步state。
+2)interval100ms:winRule元素若存在且文本不含SSS则追加' 评级：SSS≥92 SS≥82 S≥68 A≥52 B≥38';若不含怎么算通关则前置通关说明。
+3)flashCd interval5ms:paused或state!=play时flashCd=max(flashCd,记录),记录=flashCd;正常记录。
+--- RAW OUTPUT ---
+/* ===== v20h：watcher 最外层AI重构 + winRule评级提示 + flashCd暂停保护 ===== */
+(function(){
+  try{
+    window.__v20 = window.__v20 || {};
+    G.v20 = G.v20 || {};
+    var V = window.__v20;
+    function angDiff(a,b){var d=(a-b)%(Math.PI*2);if(d>Math.PI)d-=Math.PI*2;if(d<-Math.PI)d+=Math.PI*2;return d;}
+    function syncPos(r){var s=r.sprite,so=s&&s.sprite?s.sprite:s;if(so&&typeof so.x==='number'){r.x=so.x;r.y=so.y;return true;}return false;}
+    function setVel(r,vx,vy){var b=r.sprite&&r.sprite.body;if(b&&b.velocity){b.velocity.x=vx;b.velocity.y=vy;}}
+    function moveTo(r,tx,ty,sp){var dx=tx-r.x,dy=ty-r.y,d=Math.sqrt(dx*dx+dy*dy)||1;setVel(r,dx/d*sp,dy/d*sp);}
+    function decoy(){var d=(G.v20&&G.v20.decoy)||(V&&V.decoy);if(!d||typeof d.x!=='number')return null;return (d.t>0||d.active||d.on)?d:null;}
+    if(typeof GameScene!=='undefined'&&GameScene.prototype&&GameScene.prototype.enemyAI&&!GameScene.prototype.__v20hAI){
+      var origAI=GameScene.prototype.enemyAI;
+      GameScene.prototype.enemyAI=function(ref,dt){
+        try{
+          if(!ref||ref.type!=='watcher'||ref.dead||G.state!=='play'||G.tutorial)return origAI.call(this,ref,dt);
+          syncPos(ref);
+          var st=null;
+          if(G.tide&&G.tide.phase==='active'){
+            st='chase';ref.frozen=false;moveTo(ref,G.px,G.py,190);
+          }else if(G.lightOn&&G.mods){
+            var f=Math.max(0,Math.min(2,G.focus||0));
+            var rng=[430,340,260][f]*(G.mods.lightRange||1);
+            var dx=ref.x-G.px,dy=ref.y-G.py,dist=Math.sqrt(dx*dx+dy*dy);
+            if(dist<=rng&&G.hasLOS(G.px,G.py,ref.x,ref.y)&&Math.abs(angDiff(Math.atan2(dy,dx),G.aimAngle||0))<=[.32,.55,.85][f]){
+              st='frozen';setVel(ref,0,0);
+            }
+          }
+          if(!st&&ref.watcherState==='pending'){st='pending';setVel(ref,0,0);}
+          if(!st){var dc=decoy();if(dc){st='chase';moveTo(ref,dc.x,dc.y,190);}}
+          if(st){ref.state=st;ref.watcherState=st;return;}
+          var out=origAI.call(this,ref,dt);
+          if(ref.watcherState!==ref.state)ref.watcherState=ref.state;
+          return out;
+        }catch(e){try{return origAI.call(this,ref,dt);}catch(e2){}}
+      };
+      GameScene.prototype.__v20hAI=true;
+    }
+    setInterval(function(){
+      try{
+        var el=document.getElementById('winRule');
+        if(!el)return;
+        var t=el.textContent||'';
+        if(t.indexOf('怎么算通关')<0){el.textContent='怎么算通关：抵达出口并停留至撤离倒计时结束即获胜。'+t;t=el.textContent;}
+        if(t.indexOf('SSS')<0)el.textContent=t+' 评级：SSS≥92 SS≥82 S≥68 A≥52 B≥38';
+      }catch(e){}
+    },100);
+    var fcRec=0;
+    setInterval(function(){
+      try{
+        if(G.paused||G.state!=='play'){G.flashCd=Math.max(G.flashCd||0,fcRec);fcRec=G.flashCd;}
+        else fcRec=G.flashCd||0;
+      }catch(e){}
+    },5);
+    function resetSeg(){
+      try{
+        fcRec=0;
+        (G.enemies||[]).forEach(function(en){if(en&&en.type==='watcher')delete en.watcherState;});
+      }catch(e){}
+    }
+    if(!window.__v20hSL){
+      var origSL=window.startLevel;
+      if(typeof origSL==='function'){
+        window.startLevel=function(){
+          try{resetSeg();}catch(e){}
+          return origSL.apply(this,arguments);
+        };
+        window.__v20hSL=true;
+      }
+    }
+    var hooks={seg:'v20h',aiWrapped:!!GameScene.prototype.__v20hAI,flashRec:function(){return fcRec;},
+      setWatcherState:function(r,s){try{if(r){r.state=s;r.watcherState=s;}}catch(e){}},
+      decoyRef:decoy,resetSeg:resetSeg};
+    Object.assign(window.__v20,hooks);
+    Object.assign(G.v20,hooks);
+  }catch(e){}
+})();
+
+===== v20i.js | provider=tencent model=glm-5.3-flashx | 75.1s | usage={"prompt_tokens": 825, "completion_tokens": 11438, "total_tokens": 12263, "prompt_tokens_details": {"cached_tokens": 0}, "completion_tokens_details": {"reasoning_tokens": 10322}} finish=stop chars=3442 =====
+--- PROMPT (2044 chars) ---
+你是代码生成模型。只输出一段可直接拼接到现有单文件 Phaser 游戏 game.js 中 bootGame(); 之前的 JavaScript，不要解释、不要 markdown 围栏。代码必须自包含 IIFE、try/catch 防错、不用 import、不用外部资源。全局已有：G（游戏状态，G.enemies 数组元素 ref 有 type/hp/maxhp/dead/stun/litT/x/y/sprite{sprite.x,sprite.y,body.velocity,setTint,setScale,setVisible}，G.data{rooms[{x,y,w,h,blocks[{x,y,w,h}]}],exit{x,y},spawn,mapW,mapH}，G.saves[{x,y,uses,acc}]，G.px/py,aimAngle,lightOn,focus,battery,hp,hpMax,energy,heat,overheated,heatLock,flashCd,powerMode,powerMods,tide{phase,t,next},level,state,tutorial,paused,emergencyActive,emergencyUsed,emergencyT,exploredRooms,hasLOS(x1,y1,x2,y2),scene,mods,talents,kills,deaths,time,exitSec,charging,transmitting），window 函数 setHint,setBanner,sfx,startLevel,doDeath,finishWin,showResult,flashBurst,setPowerMode，GameScene.prototype.enemyAI(ref,dt)/hurtEnemyRef(ref,d,kx,ky,stun)/update/updateSystems，POWER_MODES{save,combat,explore,emergency,silent 各有 drain,atk,light,speed,regen,heat}，TUT_STEPS 数组。已有 v19：窥视者 type=watcher（v19e 每400ms把最远敌人转 watcher、照射静止背对190速、打不死击退），闪光 flashBurst（R键,耗0.25电,cd6s），五电力模式，紧急电源（电量0触发10秒到充电桩重启1.2%），BGM，小地图，黑暗遮罩。你的段在 v19 段之后执行，可包装/覆盖原型方法与 window 函数（注意防重复包装标记），可用 setInterval。DOM 按钮风格参考：position:fixed;right:14px;z-index:65;padding:9px 12px;background:rgba(20,26,34,.82);color:#ffe873;border:1px solid #6b7a8c;border-radius:9px。只在 state==='play' 且非 tutorial 时启用新玩法（教程文案除外）。startLevel 包装后要重置本段状态。暴露 QA 钩子到 G.v20 与 window.__v20（合并赋值不要覆盖其他段：window.__v20=window.__v20||{};Object.assign）。代码 250-420 行，紧凑但可读。
+任务段v20i(80行内直接输出不要推理):根因v19e的install interval会反复把enemyAI重包装成它自己的watchAI(照射定住且不看断电潮),覆盖后加的包装。你的段用interval100ms持续校正:保存你的wrapper函数引用,若GameScene.prototype.enemyAI!==你的wrapper就以当前enemyAI为orig重新包装并赋值。wrapper逻辑:watcher时坐标取sprite.x/y同步ref;pending不动watcherState=pending;tide active watcherState=state=chase朝玩家190速return;lightOn扇形(range[430,340,260][focus]*mods.lightRange,half[.32,.55,.85][focus],hasLOS)且tide非active watcherState=state=frozen速度0return;decoyActive朝诱饵;其他交orig。Boss击败校正:interval100ms若G.boss且(boss.dead||boss.hp<=0)则bossAlive=false,bossDefeated=true,隐藏bossBarWrap。
+--- RAW OUTPUT ---
+/* ===== v20i: watcher AI 自校正 + Boss 击败校正 ===== */
+(function(){
+  try{
+    var CS=(typeof GameScene!=='undefined')?GameScene:(window.GameScene||null);
+    var PR=CS?CS.prototype:null;
+    var V={wrap:null,orig:null,busy:false,bossGone:false,fixes:0};
+    function tideOn(){try{var t=G.tide;if(!t)return false;
+      if(t.phase==='active'||t.phase==='blackout'||t.active===true)return true;}catch(e){}return false;}
+    function decoyPos(){try{
+      var on=(typeof decoyActive!=='undefined'&&decoyActive)||(G&&G.decoyActive);
+      if(on){var d=(G.decoy&&G.decoy.x!=null)?G.decoy:(G.decoyX!=null?{x:G.decoyX,y:G.decoyY}:null);if(d)return d;}
+    }catch(e){}return null;}
+    function stop(ref){var b=ref.sprite&&ref.sprite.body;if(b){b.velocity.x=0;b.velocity.y=0;}}
+    function drive(ref,tx,ty,sp){var b=ref.sprite&&ref.sprite.body;if(!b)return;
+      var vx=tx-ref.x,vy=ty-ref.y,d=Math.hypot(vx,vy);
+      if(d<2){stop(ref);return;}b.velocity.x=vx/d*sp;b.velocity.y=vy/d*sp;}
+    function litOn(ref){try{
+      if(!G.lightOn||G.paused)return false;
+      var f=(G.focus==null||G.focus<0||G.focus>2)?1:G.focus;
+      var rng=[430,340,260][f]*((G.mods&&G.mods.lightRange)||1),half=[.32,.55,.85][f];
+      var dx=ref.x-G.px,dy=ref.y-G.py;if(Math.hypot(dx,dy)>rng)return false;
+      var da=Math.abs(Math.atan2(dy,dx)-G.aimAngle);da=Math.min(da,Math.PI*2-da);
+      if(da>half)return false;
+      return G.hasLOS?!!G.hasLOS(G.px,G.py,ref.x,ref.y):true;
+    }catch(e){return false;}}
+    function watcherAI(ref){
+      if(ref.sprite){ref.x=ref.sprite.x;ref.y=ref.sprite.y;}
+      if(ref.watcherState==='pending'||ref.pending===true){
+        ref.watcherState='pending';ref.state='pending';stop(ref);return true;}
+      if(tideOn()){ref.watcherState='chase';ref.state='chase';drive(ref,G.px,G.py,190);return true;}
+      if(litOn(ref)){ref.watcherState='frozen';ref.state='frozen';stop(ref);return true;}
+      var d=decoyPos();
+      if(d){ref.watcherState='decoy';ref.state='decoy';drive(ref,d.x,d.y,150);return true;}
+      return false;}
+    V.wrap=function(ref,dt){
+      try{if(!V.busy&&G&&G.state==='play'&&!G.tutorial&&ref&&ref.type==='watcher'&&!ref.dead&&watcherAI(ref))return;}
+      catch(e){}
+      if(V.busy)return;
+      V.busy=true;
+      try{return V.orig?V.orig.call(this,ref,dt):undefined;}finally{V.busy=false;}};
+    V.wrap.__v20iFix='v20i';
+    function ensureWrap(){try{
+      if(!PR||!PR.enemyAI||PR.enemyAI===V.wrap)return;
+      V.orig=PR.enemyAI;PR.enemyAI=V.wrap;V.fixes++;
+    }catch(e){}}
+    ensureWrap();
+    setInterval(function(){try{
+      ensureWrap();
+      var b=G&&G.boss;
+      if(b&&!V.bossGone&&(b.dead||b.hp<=0)){
+        V.bossGone=true;G.bossAlive=false;G.bossDefeated=true;
+        var w=document.getElementById('bossBarWrap');
+        if(w)w.style.display='none';
+        var w2=window.bossBarWrap||G.bossBarWrap;
+        if(w2&&w2.style)w2.style.display='none';}
+      if(!b)V.bossGone=false;
+    }catch(e){}},100);
+    try{var _sl=window.startLevel;
+      if(_sl&&!_sl.__v20iSL){
+        var wsl=function(){V.bossGone=false;return _sl.apply(this,arguments);};
+        wsl.__v20iSL=true;window.startLevel=wsl;}
+    }catch(e){}
+    G.v20=G.v20||{};
+    Object.assign(G.v20,{v20i:{name:'v20i',state:V,ensureWrap:ensureWrap,watchWrap:V.wrap}});
+    window.__v20=window.__v20||{};
+    Object.assign(window.__v20,{v20i:{name:'v20i',state:V,ensureWrap:ensureWrap,watchWrap:V.wrap}});
+  }catch(e){}
+})();
+
+===== v20j.js | provider=tencent model=glm-5.3-flashx | 41.1s | usage={"prompt_tokens": 707, "completion_tokens": 4616, "total_tokens": 5323, "prompt_tokens_details": {"cached_tokens": 0}, "completion_tokens_details": {"reasoning_tokens": 4084}} finish=stop chars=1687 =====
+--- PROMPT (1730 chars) ---
+你是代码生成模型。只输出一段可直接拼接到现有单文件 Phaser 游戏 game.js 中 bootGame(); 之前的 JavaScript，不要解释、不要 markdown 围栏。代码必须自包含 IIFE、try/catch 防错、不用 import、不用外部资源。全局已有：G（游戏状态，G.enemies 数组元素 ref 有 type/hp/maxhp/dead/stun/litT/x/y/sprite{sprite.x,sprite.y,body.velocity,setTint,setScale,setVisible}，G.data{rooms[{x,y,w,h,blocks[{x,y,w,h}]}],exit{x,y},spawn,mapW,mapH}，G.saves[{x,y,uses,acc}]，G.px/py,aimAngle,lightOn,focus,battery,hp,hpMax,energy,heat,overheated,heatLock,flashCd,powerMode,powerMods,tide{phase,t,next},level,state,tutorial,paused,emergencyActive,emergencyUsed,emergencyT,exploredRooms,hasLOS(x1,y1,x2,y2),scene,mods,talents,kills,deaths,time,exitSec,charging,transmitting），window 函数 setHint,setBanner,sfx,startLevel,doDeath,finishWin,showResult,flashBurst,setPowerMode，GameScene.prototype.enemyAI(ref,dt)/hurtEnemyRef(ref,d,kx,ky,stun)/update/updateSystems，POWER_MODES{save,combat,explore,emergency,silent 各有 drain,atk,light,speed,regen,heat}，TUT_STEPS 数组。已有 v19：窥视者 type=watcher（v19e 每400ms把最远敌人转 watcher、照射静止背对190速、打不死击退），闪光 flashBurst（R键,耗0.25电,cd6s），五电力模式，紧急电源（电量0触发10秒到充电桩重启1.2%），BGM，小地图，黑暗遮罩。你的段在 v19 段之后执行，可包装/覆盖原型方法与 window 函数（注意防重复包装标记），可用 setInterval。DOM 按钮风格参考：position:fixed;right:14px;z-index:65;padding:9px 12px;background:rgba(20,26,34,.82);color:#ffe873;border:1px solid #6b7a8c;border-radius:9px。只在 state==='play' 且非 tutorial 时启用新玩法（教程文案除外）。startLevel 包装后要重置本段状态。暴露 QA 钩子到 G.v20 与 window.__v20（合并赋值不要覆盖其他段：window.__v20=window.__v20||{};Object.assign）。代码 250-420 行，紧凑但可读。
+任务段v20j(60行内直接输出不要推理):Boss击败后防重生。interval80ms:若G.bossDefeated且state play且level5,把所有type=boss敌人dead=true隐藏sprite,bossAlive=false,隐藏bossBarWrap。包装startLevel:新关卡开始时bossDefeated=false,bossAlive=false(在原startLevel调用后设置,但若level不是5也清)。暴露__v20.bossDefeatedState。
+--- RAW OUTPUT ---
+(function(){
+ try{
+  var NS=window.__v20=window.__v20||{};
+  function hideBossBar(){try{var el=document.getElementById('bossBarWrap');if(el)el.style.display='none';}catch(_e){}}
+  function bossState(){try{return{bossDefeated:!!G.bossDefeated,bossAlive:!!G.bossAlive,level:G.level,state:G.state};}catch(_e){return{bossDefeated:false,bossAlive:false,level:0,state:''};}}
+  function hideSprite(sp){try{if(!sp)return;if(typeof sp.setVisible==='function')sp.setVisible(false);else if('visible' in sp)sp.visible=false;if('alpha' in sp)sp.alpha=0;}catch(_e){}}
+  function purgeBosses(){try{if(!G)return 0;var n=0;if(G.enemies){for(var i=0;i<G.enemies.length;i++){var e=G.enemies[i];if(e&&e.type==='boss'){e.dead=true;hideSprite(e.sprite);n++;}}}G.bossAlive=false;hideBossBar();return n;}catch(_e){return -1;}}
+  if(!NS.__v20jBossGuard){NS.__v20jBossGuard=true;setInterval(function(){try{if(!G||G.state!=='play'||G.tutorial||G.level!==5||!G.bossDefeated)return;purgeBosses();}catch(_e){}},80);}
+  if(typeof window.startLevel==='function'&&!window.startLevel.__v20jWrapped){
+   var oldStart=window.startLevel;
+   var newStart=function(){var r=oldStart.apply(this,arguments);try{if(G){G.bossDefeated=false;G.bossAlive=false;if(G.level!==5&&G.enemies){for(var i=0;i<G.enemies.length;i++){var e=G.enemies[i];if(e&&e.type==='boss'){e.dead=true;hideSprite(e.sprite);}}}}hideBossBar();}catch(_e){}return r;};
+   newStart.__v20jWrapped=true;window.startLevel=newStart;
+  }
+  var api={v20j:'bossDefeatedGuard',bossDefeatedState:bossState,purgeBosses:purgeBosses,hideBossBar:hideBossBar};
+  Object.assign(NS,api);
+  if(typeof G!=='undefined'){G.v20=G.v20||{};Object.assign(G.v20,api);}
+ }catch(_e){}
+})();
