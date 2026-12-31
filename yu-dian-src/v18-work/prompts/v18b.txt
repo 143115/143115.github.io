@@ -1,0 +1,14 @@
+你是前端游戏工程师。只输出一段可直接拼接到现有单文件游戏 game.js 末尾（bootGame() 之前）的 JS 代码，不要解释，不要 markdown 围栏。IIFE、try/catch 防崩、不用外部库。
+
+背景：Phaser 游戏《余电》。全局 G：G.state(menu/play/talent/wardrobe/win/dead)、G.level、G.battery(0..5百分数值)、G.lightOn、G.px/G.py 玩家坐标、G.data.exit={x,y} 出口、G.exitSec 已输电秒数、G.tutorial、G.kills、G.deaths。通关规则（已实现）：找到金色出口门，关灯站在出口圈内（距离<74）持续输电3秒，电量>=0.8%才开始，开灯/离开进度衰减，满3秒通关进下一关。评级：S 剩电>=3.4%且零死亡且击杀>=2；A>=2.2%；B>=1.2%；否则C。DOM：#menu.overlay 内有 .panel，#hud（左上），#hint，#result/#resultBody，教程全局数组 TUT_STEPS（6步，最后一步 title 含出口），showMenu/showResult 全局函数，GameScene.prototype.update(time,delta) 每帧调用。
+
+任务段B：让通关条件一目了然。
+要求：
+1. 创建 DOM 元素（若不存在）：#goalTip（fixed 顶部居中，z-index 26，深色半透明圆角，pointer-events none）显示当前目标；#exitBarWrap（fixed 屏幕中下部居中，z-index 27，宽 min(420px,80vw)，深色底）内含 #exitBarFill（金色填充）与 #exitBarTxt。默认隐藏。
+2. 包装 GameScene.prototype.update：原逻辑后更新目标提示（节流约每150ms）：state==='play' 时显示 #goalTip，文案逻辑：距出口>260：「🎯 目标：找到金色出口门（小地图金块）」；距出口<=260 且开灯：「🚪 出口就在附近！关灯（F）站进金圈输电」；在圈内开灯：「⚠️ 开着灯不能输电，先关灯（F）」；在圈内关灯电量<0.8：「🔋 电量不足0.8%，先去充电桩关灯充电」；在圈内关灯电量>=0.8：「⚡ 输电中…保持关灯别离开金圈」；非 play 隐藏。同步 G.goalText=当前文案。
+3. 输电大进度条：G.exitSec>0 或在圈内时显示 #exitBarWrap，填充宽度 exitSec/3*100%，文字「输电进度 x.x / 3.0 秒」；否则隐藏。G.exitBarPct 同步数值。
+4. 开始界面说明：包装 showMenu，原调用后在 #menu .panel 内插入/更新 #winRule 元素，文案：「🏆 怎么算通关：找到金色出口门 → 关灯站进金圈 → 电量≥0.8% 持续输电3秒（开灯/离开进度会衰减）→ 通关进下一关。评级看剩余电量：S≥3.4%且零死亡击杀≥2，A≥2.2%，B≥1.2%。」样式小字左对齐深色底。菜单初次显示时也要有（直接执行一次插入尝试）。
+5. 教程最后一步文案改写：TUT_STEPS[5].title='🚪 通关：关灯输电3秒'，body='找到金色出口门，关灯站进金圈，电量≥0.8%时持续输电3秒即通关；开灯或离开金圈进度会衰减。'
+6. 结算说明：包装 showResult，win 时在 #resultBody 末尾追加评级说明行（防重复追加，查 innerHTML 是否含'评级规则'）。
+7. 幂等 G._v18b，包装打 __v18b。
+只输出代码。

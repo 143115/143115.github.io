@@ -1,0 +1,16 @@
+你是前端游戏工程师。只输出一段可直接拼接到现有单文件游戏 game.js 末尾（bootGame() 之前，已有 v18a/v18b 段）的 JS，不要解释，不要 markdown 围栏。IIFE、try/catch、不用外部库、幂等 G._v18c。
+
+背景：全局 G：state/level/battery(0..5)/lightOn/px/py/data.exit{x,y}/exitSec/chargeT/kills/deaths/time/tutorial/talents/skin/unlocked/bestLevel/exploredRooms/exploredCount/heat/heatLock/overheated。GameScene.prototype.updateSystems(dt) 内有旧出口逻辑（chargeT 每秒+1/5、扣电0.26/秒下限0.30、finishWin）且已被 v17 包装（exitSec 累计、扣0.10/秒、电量>=0.8才累计、finishWin 需 exitSec>=3）。双重扣电导致 0.8% 到达无法通关。showResult(win) 已被包装（旧评级 S需剩电>=3.4零死亡击杀>=2，满电输电后剩3.18拿不到S），#resultBody 显示评级 <b>X</b>，v18b 追加了「评级规则」旧文案，#winRule 是菜单通关说明（含旧评级文案）。startLevel(n,t) 全局函数。finishWin() 全局。setHint(t) 全局。
+
+任务段C：
+1. 出口统一一套逻辑：包装 GameScene.prototype.updateSystems 为最外层。调用原函数前快照 battery/chargeT/exitSec；原函数后按统一规则覆盖：计算距出口 dist（用 G.px/py 与 G.data.exit）。非教程且 state==='play' 时：
+   - 在圈内(dist<74)且关灯且快照电量>=0.8：exitSec=快照exitSec+dt；battery=快照battery-0.20*dt（3秒总耗0.6%）；chargeT=exitSec/3；G.transmitting=true；若 exitSec>=3 调用 finishWin()。
+   - 在圈内关灯但电量<0.8：battery=快照battery（不扣电）；exitSec=max(0,快照exitSec-dt*0.5)；transmitting=false。
+   - 在圈内开灯或圈外：exitSec=max(0,快照exitSec-dt*0.5)；transmitting=false；battery 保持原函数结果但若在圈内开灯则恢复快照电量（防旧逻辑扣电，旧逻辑开灯本不扣，保险）。
+   教程时不干预。dt 钳制 0..0.05。注意原函数内部可能已调用 finishWin 被 v17 门槛拦截，无妨；若原函数已使 state 变 win 则不要覆盖。
+   这样 0.8/1.5/3/5% 到达无干扰均可通关，结束电量分别为约0.2/0.9/2.4/4.4。
+2. 综合评分：包装 showResult 为最外层（在 v18b 之后拼接即最外层）。原调用后 win 时计算：battScore=battery/5*40；killScore=min(kills,6)/6*25；deathScore=deaths===0?20:max(0,20-deaths*8)；timeScore=time<=90?15:time<=180?10:time<=300?5:0；total=四者之和（保留1位小数存 G.lastScore，G.scoreParts={batt,kill,death,time}）。评级 S>=60、A>=50、B>=38、否则C，存 G.lastGrade，替换 #resultBody 内 <b>X</b> 为新评级，并把其中「评级规则」那行文案替换/追加为新规则：「评级规则：综合分=剩余电量(40)+击杀(25)+零死亡(20)+时间(15)，S≥60 A≥50 B≥38。潜行快通或战斗清怪都能S。」防重复。验证可达：潜行剩电3.18零击杀零死亡60秒=25.4+0+20+15=60.4 S；战斗剩电2.2击杀6零死亡150秒=17.6+25+20+10=72.6 S。
+   同时更新 #winRule 文案中的评级部分为新规则（若元素存在则整段重写为通关说明+新评级；不存在则等 showMenu 时由 v18b 创建后本段 setInterval 或包装 showMenu 再修正——简单做法：包装 showMenu，原调用后修正 #winRule 文案）。
+3. 新关卡状态重置：包装 startLevel 为最外层，原调用后重置：exploredRooms={}、exploredCount=0、exitSec=0、chargeT=0、heatLock=0、overheated=false、heat=0、kills=0、deaths=0、goalText=''、exitBarPct=0、transmitting=false。保留 talents/skin/unlocked/bestLevel 不动。
+4. 版本标题：G.version='v18'；document.title='余电 v18 · 只剩5%电量'；页面中文本含 'v16'/'V16' 的元素（h1 等）替换为 v18/V18（遍历 h1,.title,#menuLevel 等少量选择器即可，不要全 DOM 遍历大文本）。
+只输出代码。

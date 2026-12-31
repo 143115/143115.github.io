@@ -1,0 +1,6 @@
+只输出一段 JS 代码，不要解释不要围栏。IIFE try/catch 幂等 G._v18e，拼在现有游戏 game.js 末尾 bootGame() 之前（已有 v18a-d 段）。
+背景：G.state/G.scene（Phaser 场景，含 player/physics.world/tweens/time/updateDarkness）/G.paused。问题：1) state 非 play（talent/wardrobe/win/dead）时 GameScene.update 提前 return，updateDarkness 不再绘制，黑暗遮罩冻结；天赋在开局（尚无 play 帧）打开时遮罩可能从未绘制。2) 换装暂停 physics 后 startLevel 新关卡可能仍处于 physics 暂停，玩家不动。
+任务：
+1. setInterval 120ms：若 G.state 在 ['talent','wardrobe','win','dead'] 且 G.scene && G.scene.player 且 typeof G.scene.updateDarkness==='function'，调用 G.scene.updateDarkness()（try/catch），并 G.darkOverlayTick=(G.darkOverlayTick||0)+1。
+2. 包装全局 startLevel（最外层）：原调用后 setTimeout 50ms 与立即各执行一次恢复：G.paused=false；G.scene.physics.world.resume()（若存在）；G.scene.tweens.resumeAll()（若存在）；G.scene.time.paused=false（若存在）。全部 try/catch。
+只输出代码。

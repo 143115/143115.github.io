@@ -1,0 +1,12 @@
+你是前端游戏工程师。只输出一段可直接拼接到现有单文件游戏 game.js 末尾（bootGame() 之前，已有 v18a/b/c 段）的 JS，不要解释，不要 markdown 围栏。IIFE、try/catch、不用外部库、幂等 G._v18d。
+
+背景：全局 G：state/lightOn/heat(0..100)/heatLock(秒)/overheated/battery/px/py/aimAngle/focus/data{rooms:[{x,y,w,h,blocks:[{x,y,w,h}]}],exit}/scene。过热锁定4秒，旧 toggleLight 提示在 heatLock 为0但 overheated 时误报2秒；且 heatLock 归零时若 heat>=40，overheated 可能永久卡住。#heatBar/#heatBarWrap 是温度条。GameScene.prototype 有 hurtPlayer(d,dr)、onEshotPlayer(p,s)、onEnemyTouch(p,s)（s 为精灵含 x/y）、update(time,delta)、updateDarkness()（DOM #darkCanvas z10 已绘制黑暗+扇形，坐标换算：屏幕=(世界-cam.scroll)*k+rect.left，k=canvasRect.width/cam.width）。旧受击方向用最近敌人算角度存 G.lastHurtAngle 并显示 #hurtDir 箭头（rotate(ang*180/PI+90)）。setHint(t) 全局。
+
+任务段D：
+1. 过热提示同步：包装 GameScene.prototype.update（最外层）：原调用后，若 overheated 且 heatLock<=0：heat=max(0,heat-22*dt)，heat<40 时 overheated=false。计算 G.heatRemain = overheated ? max(heatLock, max(0,(heat-40)/22)) : 0（秒，1位小数）。创建/更新 #heatTxt（fixed 顶部居中温度条下方，z26，小字橙色，pointer-events none）：overheated 时显示「🔥 过热散热中 x.xs」，否则隐藏。
+   包装全局 toggleLight：若 !lightOn 且 (overheated||heatLock>0)：setHint('手电过热，散热中 '+heatRemain.toFixed(1)+'s')，G.heatHintSec=heatRemain，不开灯 return false；否则走原函数。提示秒数必须与实际锁定剩余一致，不许出现2秒误报。
+2. 受击方向用实际来源：包装 onEshotPlayer/onEnemyTouch：调用原函数前记录 G._pendingHurtSrc={x:s.x,y:s.y,at:Date.now()}。包装 hurtPlayer(d,dr,src)：来源 = src || (pending 且 500ms 内 ? pending : null)；若有来源：G.lastHurtSrc=来源，G.lastHurtAngle=atan2(src.y-G.py,src.x-G.px)，G.lastHurtAt=Date.now()；原调用后 650ms 内用 setInterval(50ms) 持续把 G.lastHurtAngle 纠正为来源角度并设置 #hurtDir 显示与 rotate，防旧最近敌人逻辑覆盖。无来源时不编造（保留旧行为）。
+3. 墙体阴影近似+低电闪烁：包装 GameScene.prototype.updateDarkness（在 v18a 包装之后即最外层）：先调原函数（已画黑暗与扇形），然后在 #darkCanvas 上补画：仅 state 在 play/talent/wardrobe/win/dead 且 lightOn 时：取 G.scene.cameras.main、#game canvas rect 算 k 与玩家屏幕坐标；遍历 G.data.rooms[].blocks，块中心距玩家 < 扇形范围([430,340,260][focus])+80 且块在玩家前方半平面（与 aimAngle 夹角<1.2 rad）的块：把块矩形四角转屏幕坐标，沿「玩家->角」方向外推 260*k 像素得投影四角，填充多边形（近边两角+投影两角，取矩形四角中角度最小/最大两角作近边）颜色 rgba(1,3,10,0.92)。统计 G.shadowCount=本帧阴影数，G.shadowOk=true。
+   低电闪烁：battery<0.8 且 lightOn 时，叠加全屏 rgba(1,3,10,alpha) alpha=0.10+0.10*sin(Date.now()/90) 且随机偶发 0.25，G.flickerOk=true，G.flickerAlpha=alpha；否则 flickerAlpha=0。
+   注意不要清掉原遮罩，只叠加绘制；getContext('2d') 取同一 canvas，setTransform 用 devicePixelRatio（上限2，与原绘制一致：原代码 setTransform(dpr,0,0,dpr,0,0) 后用 CSS 像素坐标）。
+只输出代码。

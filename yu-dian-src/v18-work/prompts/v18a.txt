@@ -1,0 +1,11 @@
+你是前端游戏工程师。只输出一段可直接拼接到现有单文件游戏 game.js 末尾（bootGame() 之前）的 JS 代码，不要解释，不要 markdown 围栏。代码须自包含 IIFE、try/catch 防崩、不用外部库。
+
+背景：Phaser 游戏《余电》。全局 G（window.G），G.state 取值 menu/play/talent/wardrobe/win/dead。黑暗遮罩是 DOM canvas #darkCanvas（fixed 全屏 z-index:10 pointer-events:none），由 GameScene.prototype.updateDarkness 每帧绘制；其内部逻辑：G.state!=='play' 时 clearRect 清空遮罩 —— 这导致获取天赋（state='talent'）时全屏变亮。DOM overlay：#menu/#wardrobe/#talent/#result 均为 .overlay（z-index:40，背景 rgba(3,6,12,.66)），#tutorial z35（后被改为18），#hud z20，#touchBtns/#joyBase z60。showTalentChoice/openWardrobe/showResult/showMenu/showTutorial 均为全局函数。GameScene 全局类，scene 实例 G.scene，玩家 G.px/G.py。
+
+任务段A：修复 overlay 打开时全屏亮。
+要求：
+1. 包装 GameScene.prototype.updateDarkness：当 G.state 为 talent/wardrobe/win/dead 或 tutorial 打开时，不许遮罩被清空。做法：调用原函数前临时把 G.state 改为 'play'（仅当存在玩家/场景且原状态在上述集合），调用后恢复；但若 G.state==='menu' 则保持原行为（菜单可亮）。注意原函数还依赖 this.player。
+2. 强制层级：#darkCanvas z-index 保持 10 且 display block visibility visible；.overlay 元素 z-index 40、背景加深为 rgba(2,5,10,.78)（面板仍可读）；#tutorial z-index 35。每次 showTalentChoice/openWardrobe/showResult 调用后（包装这些全局函数）重新断言上述样式，并设置 G.darkOverlayKept=true、G.darkOverlayState=G.state 供 QA。
+3. 提供 window.__darkOverlayCheck() 返回 {darkVisible, darkZ, talentZ, wardrobeZ, resultZ, tutorialZ, state, kept}，读取 computed style 或 inline style 数值。
+4. 幂等：G._v18a 防重复包装；包装函数打 __v18a 标记。
+只输出代码。
