@@ -1,0 +1,9 @@
+只输出修正后的 JavaScript 代码片段，不要解释。原片段在 IIFE 内有 bug：var G 声明在引用 G 之后，var 提升导致 G 为 undefined，G._v19a 抛错被外层 catch 吞掉，整段不执行。
+原片段：
+(function(){
+try{
+if(window.G&&G._v19a)return; if(window.G)G._v19a=true;
+try{if(window.G)G.version='v19';}catch(e){}
+try{if(typeof document!=='undefined'&&document)document.title='余电 v19 · 只剩5%电量';}catch(e){}
+var G=window.G||{};window.G=G;
+要求：先 var G=window.G||{};window.G=G; 再做防重复与 version/title 设置。只输出这几行修正代码（从 (function(){ 到 var G 一行为止）。

@@ -1,0 +1,24 @@
+只输出一段可直接拼进现有单文件 Phaser 游戏的 JavaScript，不要解释、不要 markdown 围栏。代码在 bootGame() 之前、已有 BGM 段之后执行。全局已有：G（window.G 同一对象，字段 state/battery/hp/hpMax/energy/heat/overheated/heatLock/lightOn/focus/aimAngle/px/py/enemies[]/mods{atk,lightRange,energyRegen,speed}/talents/scene/tutorial/muted/emergencyActive 可能由其他段设置）、el(id)、setHint(t)、sfx(name)、floatText(scene,x,y,txt,color) 可能存在、GameScene（原型有 update/updateSystems/hurtEnemyRef）、startLevel。敌人 ref 结构：{type,hp,maxhp,spd,dmg,stun,alert,dead,sprite{x,y,body{velocity{x,y}},setTint},x,y}。G.hasLOS(x1,y1,x2,y2) 可能由其他段定义（视线是否无障碍遮挡），没有时视为 true。
+全程 IIFE + try/catch，防重复 G._v19c，jsdom 无头环境不报错。注意：不要在 var G 声明之前引用 G（用 window.G 或直接用全局 G，不要再声明 var G）。
+
+实现两件事：
+
+一、手电闪光 flashBurst
+- G.flashCd=0、G.flashCount=0、G.flashLastHit=0 初始化（若已存在不覆盖计数）。
+- window.flashBurst=function()：仅 G.state==='play' 且 !G.emergencyActive 且 G.flashCd<=0 且 G.battery>0.25 时可放，否则 setHint 提示原因并 return false。效果：G.battery-=0.25；G.heat=min(100,G.heat+45)；若 heat>=100 则 overheated=true、heatLock=max(heatLock,4)、lightOn=false；G.flashCd=6；G.flashCount++；sfx('pulse')。半径 280 内、且 G.hasLOS(G.px,G.py,e.x,e.y) 为真的存活敌人：stun=max(stun,2.2)，sprite.body.velocity 沿远离玩家方向设为 300，alert=0；命中数记 G.flashLastHit 并 return true。窥视者 type==='watcher' 也被震慑（stun 同样）。
+- 白色闪光 overlay：div#flashOverlay fixed 全屏 background #fff opacity 0 pointer-events none zIndex 55；释放时 opacity 0.85 后用 transition/定时降回 0（jsdom 无 transition 也不能报错，setTimeout 设 0）。
+- 按钮 #btnFlash：fixed 右侧 bottom:170px right:14px zIndex 65，文字 '⚡闪光'，冷却中显示 '⚡闪光 3.2' 并半透明；pointerdown+click 350ms 防抖触发 flashBurst；仅 state==='play' 时显示（interval 150ms 同步显隐与冷却文字，同时 G.flashCd 按真实时间递减——用 interval 100ms 减 0.1，下限 0）。
+- 键盘 R 键触发（keydown，e.repeat 跳过）。
+
+二、电力分配五模式
+- 模式表 G.POWER_MODES={save:{name:'节能',drain:0.6,atk:0.85,light:0.8,speed:0.92,regen:0.8,heat:0.7},combat:{name:'战斗',drain:1.4,atk:1.3,light:1.0,speed:1.0,regen:1.5,heat:1.3},explore:{name:'探索',drain:1.1,atk:1.0,light:1.25,speed:1.05,regen:1.0,heat:1.0},emergency:{name:'紧急',drain:1.8,atk:0.8,light:0.7,speed:1.25,regen:0.7,heat:0.8},silent:{name:'静默',drain:0.8,atk:0.9,light:0.85,speed:0.95,regen:0.9,heat:0.6}}。
+- G.powerMode 默认 'explore'，G.powerMods 指向当前模式对象。
+- window.setPowerMode=function(key)：非法 key return false；设置 powerMode/powerMods，HUD 更新，setHint('电力模式：'+name)，return true。window.cyclePowerMode 按 save→combat→explore→emergency→silent 循环。
+- HUD：div#powerModeTxt fixed top:86px left:12px zIndex 26，文字 '⚡电力：探索（Tab切换）'，仅 play 显示。按钮 #btnPower fixed right:14px bottom:224px zIndex 65 文字 '⚡模式'，点击 cycle，仅 play 显示。
+- 键盘：Tab 循环（preventDefault），数字键 1-5 依次选 save/combat/explore/emergency/silent（仅 play 时）。
+- 效果落地（interval 100ms tick，仅 play）：基础值从天赋重算：baseAtk=1+0.15*(talents.shadow||0)，baseLight=1+0.15*(talents.flash||0)，baseRegen=1+0.4*(talents.cycle||0)；G.mods.atk=baseAtk*atk倍率，mods.lightRange=baseLight*light倍率，mods.energyRegen=baseRegen*regen倍率（mods 不存在时跳过）。
+- 耗电补偿：tick 记录上次 battery，算自然下降量 drop=prev-cur（仅 drop 在 0..0.05 且非充电/输电时，G.charging/G.transmitting 时跳过），按 drain 倍率修正：battery += drop*(1-drain)（节能退还、战斗多扣），clamp 0..5；自己修正后更新 prev 避免重复。emergencyActive 时不修正。
+- 速度：wrap GameScene.prototype.update（标记 __v19c）：原 update 后，若 play 且 scene.player.body.velocity 存在，velocity.x/y 乘 speed倍率（注意每帧 update 都会重设速度，所以每帧乘一次是对的）。
+- 静默模式：tick 时所有存活敌人 alert=max(0,alert-0.3)，且 G.silentMul=0.5；其他模式 G.silentMul=1。
+- startLevel 包装：新关卡 powerMode 重置 'explore'、flashCd=0（保留 flashCount）。
+代码 9000 字符以内。只输出代码。

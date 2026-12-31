@@ -1,0 +1,24 @@
+只输出一段可直接拼进现有单文件 Phaser 游戏的 JavaScript，不要解释、不要 markdown 围栏。代码在 bootGame() 之前执行。全局已有：G（window.G，字段 state/level/tutorial/battery/lightOn/focus/aimAngle/px/py/enemies[]/data{rooms[{x,y,w,h,blocks[{x,y,w,h}]}]}/scene/mods/silentMul 可能存在）、el(id)、setHint(t)、sfx(name)、floatText(scene,x,y,txt,color) 可能存在、angDiff(a,b)、GameScene 原型 enemyAI(ref,dt)/hurtEnemyRef(ref,d,kx,ky,stun)。敌人 ref：{type,name,hp,maxhp,spd,dmg,stun,alert,dead,litT,frozenCd,sprite{x,y,body{velocity{x,y}},setTint,setScale},x,y,home}。enemyAI 内部：手电扇形照射累计 litT，满 2 秒给敌人 stun 1.2（僵住），然后按 type 移动。
+全程 IIFE + try/catch，防重复 G._v19e，jsdom 不报错。不要声明 var G，直接用全局 G。包装防重复标记。
+
+实现：
+
+一、视线遮挡 G.hasLOS(x1,y1,x2,y2)
+- 线段与所有房间 blocks 矩形求交：用采样法，沿线段每 12px 取一点，点落在任一 block 内（留 2px 内缩）则返回 false；全程无遮挡返回 true。起终点附近 16px 内不采样（避免贴墙误判）。data/rooms 缺失时返回 true。
+
+二、阴影判定修复（躲障碍后不被手电僵直）
+- wrap GameScene.prototype.enemyAI（标记 __v19e）：调用前快照 ref.stun、ref.litT；调用后若 !G.hasLOS(G.px,G.py,ref.sprite?ref.sprite.x:ref.x, ref.sprite?ref.sprite.y:ref.y)：ref.litT=0；若 ref.stun 大于快照则恢复为快照值（撤销本次照射僵直）；ref.shadowBlocked=true。否则 ref.shadowBlocked=false。
+- 窥视者 type==='watcher' 不走原 enemyAI，见下。
+
+三、窥视者怪物 watcher
+- 生成：interval 400ms 检查：state==='play' 且 !tutorial 且 level>=1 且 enemies 中无 watcher 且 scene 与 scene.enemyGroup 存在时，把离玩家最远的一只存活普通敌人转化：type='watcher'，name='窥视者'，hp=9999，maxhp=9999，spd=190，dmg=14，drain=0.03，sprite.setTint(0x2a0a3a)、setScale(1.25)（方法存在才调），G.watcherSpawned=(G.watcherSpawned||0)+1，setHint('👁️ 窥视者出现了：照着它别移开视线')。每关只转化一只（转化后 enemies 里有 watcher 就不再转；新关卡 enemies 重建后自然再转）。
+- AI（在 enemyAI 包装里拦截 watcher，不调用原 AI）：dt 用参数（秒，异常时 0.016）。
+  - 计算距离 d、朝向角 ang=atan2(ey-py,ex-px)、扇形范围 rng=[430,340,260][focus]*(mods.lightRange||1)、半角 ha=[0.32,0.55,0.85][focus]。
+  - lit = lightOn && d<rng && |angDiff(ang,aimAngle)|<ha && G.hasLOS(px,py,ex,ey)。
+  - ref.watcherLit=lit。
+  - 若 ref.stun>0：stun-=dt，velocity*=0.8，watcherState='stunned'，return。
+  - 若 lit：velocity 设 0，watcherState='frozen'（被照射静止），return。
+  - 否则：玩家背对判定 facingAway = |angDiff(ang,aimAngle)|>2.2；速度 = (facingAway||!lightOn) ? 190 : 65；再乘 (G.silentMul||1) 的反向？静默模式让它慢一点：速度 *= (G.silentMul===0.5?0.75:1)。朝玩家移动：velocity 设为方向*速度；watcherState = facingAway?'chase':'stalk'。d<30 时 velocity 设 0（贴身靠原有 touch 伤害）。
+  - 同步 ref.x/ref.y = sprite 坐标；hpBar 隐藏（打不死不显示血条，hpBg/hpBar setVisible(false) 若存在）。
+- 打不死只能击退：wrap GameScene.prototype.hurtEnemyRef（标记 __v19e）：ref.type==='watcher' 时不调用原函数：hp 保持 9999，stun=max(stun,0.35)，sprite.body.velocity 沿远离玩家方向设 280，G.watcherKnockbacks=(G.watcherKnockbacks||0)+1，floatText 提示「打不死，只能击退」（scene 为 this，方法存在才调），return。其他敌人走原函数。
+代码 8000 字符以内。只输出代码。

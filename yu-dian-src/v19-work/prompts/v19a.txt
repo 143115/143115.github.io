@@ -1,0 +1,30 @@
+你是前端游戏音频工程师。只输出一段可直接拼进现有单文件游戏的 JavaScript 代码，不要解释、不要 markdown 围栏。代码会被放在 bootGame(); 之前执行，此时全局 G、ensureAudio()、sfx()、el(id) 已定义（ensureAudio 创建 window._ac 并 resume）。不要引用外部文件。
+
+任务：实现程序化背景音乐核心，挂 window.BGM 和 G.bgmState。
+
+要求：
+1. IIFE，防重复安装 G._v19a。所有代码 try/catch 包裹，任何音频 API 缺失都不报错（jsdom 无头环境 AudioContext 可能是简易桩：只有 createOscillator/createGain/resume/currentTime/destination，oscillator 有 connect/start/stop/frequency{setValueAtTime,exponentialRampToValueAtTime}/type，gain 有 connect/gain{setValueAtTime,exponentialRampToValueAtTime}；createBiquadFilter/createDynamicsCompressor 可能不存在，必须做特性检测，缺失时直连 destination）。
+2. 状态：G.bgmState={enabled:从 localStorage 'yudian_bgm' 读，默认 true（'0' 为关）,started:false,mode:'menu',filterFreq:3200,nodesCreated:0,notesPlayed:0,heartbeats:0,chordsPlayed:0,winPlayed:0,volume:0.16}。localStorage 读取 try/catch。
+3. 音频图：master GainNode（gain=volume）-> 低通滤波器（若支持，frequency=filterFreq）-> destination。ensureGraph() 幂等创建，nodesCreated 计数。
+4. 音乐内容（黑暗生存、只剩5%电量氛围）：A 小调和弦进行 Am - Fmaj7 - Cmaj7 - E7（频率数组写死），每 4 秒一个和弦垫音：每音 2 个振荡器（triangle+sine 微失谐 ±4 cents 用 frequency 乘 1.0023/0.9977 代替 detune 以兼容桩），gain 包络慢起慢落（setValueAtTime+exponentialRamp，目标值不得为 0 用 0.0001），单音 gain 约 0.05。稀疏旋律音：A 小调五声音阶 [440,523.25,587.33,659.25,783.99,880]，每个和弦周期内随机 1-2 个音，sine+triangle 叠加模拟钢琴/电子音，衰减约 1.8s，gain 约 0.09，notesPlayed 计数。
+5. 调度：setInterval 500ms tick，用 ac.currentTime 做 lookahead（nextChordTime），不要用 setInterval 直接触发每个音符的精确时间也行，但必须防重复调度。started 后才调度。
+6. 状态模式由 tick 读取 G 自动切换并写入 G.bgmState.mode，优先级：win/dead 状态='result'；G.tide&&G.tide.phase==='active'='tide'；G.charging='charging'；G.battery<1='low'；G.state==='play'&&!G.lightOn='dark'；G.state==='play'='play'；否则 'menu'。
+   - dark：filterFreq 目标 650（变闷）+ 心跳（见下）。
+   - play/menu：filterFreq 3200。
+   - low：filterFreq 900，旋律音频率乘 0.94（音调下沉），且旋律概率减半（断续），心跳加快。
+   - tide：filterFreq 5000，和弦换成紧张小二度叠加（根音+根音*1.059），垫音 gain 提高，心跳最快。
+   - charging：filterFreq 2600，每周期额外上行琶音 3 音（523.25,659.25,783.99 依次间隔 0.18s 用 start(when) 调度），柔和。
+   - result：filterFreq 1800，只垫音不旋律。
+   filterFreq 变化用 frequency.setTargetAtTime 若存在否则 setValueAtTime，并同步 G.bgmState.filterFreq 为目标值。
+7. 心跳：dark/low/tide 模式下按间隔（dark 1.1s、low 0.85s、tide 0.6s）播放双 thump：sine 58Hz->40Hz，gain 0.22 快速衰减 0.16s，两声间隔 0.22s，heartbeats 计数（每组+1）。
+8. window.BGM={start(),stop(),toggle(),setEnabled(v),playWin(),isEnabled()}：
+   - start：enabled 为 false 时直接返回 false；调用 ensureAudio()；无 window._ac 返回 false；ensureGraph；started=true；resume 若 suspended；立即调度第一个和弦；返回 true。
+   - stop：started=false（调度 tick 检查后不再出声），master gain 渐降到 0.0001（若支持 setTargetAtTime）。
+   - setEnabled(v)：更新 enabled、localStorage 'yudian_bgm' 写 '1'/'0'、更新按钮文字（见下）、v 为 true 时 start()，false 时 stop()。
+   - toggle：setEnabled(!enabled) 返回 enabled。
+   - playWin：通关短旋律 4 音 [523.25,659.25,783.99,1046.5] 间隔 0.16s，triangle，gain 0.12，衰减 0.9s；winPlayed++；未 started 或未 enabled 时只计数不发声也不要报错。
+9. 首次交互启动：document pointerdown 与 keydown 各加监听（不要 once 移除后失效的问题：每次交互都尝试 start，start 内部幂等；但 enabled=false 时不启动）。移动端/微信：touchstart 也监听。AudioContext suspended 时 resume，resume 返回 Promise 时 catch。
+10. 音量适中不盖音效：master 0.16。G.muted 为 true 时 tick 不调度新音（但不改 enabled）。
+11. G.version='v19'，document.title='余电 v19 · 只剩5%电量'（try/catch，document 可能存在）。
+12. 暴露 window.__bgm = window.BGM 方便 QA。
+代码长度控制在 6000 字符以内，紧凑但可读。只输出代码。

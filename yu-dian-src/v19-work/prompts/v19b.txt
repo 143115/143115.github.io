@@ -1,0 +1,12 @@
+只输出一段 JavaScript 代码，不要解释、不要 markdown 围栏。代码拼在现有单文件游戏 bootGame(); 之前、另一段 BGM 核心代码之后执行。此时全局 G、el(id)、ensureAudio() 已定义，window.BGM 可能已定义（含 toggle/isEnabled/start/playWin），G.bgmState 可能已定义。开始界面 HTML 里有 .menuBtns 容器和 #muteBtn 按钮（音效开关）。
+
+任务：BGM 界面与游戏状态钩子。
+1. IIFE，防重复 G._v19b，全程 try/catch，无头 jsdom 环境不报错。
+2. 在 .menuBtns 里、#muteBtn 之后插入音乐开关按钮（若 #bgmBtn 不存在才创建）：id='bgmBtn'，文字根据状态：开='🎵 音乐开'，关='🔇 音乐关'。初始文字读 G.bgmState.enabled（缺省 true）或 localStorage 'yudian_bgm'（'0' 为关）。
+3. 按钮点击（pointerdown 和 click 都绑定，350ms 防抖，避免双触发）：调用 window.BGM.toggle()（若存在），否则手动翻转 localStorage；更新按钮文字；点击后按钮 blur（若支持）防空格误触。注意：开启音乐的这次点击本身是用户交互，应能启动音频（BGM.toggle 内部会 start）。
+4. 提供 window.__bgmBtnSync() 函数：按当前 enabled 状态刷新按钮文字，供 QA 调用；并在插入后立即调用一次。还要 setInterval 每 1 秒同步一次文字（防状态被别处改）。
+5. 通关钩子：包装全局 finishWin（若为 function 且未包装过，标记 __v19b）：先调原函数，再 window.BGM.playWin()（try/catch）。注意 finishWin 在教程时走 tutFinish 不算通关，但 playWin 播短旋律无害；不过若 G.tutorial 为 true 则不要播。
+6. showMenu 钩子：包装 showMenu（若存在）：原函数后同步按钮文字，并若 BGM 已 started 则保持播放（菜单也有氛围乐），不要 stop。
+7. visibilitychange：页面隐藏时若 window._ac 且 suspend 存在则尝试 suspend（catch Promise）；重新可见且 BGM enabled 且已 started 时 ensureAudio()+resume。blur 时不要停音乐（桌面切窗回来还要响），只处理 visibility。
+8. 键盘快捷键：按 'm' 键切换音乐（keydown 监听，e.repeat 跳过，输入框中不触发——检查 e.target tagName 不是 INPUT/TEXTAREA），同步按钮文字。
+代码 3500 字符以内。只输出代码。

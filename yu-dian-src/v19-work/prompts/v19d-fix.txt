@@ -1,0 +1,3 @@
+只输出一段 JavaScript，不要解释、不要围栏。拼在现有游戏 bootGame() 之前、紧急备用电源段之后。全局 G、setBanner、sfx、doDeath 已存在。IIFE+try/catch，防重复 G._v19dFix，不声明 var G。
+问题：电量归零时游戏 update 立即调用 doDeath()，比 40ms 轮询先死，紧急备用电源来不及触发。
+实现：包装 window.doDeath（标记 __v19dFix）：调用时若 G.state==='play' && !G.tutorial && G.hp>0 && G.battery<=0.001 && !G.emergencyUsed && !G.emergencyActive，则触发紧急备用电源并 return（不死）：emergencyUsed=true，emergencyActive=true，emergencyT=10，battery=0.1，lightOn=false，sfx('warn')，setBanner('🆘 最后0.1%！10秒内到充电桩重启')，创建/显示 #emergencyOverlay（fixed 全屏 rgba(255,0,0,.28) zIndex54 pointer-events none）和 #emergencyGuide（fixed top:120px 居中红字 zIndex66，文字含「最后0.1%」）。其余情况调用原 doDeath。注意：紧急超时后 battery=0 再调 doDeath 时 emergencyUsed 已为 true，应正常死亡。

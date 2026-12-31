@@ -1,0 +1,1238 @@
+
+=== 390x844 round1 phaserOk=true ===
+PASS __game exists
+PASS phaserOk [true]
+PASS initial state menu [menu]
+PASS menu visible computed
+PASS menu position fixed
+PASS v18 version [v19]
+PASS menu keys unified [WASD/方向键/摇杆 移动 · 鼠标瞄准 · F 开关灯 · C 调焦左键点按/J 激光 · 右键/空格/K 脉冲 ·]
+PASS tutorial z below touch buttons [18/60]
+PASS wardrobe 12 skins [12]
+PASS wardrobe visible
+PASS wardrobe change skin [1]
+PASS wardrobe skin back [0]
+PASS after start tutorial/talent/play [tutorial]
+PASS tutorial card visible
+PASS tutorial level 0 enemies 3 [3]
+PASS tutorial map text [移动和静止都会耗电，先规划路线。 16个房间由走廊连通,墙不能穿。]
+PASS tutorial move displacement [84]
+PASS talent choice shown [talent]
+PASS talent cards 3 [3]
+PASS play level1 [play/1]
+PASS enemies ~21 [21]
+PASS 10 enemy types incl watcher [dasher,moth,fake,spitter,chaser,thief,burst,watcher,patrol,lightshy]
+PASS elite 1 [1]
+PASS chests >=7 [8]
+PASS saves 3 [3]
+PASS hud visible
+PASS battery 5 [4.99]
+PASS touchBtns hidden non-coarse [none]
+PASS hud keys hint [左键/J激光 右键/空格脉冲 Shift/Q光刃 F灯 C调焦 · 击杀 0]
+PASS mapInfo 16 rooms [{"rooms":16,"corridor":96,"wallT":28}]
+PASS corridors 24 [24]
+PASS boundary walls 4
+PASS wall visual=collision size [30]
+PASS entities not in walls [0/44]
+PASS dark on alpha .94 [0.94]
+PASS glow on 92 fan>0 [92/425]
+PASS dark off alpha .985 [0.985]
+PASS glow off 78 fan 0 [78]
+PASS nightvision glow 180 [180]
+PASS darkCanvas exists
+PASS darkCanvas fixed z10 pointer-none [fixed/10/none]
+PASS darkCanvas size=viewport*dpr [390x844]
+PASS darkRT hidden
+PASS dark draw count increments [136]
+PASS focus gears range 430/340/260 x lightRange [[[537.5,0.32],[425,0.55],[325,0.85]]]
+PASS focus gears half .32/.55/.85
+PASS F off fan gone glow small [425->0]
+PASS F on fan back [425]
+PASS C cycles focus [1->2]
+PASS light on drains more [4.9738 vs 4.9974]
+PASS real key d displacement [82]
+PASS real key a displacement [-85]
+PASS real key s displacement [85]
+PASS real key w displacement [-85]
+PASS real key ArrowRight displacement [85]
+PASS overlay pauses movement [0]
+PASS after overlay key moves [85]
+PASS blur stops movement [0]
+PASS after blur key moves [85]
+PASS cannot exit map boundary [41]
+PASS corridor into adjacent room [865 vs 780]
+PASS key F toggles light
+PASS key C cycles focus [1->2]
+PASS key J laser
+PASS key K pulse
+PASS key Space pulse
+PASS key L blade
+PASS key Q blade
+PASS key Shift blade
+PASS mouse left laser aim right [7/0.00]
+PASS mouse right pulse aim down [1.48]
+PASS touch tap laser aim down [1.56]
+PASS touch long press pulse [1]
+PASS long press no extra laser [0]
+PASS button btnFire fires [btnFire]
+PASS button btnPulse fires [btnPulse]
+PASS button btnBlade fires [btnBlade]
+PASS move displacement Y [84]
+PASS blur clears joystick
+PASS fireLaser [energy 100->92]
+PASS firePulse
+PASS fireBlade
+PASS toggleLight flips
+PASS darkness alpha off>on [0.94 vs 0.985]
+PASS chest opens on attack
+PASS chest drops items [10->12]
+PASS charging light-off at save [2.01]
+PASS no charging light-on [2.01->2.01]
+PASS keyboard D displacement (stuck joy) [100]
+PASS laser hit enemy [47->33]
+PASS pause wardrobe state [wardrobe]
+PASS resume play [play]
+PASS death result [dead]
+PASS retry play [play]
+PASS win result [win]
+PASS next level 2 play [play/2]
+PASS extra drain rate on [0.011899999999999999]
+PASS tide cooldown >=75 [idle/115]
+PASS overheat cannot relight
+PASS heat bar exists
+PASS exit low batt no instant win
+PASS exitSec accumulates >=3 [3.75]
+PASS pause flag + menu buttons
+PASS enemies frozen paused [0.0,0.0]
+PASS resume unpauses [play]
+PASS tutorial z below buttons [18/60]
+PASS tut collapse btn
+PASS touch UI by device [touch=true disp=none]
+PASS minimap exists explored>=1 [2]
+PASS cooldown display [脉冲
+0.6]
+PASS hurt direction [-1.2622297671486076]
+PASS S grade hard [A]
+PASS v18 menu winRule text [🏆 怎么算通关：找到金色出口门 → 关灯站进金圈 → 电量≥0.8% 持续输电3秒（总耗电0.6%]
+PASS v18 tut last step win text [🚪 通关：关灯输电3秒|找到金色出口门，关灯站进金圈，电量≥0.8%时持续输电3秒即通关；开灯或离开金圈进度会衰减。]
+PASS v18 goalTip far [🎯 目标：找到金色出口门（小地图金块）]
+PASS v18 goalTip near [🚪 出口就在附近！关灯（F）站进金圈输电]
+PASS v18 goalTip in circle light [⚠️ 开着灯不能输电，先关灯（F）]
+PASS v18 goalTip low batt [🔋 电量不足0.8%，先去充电桩关灯充电]
+PASS v18 goalTip transmitting [🎯 目标：找到金色出口门（小地图金块）]
+PASS v18 exit bar pct [46.14122089277778 输电进度 1.4 / 3.0 秒]
+PASS v18 talent state [talent]
+PASS v18 dark kept talent [{"darkVisible":true,"darkZ":10,"talentZ":40,"wardrobeZ":40,"resultZ":40,"tutorialZ":18,"state":"talent","kept":true}]
+PASS v18 dark still drawing in talent [1314->1318 tick=15 scenePlayer=true state=talent]
+PASS v18 talent bg deep [rgba(2, 5, 10, 0.78)]
+PASS v18 talent pick resumes [play]
+PASS v18 dark kept wardrobe [{"darkVisible":true,"darkZ":10,"talentZ":40,"wardrobeZ":40,"resultZ":40,"tutorialZ":18,"state":"wardrobe","kept":true}]
+PASS v18 dark kept result + grade rule [{"darkVisible":true,"darkZ":10,"talentZ":40,"wardrobeZ":40,"resultZ":40,"tutorialZ":18,"state":"win","kept":true}]
+PASS v18 tutorial z [18]
+PASS v19 title [余电 v19 · 只剩5%电量]
+PASS v18 exit win batt 0.8 [win batt=0.19 exitSec=3.05]
+PASS v18 exit win batt 1.5 [win batt=0.89 exitSec=3.05]
+PASS v18 exit win batt 3 [win batt=2.39 exitSec=3.05]
+PASS v18 exit win batt 5 [win batt=4.39 exitSec=3.05]
+PASS v18 exit decay leave [0.975]
+PASS v19 stealth A (S raised) [A 60.4 {"batt":25.4,"kill":0,"death":20,"time":15}]
+PASS v19 S combat [S 72.6]
+PASS v18 mediocre not S [B 45.8]
+PASS v18 heatRemain sync [2.9]
+PASS v18 heat hint sec [2.9 vs 2.9]
+PASS v18 heatTxt countdown [🔥 过热散热中 2.9s]
+PASS v18 hurt src angle [{"x":2537,"y":2030} 3.141592653589793]
+PASS v18 shadow ok [0]
+PASS v18 flicker low batt [0.17605853295173346]
+PASS v18 level reset [{"lv":3,"ex":1,"es":0,"hl":0,"k":0,"d":0}]
+PASS v18 reset keeps talents/skin
+PASS v19 BGM exists
+PASS v19 bgmState default on [{"enabled":true,"started":true,"mode":"play","filterFreq":3200,"nodesCreated":481,"notesPlayed":25,"heartbeats":24,"chordsPlayed":17,"winPlayed":19,"volume":0.16}]
+PASS v19 bgmBtn in menu [🎵 音乐开]
+PASS v19 bgmBtn after muteBtn
+PASS v19 bgm started after interaction [{"enabled":true,"started":true,"mode":"play","filterFreq":3200,"nodesCreated":499,"notesPlayed":27,"heartbeats":24,"chordsPlayed":18,"winPlayed":19,"volume":0.16}]
+PASS v19 audio nodes created [{"osc":336,"gain":240,"filter":1,"started":336}]
+PASS v19 chords played [18]
+PASS v19 volume moderate [0.16]
+PASS v19 mode play + bright filter [play/3200]
+PASS v19 mode dark muffled [dark/650]
+PASS v19 heartbeat in dark [24->26]
+PASS v19 mode low [low]
+PASS v19 mode charging [charging]
+PASS v19 mode tide tense [tide/5000]
+PASS v19 toggle off
+PASS v19 btn text off [🔇 音乐关]
+PASS v19 no chords while off [18->18]
+PASS v19 toggle on resumes
+PASS v19 btn text on [🎵 音乐开]
+PASS v19 playWin counts [20]
+PASS v19 finishWin plays melody [win 21]
+PASS v19 mode result [dark]
+PASS v19 mode result after tick [result]
+PASS v19 flash exists
+PASS v19 flash fires cost [true batt=4.75 heat=45 cd=6 hit=1]
+PASS v19 flash stuns enemy [2.2]
+PASS v19 flash cooldown blocks
+PASS v19 power default explore [explore]
+PASS v19 power combat atk [1.3 vs 1.3]
+PASS v19 power HUD [⚡电力：战斗（Tab切换）]
+PASS v19 power save light [0.8]
+PASS v19 power key5 silent [silent]
+PASS v19 power Tab cycle [save]
+PASS v19 watcher spawned [watcher]
+PASS v19 watcher frozen lit [frozen vx=0]
+PASS v19 watcher chase back [chase vx=0]
+PASS v19 watcher unkillable knockback [9999]
+PASS v19 hasLOS exists
+PASS v19 LOS blocked by block
+PASS v19 LOS clear open
+PASS v19 shadow no stun [stun=0 litT=0]
+PASS v19 flash blocked by obstacle [0]
+PASS v19 transmitting no low-batt hint [⚡ 输电中…保持关灯别离开金圈]
+PASS v19 heat recovery hint suppressed [⚡ 输电中…保持关灯别离开金圈]
+PASS v19 heatRemain sync [2.8]
+PASS v19 charge waste prevented [uses=2 acc=1.49]
+PASS v19 grade SSS [SSS 100]
+PASS v19 grade SS [SS 86.8]
+PASS v19 grade rule text
+PASS v19 emergency triggered [true batt=0.09994335378966002]
+PASS v19 emergency overlay+guide [🆘 最后0.1% 9.6s ← 充电桩 84m]
+PASS v19 emergency weapons blocked
+PASS v19 emergency light blocked
+PASS v19 emergency restart at save [false batt=1.2861996533719218]
+PASS v19 emergency once only [dead]
+PASS diff L1 protected elite1
+PASS diff L6 jump [{"e":3,"c":1.38}]
+PASS no uncaught errors []
+
+=== 768x1024 round1 phaserOk=true ===
+PASS __game exists
+PASS phaserOk [true]
+PASS initial state menu [menu]
+PASS menu visible computed
+PASS menu position fixed
+PASS v18 version [v19]
+PASS menu keys unified [WASD/方向键/摇杆 移动 · 鼠标瞄准 · F 开关灯 · C 调焦左键点按/J 激光 · 右键/空格/K 脉冲 ·]
+PASS tutorial z below touch buttons [18/60]
+PASS wardrobe 12 skins [12]
+PASS wardrobe visible
+PASS wardrobe change skin [1]
+PASS wardrobe skin back [0]
+PASS after start tutorial/talent/play [tutorial]
+PASS tutorial card visible
+PASS tutorial level 0 enemies 3 [3]
+PASS tutorial map text [移动和静止都会耗电，先规划路线。 16个房间由走廊连通,墙不能穿。]
+PASS tutorial move displacement [84]
+PASS talent choice shown [talent]
+PASS talent cards 3 [3]
+PASS play level1 [play/1]
+PASS enemies ~21 [21]
+PASS 10 enemy types incl watcher [moth,chaser,lightshy,spitter,thief,patrol,watcher,dasher,burst,fake]
+PASS elite 1 [1]
+PASS chests >=7 [8]
+PASS saves 3 [3]
+PASS hud visible
+PASS battery 5 [4.99]
+PASS touchBtns hidden non-coarse [none]
+PASS hud keys hint [左键/J激光 右键/空格脉冲 Shift/Q光刃 F灯 C调焦 · 击杀 0]
+PASS mapInfo 16 rooms [{"rooms":16,"corridor":96,"wallT":28}]
+PASS corridors 24 [24]
+PASS boundary walls 4
+PASS wall visual=collision size [30]
+PASS entities not in walls [0/47]
+PASS dark on alpha .94 [0.94]
+PASS glow on 92 fan>0 [92/425]
+PASS dark off alpha .985 [0.985]
+PASS glow off 78 fan 0 [78]
+PASS nightvision glow 180 [180]
+PASS darkCanvas exists
+PASS darkCanvas fixed z10 pointer-none [fixed/10/none]
+PASS darkCanvas size=viewport*dpr [768x1024]
+PASS darkRT hidden
+PASS dark draw count increments [141]
+PASS focus gears range 430/340/260 x lightRange [[[537.5,0.32],[425,0.55],[325,0.85]]]
+PASS focus gears half .32/.55/.85
+PASS F off fan gone glow small [425->0]
+PASS F on fan back [425]
+PASS C cycles focus [1->2]
+PASS light on drains more [4.9735 vs 4.9972]
+PASS real key d displacement [82]
+PASS real key a displacement [-85]
+PASS real key s displacement [85]
+PASS real key w displacement [-88]
+PASS real key ArrowRight displacement [85]
+PASS overlay pauses movement [0]
+PASS after overlay key moves [85]
+PASS blur stops movement [0]
+PASS after blur key moves [82]
+PASS cannot exit map boundary [41]
+PASS corridor into adjacent room [828 vs 780]
+PASS key F toggles light
+PASS key C cycles focus [1->2]
+PASS key J laser
+PASS key K pulse
+PASS key Space pulse
+PASS key L blade
+PASS key Q blade
+PASS key Shift blade
+PASS mouse left laser aim right [7/0.00]
+PASS mouse right pulse aim down [1.56]
+PASS touch tap laser aim down [1.57]
+PASS touch long press pulse [1]
+PASS long press no extra laser [0]
+PASS button btnFire fires [btnFire]
+PASS button btnPulse fires [btnPulse]
+PASS button btnBlade fires [btnBlade]
+PASS move displacement Y [84]
+PASS blur clears joystick
+PASS fireLaser [energy 100->92]
+PASS firePulse
+PASS fireBlade
+PASS toggleLight flips
+PASS darkness alpha off>on [0.94 vs 0.985]
+PASS chest opens on attack
+PASS chest drops items [14->16]
+PASS charging light-off at save [2.01]
+PASS no charging light-on [2.01->2.01]
+PASS keyboard D displacement (stuck joy) [99]
+PASS laser hit enemy [26->12]
+PASS pause wardrobe state [wardrobe]
+PASS resume play [play]
+PASS death result [dead]
+PASS retry play [play]
+PASS win result [win]
+PASS next level 2 play [play/2]
+PASS extra drain rate on [0.011899999999999999]
+PASS tide cooldown >=75 [idle/115]
+PASS overheat cannot relight
+PASS heat bar exists
+PASS exit low batt no instant win
+PASS exitSec accumulates >=3 [3.75]
+PASS pause flag + menu buttons
+PASS enemies frozen paused [0.0,0.0]
+PASS resume unpauses [play]
+PASS tutorial z below buttons [18/60]
+PASS tut collapse btn
+PASS touch UI by device [touch=true disp=none]
+PASS minimap exists explored>=1 [2]
+PASS cooldown display [脉冲
+0.6]
+PASS hurt direction [-2.069179327088916]
+PASS S grade hard [A]
+PASS v18 menu winRule text [🏆 怎么算通关：找到金色出口门 → 关灯站进金圈 → 电量≥0.8% 持续输电3秒（总耗电0.6%]
+PASS v18 tut last step win text [🚪 通关：关灯输电3秒|找到金色出口门，关灯站进金圈，电量≥0.8%时持续输电3秒即通关；开灯或离开金圈进度会衰减。]
+PASS v18 goalTip far [🎯 目标：找到金色出口门（小地图金块）]
+PASS v18 goalTip near [🚪 出口就在附近！关灯（F）站进金圈输电]
+PASS v18 goalTip in circle light [⚠️ 开着灯不能输电，先关灯（F）]
+PASS v18 goalTip low batt [🔋 电量不足0.8%，先去充电桩关灯充电]
+PASS v18 goalTip transmitting [🎯 目标：找到金色出口门（小地图金块）]
+PASS v18 exit bar pct [46.11318468777781 输电进度 1.4 / 3.0 秒]
+PASS v18 talent state [talent]
+PASS v18 dark kept talent [{"darkVisible":true,"darkZ":10,"talentZ":40,"wardrobeZ":40,"resultZ":40,"tutorialZ":18,"state":"talent","kept":true}]
+PASS v18 dark still drawing in talent [1326->1330 tick=16 scenePlayer=true state=talent]
+PASS v18 talent bg deep [rgba(2, 5, 10, 0.78)]
+PASS v18 talent pick resumes [play]
+PASS v18 dark kept wardrobe [{"darkVisible":true,"darkZ":10,"talentZ":40,"wardrobeZ":40,"resultZ":40,"tutorialZ":18,"state":"wardrobe","kept":true}]
+PASS v18 dark kept result + grade rule [{"darkVisible":true,"darkZ":10,"talentZ":40,"wardrobeZ":40,"resultZ":40,"tutorialZ":18,"state":"win","kept":true}]
+PASS v18 tutorial z [18]
+PASS v19 title [余电 v19 · 只剩5%电量]
+PASS v18 exit win batt 0.8 [win batt=0.19 exitSec=3.05]
+PASS v18 exit win batt 1.5 [win batt=0.89 exitSec=3.05]
+PASS v18 exit win batt 3 [win batt=2.39 exitSec=3.05]
+PASS v18 exit win batt 5 [win batt=4.39 exitSec=3.05]
+PASS v18 exit decay leave [0.975]
+PASS v19 stealth A (S raised) [A 60.4 {"batt":25.4,"kill":0,"death":20,"time":15}]
+PASS v19 S combat [S 72.6]
+PASS v18 mediocre not S [B 45.8]
+PASS v18 heatRemain sync [2.9]
+PASS v18 heat hint sec [2.9 vs 2.9]
+PASS v18 heatTxt countdown [🔥 过热散热中 2.9s]
+PASS v18 hurt src angle [{"x":670,"y":2030} 3.141592653589793]
+PASS v18 shadow ok [2]
+PASS v18 flicker low batt [0.11745841564344671]
+PASS v18 level reset [{"lv":3,"ex":1,"es":0,"hl":0,"k":0,"d":0}]
+PASS v18 reset keeps talents/skin
+PASS v19 BGM exists
+PASS v19 bgmState default on [{"enabled":true,"started":true,"mode":"play","filterFreq":3200,"nodesCreated":481,"notesPlayed":25,"heartbeats":24,"chordsPlayed":17,"winPlayed":19,"volume":0.16}]
+PASS v19 bgmBtn in menu [🎵 音乐开]
+PASS v19 bgmBtn after muteBtn
+PASS v19 bgm started after interaction [{"enabled":true,"started":true,"mode":"play","filterFreq":3200,"nodesCreated":496,"notesPlayed":26,"heartbeats":24,"chordsPlayed":18,"winPlayed":19,"volume":0.16}]
+PASS v19 audio nodes created [{"osc":337,"gain":242,"filter":1,"started":337}]
+PASS v19 chords played [18]
+PASS v19 volume moderate [0.16]
+PASS v19 mode play + bright filter [play/3200]
+PASS v19 mode dark muffled [dark/650]
+PASS v19 heartbeat in dark [24->26]
+PASS v19 mode low [low]
+PASS v19 mode charging [charging]
+PASS v19 mode tide tense [tide/5000]
+PASS v19 toggle off
+PASS v19 btn text off [🔇 音乐关]
+PASS v19 no chords while off [18->18]
+PASS v19 toggle on resumes
+PASS v19 btn text on [🎵 音乐开]
+PASS v19 playWin counts [20]
+PASS v19 finishWin plays melody [win 21]
+PASS v19 mode result [dark]
+PASS v19 mode result after tick [result]
+PASS v19 flash exists
+PASS v19 flash fires cost [true batt=4.75 heat=45 cd=6 hit=1]
+PASS v19 flash stuns enemy [2.2]
+PASS v19 flash cooldown blocks
+PASS v19 power default explore [explore]
+PASS v19 power combat atk [1.3 vs 1.3]
+PASS v19 power HUD [⚡电力：战斗（Tab切换）]
+PASS v19 power save light [0.8]
+PASS v19 power key5 silent [silent]
+PASS v19 power Tab cycle [save]
+PASS v19 watcher spawned [watcher]
+PASS v19 watcher frozen lit [frozen vx=0]
+PASS v19 watcher chase back [chase vx=-190]
+PASS v19 watcher unkillable knockback [9999]
+PASS v19 hasLOS exists
+PASS v19 LOS blocked by block
+PASS v19 LOS clear open
+PASS v19 shadow no stun [stun=0 litT=0]
+PASS v19 flash blocked by obstacle [0]
+PASS v19 transmitting no low-batt hint [⚡ 输电中…保持关灯别离开金圈]
+PASS v19 heat recovery hint suppressed [⚡ 输电中…保持关灯别离开金圈]
+PASS v19 heatRemain sync [2.8]
+PASS v19 charge waste prevented [uses=2 acc=1.49]
+PASS v19 grade SSS [SSS 100]
+PASS v19 grade SS [SS 86.8]
+PASS v19 grade rule text
+PASS v19 emergency triggered [true batt=0.09993844074051002]
+PASS v19 emergency overlay+guide [🆘 最后0.1% 9.6s ← 充电桩 67m]
+PASS v19 emergency weapons blocked
+PASS v19 emergency light blocked
+PASS v19 emergency restart at save [false batt=1.282032443054432]
+PASS v19 emergency once only [dead]
+PASS diff L1 protected elite1
+PASS diff L6 jump [{"e":3,"c":1.38}]
+PASS no uncaught errors []
+
+=== 1366x768 round1 phaserOk=true ===
+PASS __game exists
+PASS phaserOk [true]
+PASS initial state menu [menu]
+PASS menu visible computed
+PASS menu position fixed
+PASS v18 version [v19]
+PASS menu keys unified [WASD/方向键/摇杆 移动 · 鼠标瞄准 · F 开关灯 · C 调焦左键点按/J 激光 · 右键/空格/K 脉冲 ·]
+PASS tutorial z below touch buttons [18/60]
+PASS wardrobe 12 skins [12]
+PASS wardrobe visible
+PASS wardrobe change skin [1]
+PASS wardrobe skin back [0]
+PASS after start tutorial/talent/play [tutorial]
+PASS tutorial card visible
+PASS tutorial level 0 enemies 3 [3]
+PASS tutorial map text [移动和静止都会耗电，先规划路线。 16个房间由走廊连通,墙不能穿。]
+PASS tutorial move displacement [84]
+PASS talent choice shown [talent]
+PASS talent cards 3 [3]
+PASS play level1 [play/1]
+PASS enemies ~21 [21]
+PASS 10 enemy types incl watcher [spitter,patrol,chaser,watcher,lightshy,thief,moth,fake,dasher,burst]
+PASS elite 1 [1]
+PASS chests >=7 [7]
+PASS saves 3 [3]
+PASS hud visible
+PASS battery 5 [4.99]
+PASS touchBtns hidden non-coarse [none]
+PASS hud keys hint [左键/J激光 右键/空格脉冲 Shift/Q光刃 F灯 C调焦 · 击杀 0]
+PASS mapInfo 16 rooms [{"rooms":16,"corridor":96,"wallT":28}]
+PASS corridors 24 [24]
+PASS boundary walls 4
+PASS wall visual=collision size [30]
+PASS entities not in walls [0/44]
+PASS dark on alpha .94 [0.94]
+PASS glow on 92 fan>0 [92/425]
+PASS dark off alpha .985 [0.985]
+PASS glow off 78 fan 0 [78]
+PASS nightvision glow 180 [180]
+PASS darkCanvas exists
+PASS darkCanvas fixed z10 pointer-none [fixed/10/none]
+PASS darkCanvas size=viewport*dpr [1366x768]
+PASS darkRT hidden
+PASS dark draw count increments [115]
+PASS focus gears range 430/340/260 x lightRange [[[537.5,0.32],[425,0.55],[325,0.85]]]
+PASS focus gears half .32/.55/.85
+PASS F off fan gone glow small [425->0]
+PASS F on fan back [425]
+PASS C cycles focus [1->2]
+PASS light on drains more [4.9732 vs 4.9972]
+PASS real key d displacement [85]
+PASS real key a displacement [-85]
+PASS real key s displacement [85]
+PASS real key w displacement [-85]
+PASS real key ArrowRight displacement [85]
+PASS overlay pauses movement [0]
+PASS after overlay key moves [85]
+PASS blur stops movement [0]
+PASS after blur key moves [82]
+PASS cannot exit map boundary [41]
+PASS corridor into adjacent room [862 vs 780]
+PASS key F toggles light
+PASS key C cycles focus [1->2]
+PASS key J laser
+PASS key K pulse
+PASS key Space pulse
+PASS key L blade
+PASS key Q blade
+PASS key Shift blade
+PASS mouse left laser aim right [7/0.00]
+PASS mouse right pulse aim down [1.54]
+PASS touch tap laser aim down [1.57]
+PASS touch long press pulse [1]
+PASS long press no extra laser [0]
+PASS button btnFire fires [btnFire]
+PASS button btnPulse fires [btnPulse]
+PASS button btnBlade fires [btnBlade]
+PASS move displacement Y [84]
+PASS blur clears joystick
+PASS fireLaser [energy 100->92]
+PASS firePulse
+PASS fireBlade
+PASS toggleLight flips
+PASS darkness alpha off>on [0.94 vs 0.985]
+PASS chest opens on attack
+PASS chest drops items [11->13]
+PASS charging light-off at save [2.01]
+PASS no charging light-on [2.01->2.01]
+PASS keyboard D displacement (stuck joy) [99]
+PASS laser hit enemy [43->29]
+PASS pause wardrobe state [wardrobe]
+PASS resume play [play]
+PASS death result [dead]
+PASS retry play [play]
+PASS win result [win]
+PASS next level 2 play [play/2]
+PASS extra drain rate on [0.011899999999999999]
+PASS tide cooldown >=75 [idle/115]
+PASS overheat cannot relight
+PASS heat bar exists
+PASS exit low batt no instant win
+PASS exitSec accumulates >=3 [3.75]
+PASS pause flag + menu buttons
+PASS enemies frozen paused [0.0,0.0]
+PASS resume unpauses [play]
+PASS tutorial z below buttons [18/60]
+PASS tut collapse btn
+PASS touch UI by device [touch=true disp=none]
+PASS minimap exists explored>=1 [2]
+PASS cooldown display [脉冲
+0.6]
+PASS hurt direction [2.2839161007188054]
+PASS S grade hard [A]
+PASS v18 menu winRule text [🏆 怎么算通关：找到金色出口门 → 关灯站进金圈 → 电量≥0.8% 持续输电3秒（总耗电0.6%]
+PASS v18 tut last step win text [🚪 通关：关灯输电3秒|找到金色出口门，关灯站进金圈，电量≥0.8%时持续输电3秒即通关；开灯或离开金圈进度会衰减。]
+PASS v18 goalTip far [🎯 目标：找到金色出口门（小地图金块）]
+PASS v18 goalTip near [🚪 出口就在附近！关灯（F）站进金圈输电]
+PASS v18 goalTip in circle light [⚠️ 开着灯不能输电，先关灯（F）]
+PASS v18 goalTip low batt [🔋 电量不足0.8%，先去充电桩关灯充电]
+PASS v18 goalTip transmitting [🎯 目标：找到金色出口门（小地图金块）]
+PASS v18 exit bar pct [45.83509236888883 输电进度 1.4 / 3.0 秒]
+PASS v18 talent state [talent]
+PASS v18 dark kept talent [{"darkVisible":true,"darkZ":10,"talentZ":40,"wardrobeZ":40,"resultZ":40,"tutorialZ":18,"state":"talent","kept":true}]
+PASS v18 dark still drawing in talent [1295->1299 tick=15 scenePlayer=true state=talent]
+PASS v18 talent bg deep [rgba(2, 5, 10, 0.78)]
+PASS v18 talent pick resumes [play]
+PASS v18 dark kept wardrobe [{"darkVisible":true,"darkZ":10,"talentZ":40,"wardrobeZ":40,"resultZ":40,"tutorialZ":18,"state":"wardrobe","kept":true}]
+PASS v18 dark kept result + grade rule [{"darkVisible":true,"darkZ":10,"talentZ":40,"wardrobeZ":40,"resultZ":40,"tutorialZ":18,"state":"win","kept":true}]
+PASS v18 tutorial z [18]
+PASS v19 title [余电 v19 · 只剩5%电量]
+PASS v18 exit win batt 0.8 [win batt=0.19 exitSec=3.05]
+PASS v18 exit win batt 1.5 [win batt=0.89 exitSec=3.05]
+PASS v18 exit win batt 3 [win batt=2.39 exitSec=3.05]
+PASS v18 exit win batt 5 [win batt=4.39 exitSec=3.05]
+PASS v18 exit decay leave [0.975]
+PASS v19 stealth A (S raised) [A 60.4 {"batt":25.4,"kill":0,"death":20,"time":15}]
+PASS v19 S combat [S 72.6]
+PASS v18 mediocre not S [B 45.8]
+PASS v18 heatRemain sync [2.9]
+PASS v18 heat hint sec [2.9 vs 2.9]
+PASS v18 heatTxt countdown [🔥 过热散热中 2.9s]
+PASS v18 hurt src angle [{"x":2537,"y":2030} 3.141592653589793]
+PASS v18 shadow ok [2]
+PASS v18 flicker low batt [0.002534891486459759]
+PASS v18 level reset [{"lv":3,"ex":1,"es":0,"hl":0,"k":0,"d":0}]
+PASS v18 reset keeps talents/skin
+PASS v19 BGM exists
+PASS v19 bgmState default on [{"enabled":true,"started":true,"mode":"play","filterFreq":3200,"nodesCreated":449,"notesPlayed":21,"heartbeats":20,"chordsPlayed":16,"winPlayed":19,"volume":0.16}]
+PASS v19 bgmBtn in menu [🎵 音乐开]
+PASS v19 bgmBtn after muteBtn
+PASS v19 bgm started after interaction [{"enabled":true,"started":true,"mode":"play","filterFreq":3200,"nodesCreated":467,"notesPlayed":23,"heartbeats":20,"chordsPlayed":17,"winPlayed":19,"volume":0.16}]
+PASS v19 audio nodes created [{"osc":319,"gain":231,"filter":1,"started":319}]
+PASS v19 chords played [17]
+PASS v19 volume moderate [0.16]
+PASS v19 mode play + bright filter [play/3200]
+PASS v19 mode dark muffled [dark/650]
+PASS v19 heartbeat in dark [20->22]
+PASS v19 mode low [low]
+PASS v19 mode charging [charging]
+PASS v19 mode tide tense [tide/5000]
+PASS v19 toggle off
+PASS v19 btn text off [🔇 音乐关]
+PASS v19 no chords while off [17->17]
+PASS v19 toggle on resumes
+PASS v19 btn text on [🎵 音乐开]
+PASS v19 playWin counts [20]
+PASS v19 finishWin plays melody [win 21]
+PASS v19 mode result [dark]
+PASS v19 mode result after tick [result]
+PASS v19 flash exists
+PASS v19 flash fires cost [true batt=4.75 heat=45 cd=6 hit=1]
+PASS v19 flash stuns enemy [2.2]
+PASS v19 flash cooldown blocks
+PASS v19 power default explore [explore]
+PASS v19 power combat atk [1.3 vs 1.3]
+PASS v19 power HUD [⚡电力：战斗（Tab切换）]
+PASS v19 power save light [0.9199999999999999]
+PASS v19 power key5 silent [silent]
+PASS v19 power Tab cycle [save]
+PASS v19 watcher spawned [watcher]
+PASS v19 watcher frozen lit [frozen vx=0]
+PASS v19 watcher chase back [chase vx=-190]
+PASS v19 watcher unkillable knockback [9999]
+PASS v19 hasLOS exists
+PASS v19 LOS blocked by block
+PASS v19 LOS clear open
+PASS v19 shadow no stun [stun=0 litT=0]
+PASS v19 flash blocked by obstacle [0]
+PASS v19 transmitting no low-batt hint [⚡ 输电中…保持关灯别离开金圈]
+PASS v19 heat recovery hint suppressed [⚡ 输电中…保持关灯别离开金圈]
+PASS v19 heatRemain sync [2.8]
+PASS v19 charge waste prevented [uses=2 acc=1.49]
+PASS v19 grade SSS [SSS 100]
+PASS v19 grade SS [SS 86.8]
+PASS v19 grade rule text
+PASS v19 emergency triggered [true batt=0.09993833333333334]
+PASS v19 emergency overlay+guide [🆘 最后0.1% 9.6s → 充电桩 72m]
+PASS v19 emergency weapons blocked
+PASS v19 emergency light blocked
+PASS v19 emergency restart at save [false batt=1.2821000000000005]
+PASS v19 emergency once only [dead]
+PASS diff L1 protected elite1
+PASS diff L6 jump [{"e":3,"c":1.38}]
+PASS no uncaught errors []
+
+=== 390x844 round2 phaserOk=true ===
+PASS __game exists
+PASS phaserOk [true]
+PASS initial state menu [menu]
+PASS menu visible computed
+PASS menu position fixed
+PASS v18 version [v19]
+PASS menu keys unified [WASD/方向键/摇杆 移动 · 鼠标瞄准 · F 开关灯 · C 调焦左键点按/J 激光 · 右键/空格/K 脉冲 ·]
+PASS tutorial z below touch buttons [18/60]
+PASS wardrobe 12 skins [12]
+PASS wardrobe visible
+PASS wardrobe change skin [1]
+PASS wardrobe skin back [0]
+PASS after start tutorial/talent/play [tutorial]
+PASS tutorial card visible
+PASS tutorial level 0 enemies 3 [3]
+PASS tutorial map text [移动和静止都会耗电，先规划路线。 16个房间由走廊连通,墙不能穿。]
+PASS tutorial move displacement [84]
+PASS talent choice shown [talent]
+PASS talent cards 3 [3]
+PASS play level1 [play/1]
+PASS enemies ~21 [21]
+PASS 10 enemy types incl watcher [spitter,chaser,lightshy,dasher,moth,thief,patrol,fake,burst,watcher]
+PASS elite 1 [1]
+PASS chests >=7 [7]
+PASS saves 3 [3]
+PASS hud visible
+PASS battery 5 [4.99]
+PASS touchBtns hidden non-coarse [none]
+PASS hud keys hint [左键/J激光 右键/空格脉冲 Shift/Q光刃 F灯 C调焦 · 击杀 0]
+PASS mapInfo 16 rooms [{"rooms":16,"corridor":96,"wallT":28}]
+PASS corridors 24 [24]
+PASS boundary walls 4
+PASS wall visual=collision size [30]
+PASS entities not in walls [0/45]
+PASS dark on alpha .94 [0.94]
+PASS glow on 92 fan>0 [92/425]
+PASS dark off alpha .985 [0.985]
+PASS glow off 78 fan 0 [78]
+PASS nightvision glow 180 [180]
+PASS darkCanvas exists
+PASS darkCanvas fixed z10 pointer-none [fixed/10/none]
+PASS darkCanvas size=viewport*dpr [390x844]
+PASS darkRT hidden
+PASS dark draw count increments [139]
+PASS focus gears range 430/340/260 x lightRange [[[537.5,0.32],[425,0.55],[325,0.85]]]
+PASS focus gears half .32/.55/.85
+PASS F off fan gone glow small [425->0]
+PASS F on fan back [425]
+PASS C cycles focus [1->2]
+PASS light on drains more [4.9736 vs 4.9972]
+PASS real key d displacement [85]
+PASS real key a displacement [-85]
+PASS real key s displacement [82]
+PASS real key w displacement [-85]
+PASS real key ArrowRight displacement [85]
+PASS overlay pauses movement [0]
+PASS after overlay key moves [85]
+PASS blur stops movement [0]
+PASS after blur key moves [79]
+PASS cannot exit map boundary [41]
+PASS corridor into adjacent room [830 vs 780]
+PASS key F toggles light
+PASS key C cycles focus [1->2]
+PASS key J laser
+PASS key K pulse
+PASS key Space pulse
+PASS key L blade
+PASS key Q blade
+PASS key Shift blade
+PASS mouse left laser aim right [7/0.00]
+PASS mouse right pulse aim down [1.51]
+PASS touch tap laser aim down [1.57]
+PASS touch long press pulse [1]
+PASS long press no extra laser [0]
+PASS button btnFire fires [btnFire]
+PASS button btnPulse fires [btnPulse]
+PASS button btnBlade fires [btnBlade]
+PASS move displacement Y [84]
+PASS blur clears joystick
+PASS fireLaser [energy 100->92]
+PASS firePulse
+PASS fireBlade
+PASS toggleLight flips
+PASS darkness alpha off>on [0.94 vs 0.985]
+PASS chest opens on attack
+PASS chest drops items [12->15]
+PASS charging light-off at save [2.01]
+PASS no charging light-on [2.01->2.01]
+PASS keyboard D displacement (stuck joy) [75]
+PASS laser hit enemy [43->29]
+PASS pause wardrobe state [wardrobe]
+PASS resume play [play]
+PASS death result [dead]
+PASS retry play [play]
+PASS win result [win]
+PASS next level 2 play [play/2]
+PASS extra drain rate on [0.011899999999999999]
+PASS tide cooldown >=75 [idle/115]
+PASS overheat cannot relight
+PASS heat bar exists
+PASS exit low batt no instant win
+PASS exitSec accumulates >=3 [3.75]
+PASS pause flag + menu buttons
+PASS enemies frozen paused [0.0,0.0]
+PASS resume unpauses [play]
+PASS tutorial z below buttons [18/60]
+PASS tut collapse btn
+PASS touch UI by device [touch=true disp=none]
+PASS minimap exists explored>=1 [2]
+PASS cooldown display [脉冲
+0.6]
+PASS hurt direction [-0.07676508425593336]
+PASS S grade hard [A]
+PASS v18 menu winRule text [🏆 怎么算通关：找到金色出口门 → 关灯站进金圈 → 电量≥0.8% 持续输电3秒（总耗电0.6%]
+PASS v18 tut last step win text [🚪 通关：关灯输电3秒|找到金色出口门，关灯站进金圈，电量≥0.8%时持续输电3秒即通关；开灯或离开金圈进度会衰减。]
+PASS v18 goalTip far [🎯 目标：找到金色出口门（小地图金块）]
+PASS v18 goalTip near [🚪 出口就在附近！关灯（F）站进金圈输电]
+PASS v18 goalTip in circle light [⚠️ 开着灯不能输电，先关灯（F）]
+PASS v18 goalTip low batt [🔋 电量不足0.8%，先去充电桩关灯充电]
+PASS v18 goalTip transmitting [🎯 目标：找到金色出口门（小地图金块）]
+PASS v18 exit bar pct [46.114147833333476 输电进度 1.4 / 3.0 秒]
+PASS v18 talent state [talent]
+PASS v18 dark kept talent [{"darkVisible":true,"darkZ":10,"talentZ":40,"wardrobeZ":40,"resultZ":40,"tutorialZ":18,"state":"talent","kept":true}]
+PASS v18 dark still drawing in talent [1302->1307 tick=16 scenePlayer=true state=talent]
+PASS v18 talent bg deep [rgba(2, 5, 10, 0.78)]
+PASS v18 talent pick resumes [play]
+PASS v18 dark kept wardrobe [{"darkVisible":true,"darkZ":10,"talentZ":40,"wardrobeZ":40,"resultZ":40,"tutorialZ":18,"state":"wardrobe","kept":true}]
+PASS v18 dark kept result + grade rule [{"darkVisible":true,"darkZ":10,"talentZ":40,"wardrobeZ":40,"resultZ":40,"tutorialZ":18,"state":"win","kept":true}]
+PASS v18 tutorial z [18]
+PASS v19 title [余电 v19 · 只剩5%电量]
+PASS v18 exit win batt 0.8 [win batt=0.19 exitSec=3.05]
+PASS v18 exit win batt 1.5 [win batt=0.89 exitSec=3.05]
+PASS v18 exit win batt 3 [win batt=2.39 exitSec=3.05]
+PASS v18 exit win batt 5 [win batt=4.39 exitSec=3.05]
+PASS v18 exit decay leave [0.975]
+PASS v19 stealth A (S raised) [A 60.4 {"batt":25.4,"kill":0,"death":20,"time":15}]
+PASS v19 S combat [S 72.6]
+PASS v18 mediocre not S [B 45.8]
+PASS v18 heatRemain sync [2.9]
+PASS v18 heat hint sec [2.9 vs 2.9]
+PASS v18 heatTxt countdown [🔥 过热散热中 2.9s]
+PASS v18 hurt src angle [{"x":2537,"y":2030} 3.141592653589793]
+PASS v18 shadow ok [2]
+PASS v18 flicker low batt [0.14923892765672805]
+PASS v18 level reset [{"lv":3,"ex":1,"es":0,"hl":0,"k":0,"d":0}]
+PASS v18 reset keeps talents/skin
+PASS v19 BGM exists
+PASS v19 bgmState default on [{"enabled":true,"started":true,"mode":"play","filterFreq":3200,"nodesCreated":478,"notesPlayed":24,"heartbeats":24,"chordsPlayed":17,"winPlayed":19,"volume":0.16}]
+PASS v19 bgmBtn in menu [🎵 音乐开]
+PASS v19 bgmBtn after muteBtn
+PASS v19 bgm started after interaction [{"enabled":true,"started":true,"mode":"play","filterFreq":3200,"nodesCreated":493,"notesPlayed":25,"heartbeats":24,"chordsPlayed":18,"winPlayed":19,"volume":0.16}]
+PASS v19 audio nodes created [{"osc":333,"gain":239,"filter":1,"started":333}]
+PASS v19 chords played [18]
+PASS v19 volume moderate [0.16]
+PASS v19 mode play + bright filter [play/3200]
+PASS v19 mode dark muffled [dark/650]
+PASS v19 heartbeat in dark [24->26]
+PASS v19 mode low [low]
+PASS v19 mode charging [charging]
+PASS v19 mode tide tense [tide/5000]
+PASS v19 toggle off
+PASS v19 btn text off [🔇 音乐关]
+PASS v19 no chords while off [18->18]
+PASS v19 toggle on resumes
+PASS v19 btn text on [🎵 音乐开]
+PASS v19 playWin counts [20]
+PASS v19 finishWin plays melody [win 21]
+PASS v19 mode result [dark]
+PASS v19 mode result after tick [result]
+PASS v19 flash exists
+PASS v19 flash fires cost [true batt=4.75 heat=45 cd=6 hit=1]
+PASS v19 flash stuns enemy [2.2]
+PASS v19 flash cooldown blocks
+PASS v19 power default explore [explore]
+PASS v19 power combat atk [1.3 vs 1.3]
+PASS v19 power HUD [⚡电力：战斗（Tab切换）]
+PASS v19 power save light [0.9199999999999999]
+PASS v19 power key5 silent [silent]
+PASS v19 power Tab cycle [save]
+PASS v19 watcher spawned [watcher]
+PASS v19 watcher frozen lit [frozen vx=0]
+PASS v19 watcher chase back [chase vx=190]
+PASS v19 watcher unkillable knockback [9999]
+PASS v19 hasLOS exists
+PASS v19 LOS blocked by block
+PASS v19 LOS clear open
+PASS v19 shadow no stun [stun=0 litT=0]
+PASS v19 flash blocked by obstacle [0]
+PASS v19 transmitting no low-batt hint [⚡ 输电中…保持关灯别离开金圈]
+PASS v19 heat recovery hint suppressed [⚡ 输电中…保持关灯别离开金圈]
+PASS v19 heatRemain sync [2.8]
+PASS v19 charge waste prevented [uses=2 acc=1.49]
+PASS v19 grade SSS [SSS 100]
+PASS v19 grade SS [SS 86.8]
+PASS v19 grade rule text
+PASS v19 emergency triggered [true batt=0.09993837942115001]
+PASS v19 emergency overlay+guide [🆘 最后0.1% 9.6s ← 充电桩 48m]
+PASS v19 emergency weapons blocked
+PASS v19 emergency light blocked
+PASS v19 emergency restart at save [false batt=1.2820938640923003]
+PASS v19 emergency once only [dead]
+PASS diff L1 protected elite1
+PASS diff L6 jump [{"e":3,"c":1.38}]
+PASS no uncaught errors []
+
+=== 768x1024 round2 phaserOk=true ===
+PASS __game exists
+PASS phaserOk [true]
+PASS initial state menu [menu]
+PASS menu visible computed
+PASS menu position fixed
+PASS v18 version [v19]
+PASS menu keys unified [WASD/方向键/摇杆 移动 · 鼠标瞄准 · F 开关灯 · C 调焦左键点按/J 激光 · 右键/空格/K 脉冲 ·]
+PASS tutorial z below touch buttons [18/60]
+PASS wardrobe 12 skins [12]
+PASS wardrobe visible
+PASS wardrobe change skin [1]
+PASS wardrobe skin back [0]
+PASS after start tutorial/talent/play [tutorial]
+PASS tutorial card visible
+PASS tutorial level 0 enemies 3 [3]
+PASS tutorial map text [移动和静止都会耗电，先规划路线。 16个房间由走廊连通,墙不能穿。]
+PASS tutorial move displacement [84]
+PASS talent choice shown [talent]
+PASS talent cards 3 [3]
+PASS play level1 [play/1]
+PASS enemies ~21 [21]
+PASS 10 enemy types incl watcher [moth,fake,dasher,patrol,watcher,spitter,lightshy,chaser,burst,thief]
+PASS elite 1 [1]
+PASS chests >=7 [8]
+PASS saves 3 [3]
+PASS hud visible
+PASS battery 5 [4.99]
+PASS touchBtns hidden non-coarse [none]
+PASS hud keys hint [左键/J激光 右键/空格脉冲 Shift/Q光刃 F灯 C调焦 · 击杀 0]
+PASS mapInfo 16 rooms [{"rooms":16,"corridor":96,"wallT":28}]
+PASS corridors 24 [24]
+PASS boundary walls 4
+PASS wall visual=collision size [30]
+PASS entities not in walls [0/48]
+PASS dark on alpha .94 [0.94]
+PASS glow on 92 fan>0 [92/425]
+PASS dark off alpha .985 [0.985]
+PASS glow off 78 fan 0 [78]
+PASS nightvision glow 180 [180]
+PASS darkCanvas exists
+PASS darkCanvas fixed z10 pointer-none [fixed/10/none]
+PASS darkCanvas size=viewport*dpr [768x1024]
+PASS darkRT hidden
+PASS dark draw count increments [139]
+PASS focus gears range 430/340/260 x lightRange [[[537.5,0.32],[425,0.55],[325,0.85]]]
+PASS focus gears half .32/.55/.85
+PASS F off fan gone glow small [425->0]
+PASS F on fan back [425]
+PASS C cycles focus [1->2]
+PASS light on drains more [4.9731 vs 4.9972]
+PASS real key d displacement [92]
+PASS real key a displacement [-89]
+PASS real key s displacement [92]
+PASS real key w displacement [-95]
+PASS real key ArrowRight displacement [92]
+PASS overlay pauses movement [0]
+PASS after overlay key moves [95]
+PASS blur stops movement [0]
+PASS after blur key moves [89]
+PASS cannot exit map boundary [41]
+PASS corridor into adjacent room [838 vs 780]
+PASS key F toggles light
+PASS key C cycles focus [1->2]
+PASS key J laser
+PASS key K pulse
+PASS key Space pulse
+PASS key L blade
+PASS key Q blade
+PASS key Shift blade
+PASS mouse left laser aim right [7/0.00]
+PASS mouse right pulse aim down [1.57]
+PASS touch tap laser aim down [1.57]
+PASS touch long press pulse [1]
+PASS long press no extra laser [0]
+PASS button btnFire fires [btnFire]
+PASS button btnPulse fires [btnPulse]
+PASS button btnBlade fires [btnBlade]
+PASS move displacement Y [84]
+PASS blur clears joystick
+PASS fireLaser [energy 100->92]
+PASS firePulse
+PASS fireBlade
+PASS toggleLight flips
+PASS darkness alpha off>on [0.94 vs 0.985]
+PASS chest opens on attack
+PASS chest drops items [14->16]
+PASS charging light-off at save [2.01]
+PASS no charging light-on [2.01->2.01]
+PASS keyboard D displacement (stuck joy) [49]
+PASS laser hit enemy [25->11]
+PASS pause wardrobe state [wardrobe]
+PASS resume play [play]
+PASS death result [dead]
+PASS retry play [play]
+PASS win result [win]
+PASS next level 2 play [play/2]
+PASS extra drain rate on [0.011899999999999999]
+PASS tide cooldown >=75 [idle/115]
+PASS overheat cannot relight
+PASS heat bar exists
+PASS exit low batt no instant win
+PASS exitSec accumulates >=3 [3.75]
+PASS pause flag + menu buttons
+PASS enemies frozen paused [0.0,0.0]
+PASS resume unpauses [play]
+PASS tutorial z below buttons [18/60]
+PASS tut collapse btn
+PASS touch UI by device [touch=true disp=none]
+PASS minimap exists explored>=1 [2]
+PASS cooldown display [脉冲
+0.6]
+PASS hurt direction [1.974469487673984]
+PASS S grade hard [A]
+PASS v18 menu winRule text [🏆 怎么算通关：找到金色出口门 → 关灯站进金圈 → 电量≥0.8% 持续输电3秒（总耗电0.6%]
+PASS v18 tut last step win text [🚪 通关：关灯输电3秒|找到金色出口门，关灯站进金圈，电量≥0.8%时持续输电3秒即通关；开灯或离开金圈进度会衰减。]
+PASS v18 goalTip far [🎯 目标：找到金色出口门（小地图金块）]
+PASS v18 goalTip near [🚪 出口就在附近！关灯（F）站进金圈输电]
+PASS v18 goalTip in circle light [⚠️ 开着灯不能输电，先关灯（F）]
+PASS v18 goalTip low batt [🔋 电量不足0.8%，先去充电桩关灯充电]
+PASS v18 goalTip transmitting [🎯 目标：找到金色出口门（小地图金块）]
+PASS v18 exit bar pct [46.136385012222206 输电进度 1.4 / 3.0 秒]
+PASS v18 talent state [talent]
+PASS v18 dark kept talent [{"darkVisible":true,"darkZ":10,"talentZ":40,"wardrobeZ":40,"resultZ":40,"tutorialZ":18,"state":"talent","kept":true}]
+PASS v18 dark still drawing in talent [1315->1319 tick=16 scenePlayer=true state=talent]
+PASS v18 talent bg deep [rgba(2, 5, 10, 0.78)]
+PASS v18 talent pick resumes [play]
+PASS v18 dark kept wardrobe [{"darkVisible":true,"darkZ":10,"talentZ":40,"wardrobeZ":40,"resultZ":40,"tutorialZ":18,"state":"wardrobe","kept":true}]
+PASS v18 dark kept result + grade rule [{"darkVisible":true,"darkZ":10,"talentZ":40,"wardrobeZ":40,"resultZ":40,"tutorialZ":18,"state":"win","kept":true}]
+PASS v18 tutorial z [18]
+PASS v19 title [余电 v19 · 只剩5%电量]
+PASS v18 exit win batt 0.8 [win batt=0.19 exitSec=3.05]
+PASS v18 exit win batt 1.5 [win batt=0.89 exitSec=3.05]
+PASS v18 exit win batt 3 [win batt=2.39 exitSec=3.05]
+PASS v18 exit win batt 5 [win batt=4.39 exitSec=3.05]
+PASS v18 exit decay leave [0.975]
+PASS v19 stealth A (S raised) [A 60.4 {"batt":25.4,"kill":0,"death":20,"time":15}]
+PASS v19 S combat [S 72.6]
+PASS v18 mediocre not S [B 45.8]
+PASS v18 heatRemain sync [2.9]
+PASS v18 heat hint sec [2.9 vs 2.9]
+PASS v18 heatTxt countdown [🔥 过热散热中 2.9s]
+PASS v18 hurt src angle [{"x":2537,"y":2030} 3.141592653589793]
+PASS v18 shadow ok [3]
+PASS v18 flicker low batt [0.07509725850251049]
+PASS v18 level reset [{"lv":3,"ex":1,"es":0,"hl":0,"k":0,"d":0}]
+PASS v18 reset keeps talents/skin
+PASS v19 BGM exists
+PASS v19 bgmState default on [{"enabled":true,"started":true,"mode":"play","filterFreq":3200,"nodesCreated":484,"notesPlayed":26,"heartbeats":24,"chordsPlayed":17,"winPlayed":19,"volume":0.16}]
+PASS v19 bgmBtn in menu [🎵 音乐开]
+PASS v19 bgmBtn after muteBtn
+PASS v19 bgm started after interaction [{"enabled":true,"started":true,"mode":"play","filterFreq":3200,"nodesCreated":502,"notesPlayed":28,"heartbeats":24,"chordsPlayed":18,"winPlayed":19,"volume":0.16}]
+PASS v19 audio nodes created [{"osc":339,"gain":242,"filter":1,"started":339}]
+PASS v19 chords played [18]
+PASS v19 volume moderate [0.16]
+PASS v19 mode play + bright filter [play/3200]
+PASS v19 mode dark muffled [dark/650]
+PASS v19 heartbeat in dark [24->26]
+PASS v19 mode low [low]
+PASS v19 mode charging [charging]
+PASS v19 mode tide tense [tide/5000]
+PASS v19 toggle off
+PASS v19 btn text off [🔇 音乐关]
+PASS v19 no chords while off [18->18]
+PASS v19 toggle on resumes
+PASS v19 btn text on [🎵 音乐开]
+PASS v19 playWin counts [20]
+PASS v19 finishWin plays melody [win 21]
+PASS v19 mode result [dark]
+PASS v19 mode result after tick [result]
+PASS v19 flash exists
+PASS v19 flash fires cost [true batt=4.75 heat=45 cd=6 hit=1]
+PASS v19 flash stuns enemy [2.2]
+PASS v19 flash cooldown blocks
+PASS v19 power default explore [explore]
+PASS v19 power combat atk [1.3 vs 1.3]
+PASS v19 power HUD [⚡电力：战斗（Tab切换）]
+PASS v19 power save light [0.8]
+PASS v19 power key5 silent [silent]
+PASS v19 power Tab cycle [save]
+PASS v19 watcher spawned [watcher]
+PASS v19 watcher frozen lit [frozen vx=0]
+PASS v19 watcher chase back [chase vx=-190]
+PASS v19 watcher unkillable knockback [9999]
+PASS v19 hasLOS exists
+PASS v19 LOS blocked by block
+PASS v19 LOS clear open
+PASS v19 shadow no stun [stun=0 litT=0]
+PASS v19 flash blocked by obstacle [0]
+PASS v19 transmitting no low-batt hint [⚡ 输电中…保持关灯别离开金圈]
+PASS v19 heat recovery hint suppressed [⚡ 输电中…保持关灯别离开金圈]
+PASS v19 heatRemain sync [2.8]
+PASS v19 charge waste prevented [uses=2 acc=1.49]
+PASS v19 grade SSS [SSS 100]
+PASS v19 grade SS [SS 86.8]
+PASS v19 grade rule text
+PASS v19 emergency triggered [true batt=0.1]
+PASS v19 emergency overlay+guide [🆘 最后0.1% 9.6s ↗ 充电桩 83m]
+PASS v19 emergency weapons blocked
+PASS v19 emergency light blocked
+PASS v19 emergency restart at save [false batt=1.2821974484380207]
+PASS v19 emergency once only [dead]
+PASS diff L1 protected elite1
+PASS diff L6 jump [{"e":3,"c":1.38}]
+PASS no uncaught errors []
+
+=== 1366x768 round2 phaserOk=true ===
+PASS __game exists
+PASS phaserOk [true]
+PASS initial state menu [menu]
+PASS menu visible computed
+PASS menu position fixed
+PASS v18 version [v19]
+PASS menu keys unified [WASD/方向键/摇杆 移动 · 鼠标瞄准 · F 开关灯 · C 调焦左键点按/J 激光 · 右键/空格/K 脉冲 ·]
+PASS tutorial z below touch buttons [18/60]
+PASS wardrobe 12 skins [12]
+PASS wardrobe visible
+PASS wardrobe change skin [1]
+PASS wardrobe skin back [0]
+PASS after start tutorial/talent/play [tutorial]
+PASS tutorial card visible
+PASS tutorial level 0 enemies 3 [3]
+PASS tutorial map text [移动和静止都会耗电，先规划路线。 16个房间由走廊连通,墙不能穿。]
+PASS tutorial move displacement [84]
+PASS talent choice shown [talent]
+PASS talent cards 3 [3]
+PASS play level1 [play/1]
+PASS enemies ~21 [21]
+PASS 10 enemy types incl watcher [dasher,patrol,moth,fake,chaser,thief,lightshy,watcher,spitter,burst]
+PASS elite 1 [1]
+PASS chests >=7 [9]
+PASS saves 3 [3]
+PASS hud visible
+PASS battery 5 [4.99]
+PASS touchBtns hidden non-coarse [none]
+PASS hud keys hint [左键/J激光 右键/空格脉冲 Shift/Q光刃 F灯 C调焦 · 击杀 0]
+PASS mapInfo 16 rooms [{"rooms":16,"corridor":96,"wallT":28}]
+PASS corridors 24 [24]
+PASS boundary walls 4
+PASS wall visual=collision size [30]
+PASS entities not in walls [0/47]
+PASS dark on alpha .94 [0.94]
+PASS glow on 92 fan>0 [92/425]
+PASS dark off alpha .985 [0.985]
+PASS glow off 78 fan 0 [78]
+PASS nightvision glow 180 [180]
+PASS darkCanvas exists
+PASS darkCanvas fixed z10 pointer-none [fixed/10/none]
+PASS darkCanvas size=viewport*dpr [1366x768]
+PASS darkRT hidden
+PASS dark draw count increments [138]
+PASS focus gears range 430/340/260 x lightRange [[[537.5,0.32],[425,0.55],[325,0.85]]]
+PASS focus gears half .32/.55/.85
+PASS F off fan gone glow small [425->0]
+PASS F on fan back [425]
+PASS C cycles focus [1->2]
+PASS light on drains more [4.9736 vs 4.9972]
+PASS real key d displacement [92]
+PASS real key a displacement [-92]
+PASS real key s displacement [89]
+PASS real key w displacement [-89]
+PASS real key ArrowRight displacement [89]
+PASS overlay pauses movement [0]
+PASS after overlay key moves [92]
+PASS blur stops movement [0]
+PASS after blur key moves [73]
+PASS cannot exit map boundary [41]
+PASS corridor into adjacent room [831 vs 780]
+PASS key F toggles light
+PASS key C cycles focus [1->2]
+PASS key J laser
+PASS key K pulse
+PASS key Space pulse
+PASS key L blade
+PASS key Q blade
+PASS key Shift blade
+PASS mouse left laser aim right [7/0.00]
+PASS mouse right pulse aim down [1.53]
+PASS touch tap laser aim down [1.57]
+PASS touch long press pulse [1]
+PASS long press no extra laser [0]
+PASS button btnFire fires [btnFire]
+PASS button btnPulse fires [btnPulse]
+PASS button btnBlade fires [btnBlade]
+PASS move displacement Y [84]
+PASS blur clears joystick
+PASS fireLaser [energy 100->92]
+PASS firePulse
+PASS fireBlade
+PASS toggleLight flips
+PASS darkness alpha off>on [0.94 vs 0.985]
+PASS chest opens on attack
+PASS chest drops items [12->14]
+PASS charging light-off at save [2.01]
+PASS no charging light-on [2.01->2.01]
+PASS keyboard D displacement (stuck joy) [105]
+PASS laser hit enemy [47->33]
+PASS pause wardrobe state [wardrobe]
+PASS resume play [play]
+PASS death result [dead]
+PASS retry play [play]
+PASS win result [win]
+PASS next level 2 play [play/2]
+PASS extra drain rate on [0.011899999999999999]
+PASS tide cooldown >=75 [idle/115]
+PASS overheat cannot relight
+PASS heat bar exists
+PASS exit low batt no instant win
+PASS exitSec accumulates >=3 [3.75]
+PASS pause flag + menu buttons
+PASS enemies frozen paused [0.0,0.0]
+PASS resume unpauses [play]
+PASS tutorial z below buttons [18/60]
+PASS tut collapse btn
+PASS touch UI by device [touch=true disp=none]
+PASS minimap exists explored>=1 [2]
+PASS cooldown display [脉冲
+0.7]
+PASS hurt direction [0.4373625210352603]
+PASS S grade hard [A]
+PASS v18 menu winRule text [🏆 怎么算通关：找到金色出口门 → 关灯站进金圈 → 电量≥0.8% 持续输电3秒（总耗电0.6%]
+PASS v18 tut last step win text [🚪 通关：关灯输电3秒|找到金色出口门，关灯站进金圈，电量≥0.8%时持续输电3秒即通关；开灯或离开金圈进度会衰减。]
+PASS v18 goalTip far [🎯 目标：找到金色出口门（小地图金块）]
+PASS v18 goalTip near [🚪 出口就在附近！关灯（F）站进金圈输电]
+PASS v18 goalTip in circle light [⚠️ 开着灯不能输电，先关灯（F）]
+PASS v18 goalTip low batt [🔋 电量不足0.8%，先去充电桩关灯充电]
+PASS v18 goalTip transmitting [🎯 目标：找到金色出口门（小地图金块）]
+PASS v18 exit bar pct [47.777777777777786 输电进度 1.4 / 3.0 秒]
+PASS v18 talent state [talent]
+PASS v18 dark kept talent [{"darkVisible":true,"darkZ":10,"talentZ":40,"wardrobeZ":40,"resultZ":40,"tutorialZ":18,"state":"talent","kept":true}]
+PASS v18 dark still drawing in talent [1162->1166 tick=15 scenePlayer=true state=talent]
+PASS v18 talent bg deep [rgba(2, 5, 10, 0.78)]
+PASS v18 talent pick resumes [play]
+PASS v18 dark kept wardrobe [{"darkVisible":true,"darkZ":10,"talentZ":40,"wardrobeZ":40,"resultZ":40,"tutorialZ":18,"state":"wardrobe","kept":true}]
+PASS v18 dark kept result + grade rule [{"darkVisible":true,"darkZ":10,"talentZ":40,"wardrobeZ":40,"resultZ":40,"tutorialZ":18,"state":"win","kept":true}]
+PASS v18 tutorial z [18]
+PASS v19 title [余电 v19 · 只剩5%电量]
+PASS v18 exit win batt 0.8 [win batt=0.19 exitSec=3.05]
+PASS v18 exit win batt 1.5 [win batt=0.89 exitSec=3.05]
+PASS v18 exit win batt 3 [win batt=2.39 exitSec=3.05]
+PASS v18 exit win batt 5 [win batt=4.39 exitSec=3.05]
+PASS v18 exit decay leave [0.975]
+PASS v19 stealth A (S raised) [A 60.4 {"batt":25.4,"kill":0,"death":20,"time":15}]
+PASS v19 S combat [S 72.6]
+PASS v18 mediocre not S [B 45.8]
+PASS v18 heatRemain sync [3]
+PASS v18 heat hint sec [3 vs 3]
+PASS v18 heatTxt countdown [🔥 过热散热中 3.0s]
+PASS v18 hurt src angle [{"x":670,"y":320} 3.141592653589793]
+PASS v18 shadow ok [2]
+PASS v18 flicker low batt [0.1956893048199913]
+PASS v18 level reset [{"lv":3,"ex":1,"es":0,"hl":0,"k":0,"d":0}]
+PASS v18 reset keeps talents/skin
+PASS v19 BGM exists
+PASS v19 bgmState default on [{"enabled":true,"started":true,"mode":"low","filterFreq":900,"nodesCreated":474,"notesPlayed":24,"heartbeats":22,"chordsPlayed":17,"winPlayed":19,"volume":0.16}]
+PASS v19 bgmBtn in menu [🎵 音乐开]
+PASS v19 bgmBtn after muteBtn
+PASS v19 bgm started after interaction [{"enabled":true,"started":true,"mode":"play","filterFreq":3200,"nodesCreated":489,"notesPlayed":25,"heartbeats":22,"chordsPlayed":18,"winPlayed":19,"volume":0.16}]
+PASS v19 audio nodes created [{"osc":330,"gain":236,"filter":1,"started":330}]
+PASS v19 chords played [18]
+PASS v19 volume moderate [0.16]
+PASS v19 mode play + bright filter [play/3200]
+PASS v19 mode dark muffled [dark/650]
+PASS v19 heartbeat in dark [22->24]
+PASS v19 mode low [low]
+PASS v19 mode charging [charging]
+PASS v19 mode tide tense [tide/5000]
+PASS v19 toggle off
+PASS v19 btn text off [🔇 音乐关]
+PASS v19 no chords while off [18->18]
+PASS v19 toggle on resumes
+PASS v19 btn text on [🎵 音乐开]
+PASS v19 playWin counts [20]
+PASS v19 finishWin plays melody [win 21]
+PASS v19 mode result [dark]
+PASS v19 mode result after tick [result]
+PASS v19 flash exists
+PASS v19 flash fires cost [true batt=4.75 heat=45 cd=6 hit=1]
+PASS v19 flash stuns enemy [2.2]
+PASS v19 flash cooldown blocks
+PASS v19 power default explore [explore]
+PASS v19 power combat atk [1.3 vs 1.3]
+PASS v19 power HUD [⚡电力：战斗（Tab切换）]
+PASS v19 power save light [0.8]
+PASS v19 power key5 silent [silent]
+PASS v19 power Tab cycle [save]
+PASS v19 watcher spawned [watcher]
+PASS v19 watcher frozen lit [frozen vx=0]
+PASS v19 watcher chase back [chase vx=-190]
+PASS v19 watcher unkillable knockback [9999]
+PASS v19 hasLOS exists
+PASS v19 LOS blocked by block
+PASS v19 LOS clear open
+PASS v19 shadow no stun [stun=0 litT=0]
+PASS v19 flash blocked by obstacle [0]
+PASS v19 transmitting no low-batt hint [⚡ 输电中…保持关灯别离开金圈]
+PASS v19 heat recovery hint suppressed [⚡ 输电中…保持关灯别离开金圈]
+PASS v19 heatRemain sync [2.8]
+PASS v19 charge waste prevented [uses=2 acc=1.49]
+PASS v19 grade SSS [SSS 100]
+PASS v19 grade SS [SS 86.8]
+PASS v19 grade rule text
+PASS v19 emergency triggered [true batt=0.09987666666666667]
+PASS v19 emergency overlay+guide [🆘 最后0.1% 9.6s ↗ 充电桩 50m]
+PASS v19 emergency weapons blocked
+PASS v19 emergency light blocked
+PASS v19 emergency restart at save [false batt=1.2821000000000005]
+PASS v19 emergency once only [dead]
+PASS diff L1 protected elite1
+PASS diff L6 jump [{"e":3,"c":1.38}]
+PASS no uncaught errors []
+
+TOTAL 1218 checks, PASS 1218, FAIL 0

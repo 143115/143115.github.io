@@ -1,0 +1,28 @@
+只输出一段可直接拼进现有单文件 Phaser 游戏的 JavaScript，不要解释、不要 markdown 围栏。代码在 bootGame() 之前执行。全局已有：G（window.G，字段 state/battery/hp/hpMax/energy/heat/overheated/heatLock/heatRemain/lightOn/px/py/data{exit,saves[]}/saves[]/scene/tutorial/kills/deaths/time/exitSec/transmitting/charging/goalText/lastGrade/lastScore/scoreParts）、el(id)、setHint(t)、setBanner(t)、sfx(name)、doDeath()、showResult(win)、startLevel(n)、GameScene 原型 update/updateSystems。充电桩 save 结构 {x,y,active,uses,acc}，充电在 updateSystems 内：关灯站桩 56px 内每秒 +0.25 电，acc 累计 1.5 消耗 uses 一次。
+全程 IIFE + try/catch，防重复 G._v19d，jsdom 不报错。不要声明 var G，直接用全局 G。包装函数都要防重复标记。
+
+实现：
+
+一、紧急备用电源「最后0.1%」
+- G.emergencyUsed=false、G.emergencyActive=false、G.emergencyT=0 初始化。
+- interval 40ms 检查：state==='play' 且 !tutorial 且 hp>0 且 battery<=0.001 且 !emergencyUsed 且 !emergencyActive 时触发：emergencyUsed=true，emergencyActive=true，emergencyT=10，battery=0.1，lightOn=false，sfx('warn')，setBanner('🆘 最后0.1%！10秒内到充电桩重启')，红屏 overlay div#emergencyOverlay（fixed 全屏 background radial-gradient 或 rgba(255,0,0,.28)，pointer-events none，zIndex 54，display block）+ 引导 div#emergencyGuide（fixed top:120px 居中 zIndex 66 红字）显示最近充电桩方向箭头（按角度选 ↑↗→↘↓↙←↖）和距离米数（px/10 取整），每 tick 更新，文字含「最后0.1%」和剩余秒数一位小数。
+- 激活期间：battery 钉在 0.1（tick 里若 battery<0.1 设回 0.1，若 >0.1 且未到桩也压回 0.1）；emergencyT 按真实时间递减（interval 40ms 减 0.04）；lightOn 保持 false。
+- 禁用武器与手电：包装 window.fireLaser/firePulse/fireBlade/toggleLight/flashBurst（存在才包，标记 __v19d）：emergencyActive 时 setHint('🆘 备用电源：武器与手电离线') 并 return false。
+- 到桩重启：任一 save 距离 <56 时：emergencyActive=false，battery=max(battery,1.2)，hp=min(hpMax,hp+20)，energy=max(energy,50)，overlay/guide 隐藏，setBanner('')，setHint('🔌 重启成功！电量恢复到1.2%')，sfx('charge')，G.emergencyRestarts=(G.emergencyRestarts||0)+1。
+- 超时：emergencyT<=0 时 emergencyActive=false，overlay 隐藏，battery=0，调用 doDeath()。
+- startLevel 包装：每关重置 emergencyUsed=false、emergencyActive=false、emergencyT=0、overlay 隐藏。
+
+二、输电提示矛盾修复
+- wrap GameScene.prototype.update（标记 __v19d）：原 update 后，若 state==='play' 且 exitSec>0 且 !lightOn 且距 exit<74：G.transmitting=true；goalTip 元素与 G.goalText 设为 '⚡ 输电中…保持关灯别离开金圈'（即使 battery<0.8 也不显示电量不足）；hint 元素若含「电量不足」则改为输电中文字。
+
+三、过热提示同步
+- 包装 setHint（window.setHint 或全局，标记）：文本含「灯光已恢复」或「过热恢复」且 (heatLock>0.1 或 overheated) 时拦截不显示，return；其余正常。
+- interval 100ms：G.heatRemain = overheated ? max(heatLock||0, max(0,(heat-40)/22)) 取一位小数 : 0；heatTxt 元素存在时同步文字 '🔥 过热散热中 X.Xs' 与显隐（overheated 显示否则隐藏）。
+
+四、充电桩不浪费
+- wrap GameScene.prototype.updateSystems（标记 __v19d）：调用前快照 saves 的 uses/acc；调用后若 battery>=4.99 且 hp>=hpMax-0.01 且 energy>=99 且玩家在任一 save 56px 内且 !lightOn：恢复快照 uses/acc，G.charging=false，G.chargeWastePrevented=(G.chargeWastePrevented||0)+1，setHint('已满电满血，不消耗充电次数')（hint 节流：同一秒内不重复设，用时间戳）。
+
+五、评分 SS/SSS，S 门槛上调
+- 包装 showResult（标记 __v19d，在已有包装之外再包一层）：原函数后若 win（arguments[0] 为真）：按公式 total=剩余电量/5*40 + min(kills,6)/6*25 + (deaths==0?20:max(0,20-deaths*8)) + (time<=90?15:time<=180?10:time<=300?5:0)，一位小数；等级 SSS>=92、SS>=82、S>=68、A>=52、B>=38、否则 C。写 G.lastScore、G.lastGrade、G.scoreParts{batt,kill,death,time}（各项一位小数）。resultBody innerHTML 里把第一个 <b>...</b> 换成新等级，并确保含规则文字「SSS≥92 SS≥82 S≥68」（已有则不重复加）。
+- 菜单 winRule 元素若存在，把其中评级说明更新为含 SSS/SS/S 新门槛（interval 1s 检查一次或 showMenu 包装时更新，简单 interval 即可，文本含「SSS≥92」后不再改）。
+代码 10000 字符以内。只输出代码。
