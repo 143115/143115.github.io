@@ -1,0 +1,11 @@
+
+【本段:修复段1 全局/DOM】只输出JS紧凑。本段在bootGame()调用前执行,覆盖前面同名function声明(同名function后定义生效,直接重写函数)。
+1)var GRID=4;window.G=G;G.SKINS=SKINS;ETYPES规范化:keys=['chaser','patrol','lightshy','spitter','dasher','burst','moth','fake','thief'],ETYPES是数组(元素含中文name),逐个entry.cn=entry.name,entry.name=key,ETYPES[key]=entry。
+2)注入style:.talentCard .ticon{font-size:44px}.talentCard .tnm{font-weight:700}.talentCard .tds{font-size:12px;color:#bbb;text-align:center}.talentCard .tlv{color:#8fd3ff;font-size:13px}#tutDots .dot{width:8px;height:8px;border-radius:50%;background:#25454f;display:block}#tutDots .dot.on{background:#3ef;box-shadow:0 0 8px #3ef}
+3)重写setBanner(t):空隐藏否则显示。重写applyMods():mods按契约,nvR=[78,108,142,180][nvLv],nvA=[.55,.68,.8,.9][nvLv]。
+4)包装diffFor:var _diffFor0=diffFor;diffFor=function(n){var d=_diffFor0(Math.max(1,n|0));d.level=n;d.protected=n<=5;return d};注意function声明覆盖后赋值给diffFor名字可写?diffFor是function声明,赋值合法。
+5)包装genLevelData:var _gen0=genLevelData;genLevelData=function(level){var d=_gen0(level);if(!level){d.exit={x:d.spawn.x+200,y:d.spawn.y};if(d.saves[0]){d.saves[0].x=d.spawn.x-150;d.saves[0].y=d.spawn.y}if(d.chests[0]){d.chests[0].x=d.spawn.x+110;d.chests[0].y=d.spawn.y+60}}return d};
+6)重写toggleLight():state play,tide.phase==='active'提示返回,翻转,sfx,setHint,tutorial tutEvent('light')。重写cycleFocus(d):state非play返回,余同契约。
+7)重写bindDOM():bindTap防抖绑全部按钮(同前段清单);keydown正确映射:play时f=toggleLight,q=cycleFocus(-1),e=cycleFocus(1),c=openWardrobe,j=fireLaser,k=firePulse,l=fireBlade,空格preventDefault+fireBlade,Escape/p=openWardrobe;wardrobeOpen时Escape/p/c=closeWardrobe。pointermove仅pointerType mouse设mouseSeen;pointerdown once ensureAudio。
+8)重写floatText/ringFx/sparkFx:颜色参数可为数字或#hex字符串,统一转数字(floatText color需css字符串:数字转'#'+toString(16).padStart(6,'0'))。
+9)重写doDeath():tutorial回G.data.spawn满血;否则deaths++,有respawn复活,否则state dead showResult(false)。重写finishWin():state play才行,tutorial tutFinish;state win,lightOn false,sfx,bestLevel=max(bestLevel,level+1),saveProgress,yudian_best存max,showResult(true)。

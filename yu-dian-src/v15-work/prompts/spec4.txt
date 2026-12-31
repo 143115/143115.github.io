@@ -1,0 +1,42 @@
+
+【你的任务：第4段 GameScene更新/战斗/AI】只输出JS代码。整体包在 if(window.GameScene){ ... } 里，全部写成 GameScene.prototype.xxx=function(...){...};。可用第3段字段：this.player,this.enemyGroup,this.chestGroup,this.itemGroup,this.bullets,this.eshots,this.walls,this.cursors,this.keysWASD,this.aimDot,this.darkRT,this.glowImg,this.fanImg,this.exitSprite。可用全局G与契约函数，floatText/ringFx/sparkFx/sfx判typeof。
+aimCalc()：返回角度并存G.aimAngle。桌面鼠标：if(G.mouseSeen){var p=this.input.activePointer;var wp=p.positionToCamera(this.cameras.main);G.aimAngle=Math.atan2(wp.y-this.player.y,wp.x-this.player.x);}else{最近存活敌人距离<430则指向它；else if(G.joy.active&&(joy.x||joy.y))指向摇杆方向；else保持原角度}。aimDot位置=player+方向*30，visible=G.state==='play'。
+spendEnergy(cost)内部原型方法：energy<cost则sfx('empty'),setHint('能量不足'),return false；否则扣并return true。
+doLaser()：state play、cdL<=0、spend(8)；cdL=0.17;G.shots++；a=aimCalc()；b=this.bullets.get(player.x+cos*19,player.y+sin*19)若null返回false；b.enableBody(true,x,y,true,true);b.setTexture('bullet');b.setDepth(8);b.body.setCircle(5);physics velocityFromRotation(a,640,b.body.velocity);b.dmg=14*G.mods.atk;b.life=1.15;b.setRotation(a)；heat+=3.4；sfx('shoot')；sparkFx小；alertEnemies(210)（内部方法：半径内敌人alert=max(alert,2)）；tutEvent('attack')若tutorial。return true。
+doPulse()：cdP=1.15,耗30,heat+=14；a=aimCalc()；R=175半角1.0；ringFx(player,R,'#aef6ff')；遍历G.enemies存活且在锥内hurtEnemyRef(e,18*mods.atk,击退340方向,stun1.35)；遍历G.chests未开在锥内hurtChestRef(c,18*mods.atk)；清除锥内eshots（disableBody）；camera shake(120,0.006)；sfx('pulse')；alertEnemies(430)；tutEvent。return true/false同理。
+doBlade()：cdB=0.42,耗12,heat+=7；R=86半角0.95；伤28*mods.atk击退220 stun0.45；宝箱同理；ringFx小；sfx('blade')。return。
+hurtEnemyRef(ref,dmg,kx,ky,stun)：dead返回；fake伪装则disguise=false,sprite换'enemy_fake'；hp-=dmg；sprite闪白（setTintFill(0xffffff)后delayedCall 70ms clearTint，精英恢复tint 0xffd76a）；击退：sprite.body.velocity加kx,ky（若有body）；stun=max；alert=3；血条显示更新宽；hp<=0 killEnemy(ref)。
+killEnemy(ref)：dead=true；G.kills++；sparkFx；floatText击杀名；sprite disableBody(true,true)血条隐藏；thief stolen>0返还battery=min(5,battery+stolen)floatText；burst爆炸：半径90内玩家hurtPlayer(8,0.02)，其他敌人hurtEnemyRef(o,22,击退,0)注意避免递归爆裂连锁无限（o.type burst时也可能触发，深度有限可接受，但加ref.exploded标记防重复）；掉落：elite必掉choice(['core','shield','lamp','shoes','frag','battery'])，否则Math.random()<0.3*G.diff.dropMul掉choice(['battery','repair','core'])，用this.dropItem；天赋掉落Math.random()<(elite?0.25:0.04)*G.diff.talentMul且场上talent道具<2则dropItem talent；sfx('kill'或'pick')；tutEvent('kill')若tutorial。
+hurtPlayer(dmg,drain)：hurtInvT>0或state非play返回；shield>0则shield--,hurtInvT=0.9,floatText护盾抵挡,sfx('shield')返回；hp-=dmg;battery=max(0,battery-(drain||0));hurtInvT=0.9；player闪红tint延时清；camera shake(150,0.008)；sfx('hurt')；updateHUD()。
+onBulletEnemy(b,s)：if(!b.active||!s.ref||s.ref.dead)return;b.disableBody(true,true);hurtEnemyRef(s.ref,b.dmg||14, b.body?b.body.velocity.x*0.25:0, ...,0)。
+onBulletChest(b,s)：disable bullet；hurtChestRef(s.ref,b.dmg||14)。
+onEshotPlayer(p,s)：s.disableBody(true,true);hurtPlayer(s.dmg||6,0.01)。
+onEnemyTouch(p,s)：ref=s.ref;dead返回；fake未揭示且距离<46：disguise=false换纹理，battery=max(0,battery-0.12),floatText('假桩反吸 -0.12电'),hurtPlayer(6,0)但注意hurtPlayer有无敌帧，顺序：先扣电再hurtPlayer；thief未偷：stolen=0.1,battery-=0.1,floatText,alert=3；一般：hurtPlayer(ref.dmg,ref.drain)并把敌人推开一点（velocity反向）。
+spawnEshot(ref)：s=this.eshots.get(ref.sprite.x,ref.sprite.y)；enable，纹理eshot，朝玩家速度180，s.dmg=ref.dmg，s.life=3.5，depth8。
+enemyAI(ref,dt)：s=ref.sprite；dead或!s.active则return；d=dist(s,player)；lit=G.lightOn&&G.tide.phase!=='active'&&d<[430,340,260][G.focus]*G.mods.lightRange&&Math.abs(angDiff(Math.atan2(s.y-player.y,s.x-player.x),G.aimAngle))<[0.32,0.55,0.85][G.focus]；lit则ref.litT+=dt否则litT=max(0,litT-dt*2)；litT>=2则ref.stun=max(stun,1.2),litT=0,floatText僵住（节流：ref.frozenCd）；stun>0：stun-=dt，velocity*=0.8，return。
+目标点tx,ty默认player，sp=ref.spd，flee=false。按type：
+chaser：d>560且alert<=0则原地慢巡逻（朝wp，到了换wp为home附近随机），否则追玩家。
+patrol：d<380或alert>0追玩家，否则巡逻wp（home半径160随机点，到达换新），sp*0.7巡逻。
+lightshy：lit或(开灯且d<射程*0.75) flee sp*1.15；else d<440 sp*1.3追；else回home sp*0.5。
+spitter：保持距离260-340（近退远进），shootT-=dt，shootT<=0且d<450且(alert>0||d<320)：spawnEshot，shootT=elite?2.6:3.2。
+dasher：状态机ref.dashT/ref.dashState：d<300且dashState空闲则蓄力0.45s（sp*0.2，闪烁），然后冲刺0.32s速度340朝锁定方向ref.dashA，冷却1.6s；否则追玩家sp。
+burst：追玩家；d<110 battery=max(0,battery-ref.drain*dt)（节流floatText不要刷屏，用ref.drainFxT）。
+moth：开灯时绕光点(player+aim方向110)轨道：phase+=dt*2.4，tx=lx+cos(phase)*70...sp*1.4，d<430 battery-=0.005*dt；关灯追玩家sp*0.8。
+fake：disguise时静止velocity 0，d<46触发揭示+反吸（同onEnemyTouch逻辑，抽内部revealFake(ref)避免重复，onEnemyTouch也调它）；揭示后追玩家。
+thief：未偷追玩家；已偷则逃离玩家sp*1.1，d>520停。
+fear通用：lit且ref.fear>0.3且type不是lightshy/moth：flee=true sp*=0.9。
+alert衰减alert-=dt；d<300 alert=max(alert,1)（fake伪装除外）。
+移动：ang=atan2(ty-s.y,tx-s.x)，flee时ang+=PI；目标速度vx=cos*sp；用velocity lerp：s.body.velocity.x+=(vx-s.body.velocity.x)*min(1,dt*6)同理y。sprite rotation=ang（fake伪装不转）；血条位置同步s.x-20,s.y-26，前景宽40*clamp(hp/maxhp)。
+update(time,delta)：dt=min(delta/1000,0.05)；if(G.state!=='play'||!this.player){if(this.player&&this.player.body)this.player.setVelocity(0,0);return;}
+G.time+=dt；冷却cdL/cdP/cdB/hurtInvT递减；inv.shoes递减。
+移动输入：dx=(D或Right)-(A或Left)，dy同理；joy.active则dx=G.joy.x,dy=G.joy.y；归一化；sp=168*G.mods.speed*(inv.shoes>0?1.35:1)；player.setVelocity(dx*sp,dy*sp)；moving=hypot>0.1；battery-=(moving?0.006:0.002)*dt*G.mods.moveDrain；教程move事件：累计G.tutMoveDist（字段可动态加）>90 tutEvent('move')。
+手电/热量：if(G.lightOn&&tide非active)battery-=[0.006,0.010,0.016][focus]*Math.pow(0.85,G.inv.lamp)*dt；heat开灯+(5+focus*2.6)*dt关灯-14*dt clamp0-100；heat>=100&&!overheated：overheated=true,lightOn=false,floatText过热,sfx('over')；overheated&&heat<40恢复提示。
+energy=min(100,energy+4*dt*G.mods.energyRegen)。
+aimCalc()；player.setFlipX(cos(aim)<0)；player.rotation=aimAngle*0.15（轻微倾斜，不要整圈转机器人）或0，二选一写死0.12。
+敌人循环enemyAI；bullets/eshots life递减过期disable（group.getChildren遍历active）。
+this.checkPickups()、this.updateSystems(dt)、this.updateDarkness()（第5段方法，判typeof this.xxx==='function'）。
+G.px=player.x等同步playerPos。
+hintT递减到0隐藏hint。
+updateHUD节流：this.hudT=(this.hudT||0)+dt;>0.12则updateHUD判typeof并清零。
+死亡：battery<=0||hp<=0：battery=max(0,battery);doDeath()判typeof；return。
+只输出代码。【skill补充】键盘优先于触摸：update移动输入先算键盘dx,dy，若键盘有输入（dx或dy非0）忽略摇杆；仅键盘无输入且joy.active才用摇杆。摇杆卡死（active但值为0）不得冻结键盘移动。

@@ -1,0 +1,8 @@
+
+【本段:瞄准/攻击】只输出JS紧凑,包if(window.GameScene){...}原型。
+aimCalc():mouseSeen时activePointer.positionToCamera(cameras.main)算角;否则最近存活敌<430指向它;否则joy.active有方向指向摇杆;否则保持。存G.aimAngle,aimDot定位player+方向30 visible state play,返回角。
+spendEnergy(c):energy<c则sfx empty,setHint能量不足,false;否则扣,true。
+alertEnemies(r):半径内存活敌alert=max(alert,2)。
+doLaser():state play,cdL<=0,spend8;cdL=.17;shots++;a=aimCalc();b=bullets.get(px+cos19,py+sin19)null返回false;enableBody(true,x,y,true,true),纹理bullet,depth8,body.setCircle(5),velocityFromRotation(a,640,b.body.velocity),b.dmg=14*mods.atk,b.life=1.15,rotation a;heat+=3.4;sfx shoot;sparkFx;alertEnemies(210);tutorial tutEvent('attack');return true。
+doPulse():cdP1.15耗30heat14;R175半角1;a=aimCalc();ringFx;锥内敌hurtEnemyRef(18*atk,击退340,stun1.35),锥内chest hurtChestRef(18*atk),清锥内eshots;shake(120,.006);sfx pulse;alert430;tutEvent;return true。
+doBlade():cdB.42耗12heat7;R86半角.95;伤28*atk击退220 stun.45;chest同理;ringFx;sfx blade;tutEvent;return true。锥判断辅助inCone(x,y,a,R,half)原型方法。

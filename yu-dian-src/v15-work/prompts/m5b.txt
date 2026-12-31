@@ -1,0 +1,5 @@
+
+【本段:黑暗/死亡/通关】只输出JS。原型包if(window.GameScene){}:updateDarkness():rt=darkRT判空;w/h=scale尺寸,变了rt.resize try;cam=cameras.main;sx=player.x-cam.scrollX,sy=player.y-cam.scrollY(相机变换只一次);alpha=tide active?.97:lightOn?.88:.96;低电<1.2开灯随机闪烁alpha.94;rt.clear();rt.fill(0x03050c,alpha);glowR=tide?44:lightOn?92:mods.nvR;glowImg位置sx,sy scale glowR*2/256 alpha lightOn?.95:mods.nvA+.25;rt.erase(glowImg);开灯非tide:range=[430,340,260][focus]*mods.lightRange;fanImg位置/rotation aimAngle/scale(range/256,range/256*[.42,.68,1][focus])/alpha.92;rt.erase(fanImg);saves与exit桩光:屏内glowImg半径70 alpha.5 erase;G.darkAlpha=alpha。
+全局函数(不包):tutEvent(name):tutorial且TUT_STEPS[tutStep].task===name→setHint完成,tutNext判typeof。
+doDeath():tutorial:hp满,battery=max(battery,2),回spawn位置velocity0,return;deaths++;sfx die;有active save&&respawn:hp满,energy100,battery=max(battery,1.2),heat0,overheated false,chargeT0,player回respawn,px同步,setHint复活于保存点,updateHUD;否则state='dead',showResult(false)。
+finishWin():state非play返回;tutorial:tutFinish判typeof返回;state='win',lightOn=false,sfx win,bestLevel=max(bestLevel,level+1),saveProgress,localStorage yudian_best存max battery try,showResult(true)。

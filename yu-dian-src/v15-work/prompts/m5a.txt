@@ -1,0 +1,9 @@
+
+【本段:系统】只输出JS紧凑,包if(window.GameScene){...}原型updateSystems(dt)/checkPickups()/applyItemRef(it)。
+updateSystems:tutorial跳过断电潮。tide idle:next-=dt<=0→warn t6 banner警告 sfx warn;warn:t-=dt banner秒数<=0→active t=diff.tideDur sfx tide banner;active:t-=dt banner,近save<70庇护否则battery-=.004dt,<=0→idle next=diff.tideNext banner清 setHint电力恢复。
+G.charging=false;遍历saves d<56:未active→active,respawn={x,y},floatText保存点已激活,sfx save;uses<=0节流(s.ht)提示耗尽;lightOn节流setHint关灯才能充电;关灯:battery+=.25dt上限5,hp+=6dt,energy+=20dt,acc+=.25dt,charging=true,tutorial tutEvent('charge'),acc>=1.5→acc-=1.5,uses--,floatText剩余次数,sfx charge;吸引820内敌alert。
+出口d=dist(player,data.exit);tutorial&&d<90 tutEvent('exit');d<74:lightOn setHint关灯输电开门 chargeT衰减;关灯battery>.30:chargeT+=dt/5上限1,battery=max(.30,battery-.26dt),setHint输电%,满或battery<=.3005 finishWin返回;关灯battery<=.30 setHint电量不足;d>=74 chargeT衰减。
+spawnT+=dt>=25清零,items<8&&rand<.3*dropMul:随机房点远玩家>200 dropItem随机类型(frag 65%改battery)。
+全清:!allClearGiven&&enemies全dead→奖励.05电+12能量 floatText sfx clear。
+checkPickups:items倒序 sprite存在 dist<30:applyItemRef,sprite destroy,splice。
+applyItemRef:battery+.8电/repair+35hp/core+40能量/shield=1/shoes inv.shoes=8/lamp min(3,+1)/frag++满3解锁首个未解锁外观setHint+buildWardrobe+saveProgress/talent showTalentChoice(null);floatText ITEM_DEFS txt/color,sfx pick,updateHUD。

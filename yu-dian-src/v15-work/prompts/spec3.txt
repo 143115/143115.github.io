@@ -1,0 +1,37 @@
+
+【你的任务：第3段 Phaser场景与建图】只输出JS代码。整体包在 if(window.Phaser){ ... } 里，末尾 window.MenuScene=MenuScene;window.GameScene=GameScene;。类用 class X extends Phaser.Scene。不要声明契约外的顶层变量（类内字段随便）。Phaser版本4.3，API与Phaser3.60基本兼容：this.physics.add.sprite/staticGroup/group，this.add.tileSprite/rectangle/text/particles，generateTexture，textures.createCanvas。
+makeTextures(scene)：若scene.textures.exists('wall')直接返回。用scene.make.graphics({x:0,y:0},false)画后generateTexture(key,w,h)，画完clear复用，最后destroy。
+- 'floor' 64x64：深底#161c26，边框线#232d3d，几个小点。'floor2' 64x64底#131e22。'corridor'同floor可复用floor。
+- 'wall' 32x32：#2d3540底，#46536a边框，内线。'block' 32x32：#3a4356底斜纹。
+- 'player0'..'player11' 40x40：按SKINS[i]：light色光晕圆(alpha.25 r19)，body圆(r14居中)，accent面罩椭圆，白色/浅色双眼，头顶天线线+accent小圆，底部accent小矩形履带。颜色字符串转数字用Phaser.Display.Color.HexStringToColor(c).color。
+- 'enemy_'+type 36x36：ETYPES color身体圆(r14)，深色描边，两只发光眼（红/黄），按type加小特征（moth翅膀两椭圆，fake画成绿色桩形矩形+闪电点，thief金色袋子圆，burst橙色尖刺线，dasher三角，spitter大嘴圆，lightshy兜帽弧，patrol天线，chaser爪线）简单几笔即可。
+- 'chest' 46x38：棕色箱体#8a5a2b，金边#ffd76a，锁扣。'chestOpen'：箱体+盖子掀开（上方斜矩形）+金光。
+- 'item_'+type 26x26：用textures.createCanvas画圆（ITEM_DEFS color）+白色汉字ch居中（ctx font bold 13px sans-serif，textAlign center，textBaseline middle），talent用★。canvas纹理refresh()。
+- 'save' 44x56：青绿充电桩：底座矩形，柱体，顶部闪电/圆灯#7ff0c0光晕。'exit' 72x88：门框#2a4a5a，门内渐变感（几层矩形由外到内变亮#12303c→#2f8fe0），顶部灯。
+- 'bullet' 12x12：白芯+浅蓝光晕圆。'eshot' 12x12：紫红光球。'particle' 8x8白圆。
+- 'glowTex' 256x256 canvas径向渐变：中心rgba(255,255,255,1)→0.55处rgba(255,255,255,.55)→边缘0。
+- 'fanTex' 512x512 canvas：以中心(256,256)为圆心、朝右（角度0）半角0.9rad扇形径向渐变（createRadialGradient中心白→边缘透明），用ctx.beginPath moveTo中心 arc(-0.9..0.9) closePath fill。注意扇形实际半角由缩放/旋转使用，纹理半角0.9，运行时按focus半角做scaleY近似即可。
+MenuScene：constructor super('MenuScene')。create()：makeTextures(this)；cameras.main.setBackgroundColor('#05070a')；背景光斑：30个this.add.circle随机位置半径20-90颜色从[0x1f8f66,0x2f8fe0,0x8a6bff,0xffd76a]alpha .05-.12，tween yoyo上下漂移随机时长；粒子：try{this.add.particles(0,0,'particle',{x:{min:0,max:this.scale.width},y:-10,speedY:{min:12,max:42},speedX:{min:-12,max:12},lifespan:6000,quantity:1,frequency:220,scale:{start:.7,end:0},alpha:{start:.7,end:0},tint:[0x7ff0c0,0x8fd4ff,0xffd76a],blendMode:'ADD'});}catch(e){}；主角预览this.preview=this.add.image(中心x,高*0.78,'player'+G.skin).setScale(3.2)；tween上下浮动；this.previewSkin=G.skin。update()：若G.skin!==this.previewSkin换纹理。resize时预览位置更新：this.scale.on('resize',...)简单处理。
+GameScene：constructor super('GameScene')。init(data)：this.level=(data&&data.level)||G.level;this.tutorial=!!(data&&data.tutorial)。
+create()：G.scene=this;makeTextures(this);var d=G.data;若!d则d=G.data=genLevelData(G.level)（兜底）。G.chests=d.chests;G.enemies=d.enemies;G.items=d.items;G.saves=d.saves。
+this.physics.world.setBounds(0,0,d.mapW,d.mapH)；cameras.main.setBounds(0,0,d.mapW,d.mapH)；setBackgroundColor('#05070a')。
+buildMap()：房间地板tileSprite(中心,ROOM_W,ROOM_H, terrain pipe/wild用'floor2'否则'floor') depth0；房间名小字text左上角alpha.5（terrain中文名映射factory废弃工厂/pipe潮湿管道/data数据中心/wild荒原）depth1；走廊：相邻房之间rectangle填充#141a24（横向走廊x从房右缘到下一房左缘，y中心±46；纵向同理）depth0。
+墙：this.walls=this.physics.add.staticGroup()。每房四边：墙厚24，边上若有邻房则中间留92宽门洞（分两段addWall），无邻房整段。addWall(x,y,w,h)中心坐标：var s=this.walls.create(x,y,'wall');s.setDisplaySize(w,h);s.refreshBody();s.setDepth(3)。blocks：addWall用'block'纹理——addWall签名加可选key参数addWall(x,y,w,h,key)。
+spawnEntities()：
+- saves精灵this.add.image(x,y,'save')depth4，存ref.sprite；加光圈circle alpha.12半径56 depth2，tween呼吸。
+- exit精灵image depth4 ref存this.exitSprite；光圈。
+- chests：this.chestGroup=this.physics.add.staticGroup()；每个create(x,y,opened?'chestOpen':'chest')，refreshBody，depth5，sprite.ref=chest，chest.sprite=sprite。血条：this.add.rectangle背景+前景存chest.hpBg/hpBar depth9，初始visible false（hurt时显示，第3段hurtChestRef里更新宽度）。
+- items：this.itemGroup=this.physics.add.group()；create sprite physics但immovable? 用this.physics.add.sprite(x,y,'item_'+type)，body.setAllowGravity(false)，setImmovable(true)，depth5，ref互链，tween上下浮动y±4。
+- enemies：this.enemyGroup=this.physics.add.group()；每个physics sprite(x,y, disguise?'save':'enemy_'+type)，body.setCircle(14)（精英setScale(1.35)），setCollideWorldBounds(true)，depth6，ref互链，精英setTint(0xffd76a)（fake伪装时不tint）。血条rectangle两条存ref.hpBg/hpBar depth9 visible false。
+- player：this.player=this.physics.add.sprite(d.spawn.x,d.spawn.y,'player'+G.skin)，body.setCircle(13,7,7)（纹理40，圆心20，offset=20-13=7），setCollideWorldBounds(true)，depth7。G.px/py/playerPos同步spawn。瞄准指示：this.aimDot=this.add.circle(0,0,4,0x7ff0c0,.9)depth8。
+- bullets=this.physics.add.group({defaultKey:'bullet',maxSize:80})；eshots同理'maxSize:60'。
+- 碰撞：physics.add.collider(player,walls)；collider(enemyGroup,walls)；collider(enemyGroup,enemyGroup)；collider(bullets,walls,function(b){b.disableBody(true,true)});collider(eshots,walls,同理)；overlap(bullets,enemyGroup,this.onBulletEnemy,null,this)；overlap(bullets,chestGroup,this.onBulletChest,null,this)；overlap(eshots,player,this.onEshotPlayer,null,this)；overlap(enemyGroup,player,this.onEnemyTouch,null,this)。注意onBulletEnemy等在第4段原型上，create运行时已存在。
+- 相机startFollow(player,true,0.12,0.12)。
+- 输入：this.cursors=this.input.keyboard.createCursorKeys()；this.keysWASD=this.input.keyboard.addKeys('W,A,S,D')；this.input.on('pointermove',function(p){if(p.pointerType==='mouse')G.mouseSeen=true;});pointerdown：mouseSeen同理，若G.state==='play'且p.pointerType==='mouse'：左键fireLaser()，右键firePulse()（判typeof）；wheel事件：(p,objs,dx,dy)=>cycleFocus(dy>0?1:-1)判typeof且state play。注意点击DOM按钮不会传到canvas（DOM在上层），但点击menu区域外canvas时state非play不触发。
+- 黑暗层：this.darkRT=this.add.renderTexture(0,0,this.scale.width,this.scale.height).setOrigin(0,0).setScrollFactor(0).setDepth(90)；this.glowImg=this.make.image({key:'glowTex'},false)；this.fanImg=this.make.image({key:'fanTex'},false)；this.darkW/H记录尺寸。
+- 教程提示：若this.tutorial setHint('教程关：按卡片提示操作')判typeof。
+dropItem(x,y,type)：往G.items push {x,y,type,sprite:null}并创建精灵同spawnEntities的item创建逻辑（抽内部方法makeItemSprite(it)复用），返回it。
+openChest(ref)：ref.opened=true；sprite换'chestOpen'，血条隐藏；sparkFx/ringFx判typeof；floatText '宝箱开启!'；sfx('clear')；掉落：pool=ref.rare?['frag','shield','lamp','shoes','frag','shield']:['battery','battery','repair','repair','core','battery']；cnt=max(1,(rare?3:2)-(Math.random()<(G.diff?G.diff.chestMul:1)?0:1))；cnt个dropItem在周围随机偏移；hunter额外：Math.random()<G.mods.chestBonus再掉1个并floatText；天赋掉落：Math.random()<0.18*(G.diff?G.diff.talentMul:1) dropItem talent；tutEvent('kill')判typeof且G.tutorial。
+hurtChestRef(ref,dmg)：if opened/dead返回；ref.hp-=dmg；sprite闪白tint后延时清除（this.time.delayedCall(80,...)）；血条visible并按比例设宽（前景width=40*clamp(hp/maxhp)，用setSize或scaleX，注意rectangle origin默认中心，设setOrigin(0,0.5)并x=ref.x-20）；hp<=0 openChest(ref)。
+注意chest/enemy血条位置每帧在第4段update里同步（enemy移动），chest静止只需hurt时更新。
+只输出代码。

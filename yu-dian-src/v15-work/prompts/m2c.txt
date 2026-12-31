@@ -1,0 +1,7 @@
+
+【本段:DOM UI】只输出JS紧凑。drawSkinPreview(cv,idx,locked):2d机器人(body圆,accent面罩,发光双眼,天线小灯,light光晕,locked灰罩+🔒),尺寸cv.width||104,try/catch。
+buildWardrobe():wardrobeGrid填12个button.skinBtn(+on/lock),canvas104+div.nm(icon+name)+未解锁div.lk('🔒 3碎片解锁');点击已解锁:G.skin=i,saveProgress,buildWardrobe,刷新skinPreview/menuSkinName,scene player setTexture('player'+i)try;未解锁setHint。fragTxt='🔩 碎片 x'+G.frag+'(3个解锁一个外观)'。
+openWardrobe():prevState=state,wardrobeOpen=true,wardrobe flex,buildWardrobe,state==='play'时state='wardrobe'。closeWardrobe():隐藏,wardrobeOpen=false,state==='wardrobe'恢复prevState。
+showMenu():state='menu',tutorial=false,显示menu隐藏wardrobe/talent/result/tutorial/hud/touchBtns/joyBase/wardrobeBtn/banner/hint;menuLevel='最高进度:第'+bestLevel+'关'+(bestLevel<=5?'(新手保护期)':'(生存期)');startBtn文本bestLevel>1?'继续第'+bestLevel+'关':'开始下潜';drawSkinPreview(skinPreview,skin,false);menuSkinName=icon+name;muteBtn文本;G.game时try stop GameScene start MenuScene。
+updateHUD():battTxt battery.toFixed(2)+'%'颜色<0.6红<1.2橙否则绿;battBar/hpBar/enBar宽度%;lvlTxt tutorial?'教程关':'第'+level+'关'+(level<=5?' · 新手保护':'');infoTxt击杀/窄中广光/护盾/过热警告。
+showResult(win):state=win?'win':'dead';result flex;nextBtn显隐;resultTitle;resultBody innerHTML剩余电量/生命/击杀/死亡/用时mm:ss/win评级S/A/B/C(battery>=2.5&&deaths0 S,>=1.6 A,>=0.8 B,否则C)/下一关提示;隐藏touchBtns/joyBase/wardrobeBtn。

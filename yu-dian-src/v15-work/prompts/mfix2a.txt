@@ -1,0 +1,7 @@
+
+【修复:瞄准/脉冲/光刃】只输出JS紧凑,包if(window.GameScene){}原型覆盖。
+aimCalc():mouseSeen用this.input.activePointer.positionToCamera(this.cameras.main);否则G.enemies存活sprite距<430最近;否则joy.active方向;存G.aimAngle;aimDot定位player+方向30 visible state play;返回角。
+alertEnemies(r):G.enemies半径内alert=max(alert,2)。
+doPulse():state play,cdP<=0,spendEnergy(30);cdP=1.15;heat+=14;shots++;a=aimCalc();R=175;ringFx(this,G.px,G.py,R,'#7fd0ff');G.enemies未死锥内(this.inCone(e.sprite.x,e.sprite.y,a,R,1))hurtEnemyRef(e,18*G.mods.atk,dx/d*340,dy/d*340,1.35);G.chests未开锥内hurtChestRef(c,18*G.mods.atk);eshots children锥内disableBody;shake(120,.006);sfx('pulse');alertEnemies(430);G.tutorial&&tutEvent('attack');return true。失败return false。
+doBlade():耗12,cdB=.42,heat+=7,R=86,半角.95,伤28*atk,击退220,stun.45,ringFx '#ffe08a',sfx blade,其余同上。
+GameScene.prototype.tutEvent=function(n){tutEvent(n)};

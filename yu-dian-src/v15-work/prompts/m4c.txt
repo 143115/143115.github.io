@@ -1,0 +1,15 @@
+
+【本段:敌人AI】只输出JS紧凑,包if(window.GameScene){...}原型enemyAI(ref,dt)。
+s=ref.sprite,dead/!active返回;d=dist(s,player);lit=lightOn&&tide非active&&d<程[430,340,260][focus]*mods.lightRange&&|angDiff(atan2(s.y-py,s.x-px),aimAngle)|<半角[.32,.55,.85][focus];lit?litT+=dt:litT=max(0,litT-2dt);litT>=2:stun=max(stun,1.2),litT=0,floatText僵住(ref.frozenCd节流3s);stun>0:stun-=dt,velocity*=.8,同步血条,返回。
+tx,ty=player,sp=ref.spd,flee=false。switch type:
+chaser:d>560&&alert<=0巡逻wp(home附近,到换新,sp*.6)否则追。
+patrol:d<380||alert>0追;否则巡逻wp sp*.7。
+lightshy:lit||(lightOn&&d<程*.75)flee sp*1.15;d<440 sp*1.3追;否则回home sp*.5。
+spitter:距<260退,>340进,中间停(sp0);shootT-=dt,<=0&&d<450&&(alert>0||d<320):spawnEshot,shootT=elite?2.6:3.2。
+dasher:ref.dashState/dashT/dashA状态机:d<300空闲→蓄力.45s sp*.2闪烁→冲刺.32s速340朝dashA→冷却1.6s;否则追。
+burst:追;d<110 battery=max(0,battery-drain*dt),ref.drainFxT节流floatText吸电。
+moth:lightOn绕光点(player+aim向110)轨道phase+=2.4dt半径70 sp*1.4,d<430 battery-=.005dt;关灯追sp*.8。
+fake:disguise静止,d<46 revealFake(ref,true)+hurtPlayer(6,0);揭示后追。
+thief:未偷追;已偷flee sp*1.1,d>520停。
+lit&&fear>.3&&非lightshy/moth:flee=true,sp*=.9。alert-=dt;d<300&&非伪装alert=max(alert,1)。
+移动ang=atan2(ty-s.y,tx-s.x)+(flee?PI:0);velocity lerp dt*6到cos/sin*sp;非伪装rotation=ang;血条同步x-20,y-26宽40*hp比。
