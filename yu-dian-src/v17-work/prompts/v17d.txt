@@ -1,0 +1,8 @@
+只输出 JS 代码，不要解释，不要围栏。给现有单文件 Phaser 游戏追加覆盖补丁段（拼在 bootGame() 之前）。全局 G（window.G），函数 openWardrobe/closeWardrobe/showMenu/startLevel/el/setHint 已定义。G.state，G.scene（Phaser 场景，有 physics.world、tweens、time），G.wardrobeOpen，G.level，G.tutorial。DOM 有 #wardrobe（.overlay，内含 .panel）、#tutorial、#touchBtns、#joyBase、#hud。
+
+实现：
+1. 真暂停：包装 openWardrobe：原函数后若 G.scene 存在，try 调 G.scene.physics.world.pause()、G.scene.tweens.pauseAll()、G.scene.time.paused=true；设 G.paused=true。包装 closeWardrobe：原函数后 resume 对应三项，G.paused=false。注意菜单里打开换装时场景可能是 MenuScene，同样 pause/resume 不报错即可。
+2. 暂停菜单：懒创建 div#pauseMenu 插入 #wardrobe .panel 顶部（找不到 panel 就插入 body），含标题「已暂停」和三个按钮：继续（id pauseResumeBtn，点击 closeWardrobe）、重开本关（id pauseRestartBtn，点击 closeWardrobe 后 startLevel(G.level,G.tutorial)）、返回主菜单（id pauseMenuBtn，点击 closeWardrobe 后 showMenu()）。按钮样式行内，pointerdown+click 防重复触发（350ms 节流）。只创建一次。
+3. 教程面板避开按钮：给 #tutorial 设置样式：zIndex 18（低于 touchBtns/joyBase 的 22）、bottom 改为 calc(env(safe-area-inset-bottom,0px) + 190px)、maxWidth min(520px,92vw)；给 #touchBtns 和 #joyBase 设置 zIndex 60（最高）。再加一个收起按钮 id tutCollapseBtn 插入 #tutorial，文字「收起」，点击切换 #tutorial .panel 显示/隐藏并改文字「展开教程」，按钮本身保持可见（放在 tutorial 容器内、panel 外，绝对定位右上）。竖屏（innerHeight>innerWidth）时 tutorial bottom 190px，横屏 86px，resize 时更新，设 G.tutPanelOk=true。
+4. 电脑端隐藏虚拟按钮：函数 applyTouchUI()：isTouch = ('ontouchstart' in window)||navigator.maxTouchPoints>0 且 matchMedia('(pointer:coarse)').matches；若非触屏，#touchBtns 与 #joyBase display none；触屏且 G.state==='play' 时 touchBtns flex、joyBase block。包装 startLevel 原函数后调用 applyTouchUI；监听 resize 调用。设 window.__applyTouchUI=applyTouchUI、G.touchUIOk=true。注意 jsdom 里 matchMedia 可能不存在，要空判断（不存在时按 maxTouchPoints 判断）。
+自包含、空判断、try/catch 不抛错。防重复包装 G._v17d。

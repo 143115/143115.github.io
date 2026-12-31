@@ -1,0 +1,24 @@
+你是前端游戏工程师，只输出一段可直接拼接到现有单文件 Phaser 游戏末尾（bootGame() 之前）的 JS 代码，不要解释，不要 markdown 围栏。
+
+背景：现有游戏《余电》v16，Phaser 4，全局对象 G，GameScene 类已定义，G.scene 是当前场景，G.player/G.px/G.py 玩家坐标，G.aimAngle 瞄准角，G.lightOn 手电开关，G.focus 0/1/2 调焦档，G.tide.phase 断电潮，G.mods.nvR/nvA 夜视半径/强度，G.mods.lightRange，G.saves 保存点数组，G.state 状态，G.battery 电量，G.darkParams={on:.94,off:.985,tide:.99,glowOn:92,fanRange:[430,340,260],fanHalf:[.32,.55,.85]}。场景里有 this.darkRT（Phaser RenderTexture）和 this.player、this.cameras.main。
+
+问题：RenderTexture 黑暗遮罩在真浏览器完全不渲染，整张地图全亮，手电扇形也看不见。
+
+任务：写覆盖段，改用 DOM Canvas2D overlay 实现黑暗+手电，要求：
+1. 懒创建 canvas 元素 id='darkCanvas'，position:fixed;inset:0;width/height 100%;z-index:10;pointer-events:none。挂到 document.body。尺寸跟随 window.innerWidth/innerHeight 和 devicePixelRatio（上限2），resize 时更新，不要每帧重设宽高（会清屏闪烁，只在尺寸变化时设）。
+2. 覆盖 GameScene.prototype.updateDarkness：先把 this.darkRT 设为不可见（setVisible(false)，只设一次用标志位）。若 G.state!=='play' 或无 player，清空 overlay 并 return。
+3. 玩家屏幕坐标：用 document.querySelector('#game canvas') 的 getBoundingClientRect()，sx=(player.x-cam.scrollX)*(rect.width/cam.width)+rect.left，sy 同理；缩放因子 k=rect.width/cam.width。注意 overlay 是 fixed 全屏，坐标即 client 坐标。
+4. 每帧绘制：ctx.setTransform(dpr,0,0,dpr,0,0)；globalCompositeOperation='source-over'；fillStyle 用 rgba(1,3,10,alpha)，alpha：断电潮 .99、开灯 .94、关灯 .985，电量<.5 再 +.02 上限 .995；fillRect 全屏。
+5. 然后 globalCompositeOperation='destination-out' 擦除：
+   a. 微光：radialGradient 以 (sx,sy) 为心，半径 gr*k，gr=断电潮44/开灯92/关灯 nvR(默认78)；色标 0 处 rgba(0,0,0,强度)，.55 处 rgba(0,0,0,强度*.55)，1 处 rgba(0,0,0,0)；强度开灯1、关灯 min(1,nvA+.35)、断电潮 .8。beginPath arc fill。
+   b. 手电扇形（仅 G.lightOn 且非断电潮）：range=fanRange[focus]*lightRange，half=fanHalf[focus]，方向 G.aimAngle。radialGradient 心 (sx,sy) 半径 range*k，色标 0:rgba(0,0,0,1)，.55:rgba(0,0,0,.92)，.85:rgba(0,0,0,.45)，1:rgba(0,0,0,0)。路径 moveTo(sx,sy) arc(sx,sy,range*k,aim-half,aim+half) closePath fill。擦两次保证扇内清晰。
+   c. 已激活保存点小微光：半径70*k，强度.65，坐标换算同玩家。
+   绘制完恢复 globalCompositeOperation='source-over'。
+6. 另外在扇形区域叠一层暖色光晕让光束可见：source-over，fillStyle 为 radialGradient 心(sx,sy)半径range*k，色标0 rgba(255,240,190,.20)，.6 rgba(255,230,170,.08)，1 rgba(255,230,170,0)，同样扇形路径 fill。仅开灯非断电潮。
+7. 设置 G.darkAlpha=alpha、G.glowRadius=gr、G.fanRangeCur（开灯非断电潮时 range 否则 0）、G.fanHalfCur=fanHalf[focus]、G.darkCanvasOk=true、G.darkDrawCount 自增。
+8. 代码自包含、不用外部库、不用可选链以外的高级语法问题；所有 DOM 操作做空判断，try/catch 包住绘制主体，出错不抛。
+9. 同时确保手电状态变化立即可见：覆盖 toggleLight 和 cycleFocus 的包装？不要覆盖原函数定义（会丢教程事件）。改为在 updateDarkness 里每帧按当前 G.lightOn/G.focus/G.aimAngle 绘制即可（原 update 每帧调用 updateDarkness）。
+
+只输出 JS 代码本身。
+
+重要修正（上一版错误，必须改）：G.player 不存在，玩家精灵是场景的 this.player（有 x/y），备用坐标 G.px/G.py。判断无玩家用 !this.player。坐标 p=this.player。断电潮判断必须是 G.tide&&G.tide.phase==='active'，phase 还可能是 'idle'/'warn'，不能只判 phase 存在。

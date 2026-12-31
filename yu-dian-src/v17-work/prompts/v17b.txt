@@ -1,0 +1,5 @@
+只输出 JS 代码，不要解释，不要围栏。给现有单文件 Phaser 游戏追加补丁段（拼在 bootGame() 之前、上一段黑暗 overlay 之后）。
+
+问题：上一段 updateDarkness 用 this._darkHidden 标志只隐藏一次 this.darkRT，但场景 restart 后 create() 会新建 darkRT 且标志残留，新 RT 不被隐藏。
+
+要求：包装 GameScene.prototype.updateDarkness：保存原函数，每次调用时先 try{ if(this.darkRT && this.darkRT.visible!==false && this.darkRT.setVisible) this.darkRT.setVisible(false); }catch(e){} 再调用原函数（apply(this,arguments)）。自包含、空判断、try/catch 不抛错。

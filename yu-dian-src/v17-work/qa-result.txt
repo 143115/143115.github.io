@@ -1,0 +1,710 @@
+
+=== 390x844 round1 phaserOk=true ===
+PASS __game exists
+PASS phaserOk [true]
+PASS initial state menu [menu]
+PASS menu visible computed
+PASS menu position fixed
+PASS v16 version [v16]
+PASS menu keys unified [WASD/方向键/摇杆 移动 · 鼠标瞄准 · F 开关灯 · C 调焦左键点按/J 激光 · 右键/空格/K 脉冲 ·]
+PASS tutorial z below touch buttons [18/60]
+PASS wardrobe 12 skins [12]
+PASS wardrobe visible
+PASS wardrobe change skin [1]
+PASS wardrobe skin back [0]
+PASS after start tutorial/talent/play [tutorial]
+PASS tutorial card visible
+PASS tutorial level 0 enemies 3 [3]
+PASS tutorial map text [移动和静止都会耗电，先规划路线。 16个房间由走廊连通,墙不能穿。]
+PASS tutorial move displacement [84]
+PASS talent choice shown [talent]
+PASS talent cards 3 [3]
+PASS play level1 [play/1]
+PASS enemies ~21 [21]
+PASS 9 enemy types [moth,chaser,lightshy,dasher,patrol,fake,spitter,burst,thief]
+PASS elite 1 [1]
+PASS chests >=7 [9]
+PASS saves 3 [3]
+PASS hud visible
+PASS battery 5 [4.99]
+PASS touchBtns hidden non-coarse [none]
+PASS hud keys hint [左键/J激光 右键/空格脉冲 Shift/Q光刃 F灯 C调焦 · 击杀 0]
+PASS mapInfo 16 rooms [{"rooms":16,"corridor":96,"wallT":28}]
+PASS corridors 24 [24]
+PASS boundary walls 4
+PASS wall visual=collision size [30]
+PASS entities not in walls [0/47]
+PASS dark on alpha .94 [0.94]
+PASS glow on 92 fan>0 [92/340]
+PASS dark off alpha .985 [0.985]
+PASS glow off 78 fan 0 [78]
+PASS nightvision glow 180 [180]
+PASS darkCanvas exists
+PASS darkCanvas fixed z10 pointer-none [fixed/10/none]
+PASS darkCanvas size=viewport*dpr [390x844]
+PASS darkRT hidden
+PASS dark draw count increments [138]
+PASS focus gears range 430/340/260 x lightRange [[[430,0.32],[340,0.55],[260,0.85]]]
+PASS focus gears half .32/.55/.85
+PASS F off fan gone glow small [340->0]
+PASS F on fan back [340]
+PASS C cycles focus [1->2]
+PASS light on drains more [4.9756 vs 4.9974]
+PASS real key d displacement [78]
+PASS real key a displacement [-84]
+PASS real key s displacement [81]
+PASS real key w displacement [-81]
+PASS real key ArrowRight displacement [84]
+PASS overlay pauses movement [0]
+PASS after overlay key moves [84]
+PASS blur stops movement [0]
+PASS after blur key moves [78]
+PASS cannot exit map boundary [41]
+PASS corridor into adjacent room [857 vs 780]
+PASS key F toggles light
+PASS key C cycles focus [1->2]
+PASS key J laser
+PASS key K pulse
+PASS key Space pulse
+PASS key L blade
+PASS key Q blade
+PASS key Shift blade
+PASS mouse left laser aim right [7/0.00]
+PASS mouse right pulse aim down [1.56]
+PASS touch tap laser aim down [1.57]
+PASS touch long press pulse [1]
+PASS long press no extra laser [0]
+PASS button btnFire fires [btnFire]
+PASS button btnPulse fires [btnPulse]
+PASS button btnBlade fires [btnBlade]
+PASS move displacement Y [84]
+PASS blur clears joystick
+PASS fireLaser [energy 100->92]
+PASS firePulse
+PASS fireBlade
+PASS toggleLight flips
+PASS darkness alpha off>on [0.94 vs 0.985]
+PASS chest opens on attack
+PASS chest drops items [11->13]
+PASS charging light-off at save [2.25]
+PASS no charging light-on [2.25->2.25]
+PASS keyboard D displacement (stuck joy) [98]
+PASS laser hit enemy [25->11]
+PASS pause wardrobe state [wardrobe]
+PASS resume play [play]
+PASS death result [dead]
+PASS retry play [play]
+PASS win result [win]
+PASS next level 2 play [play/2]
+PASS extra drain rate on [0.011899999999999999]
+PASS tide cooldown >=75 [idle/115]
+PASS overheat cannot relight
+PASS heat bar exists
+PASS exit low batt no instant win
+PASS exitSec accumulates >=3 [3.75]
+PASS pause flag + menu buttons
+PASS enemies frozen paused [0.0,0.0]
+PASS resume unpauses [play]
+PASS tutorial z below buttons [18/60]
+PASS tut collapse btn
+PASS touch UI by device [touch=true disp=none]
+PASS minimap exists explored>=1 [6]
+PASS cooldown display [脉冲
+0.6]
+PASS hurt direction [2.00256018764666]
+PASS S grade hard [A]
+PASS diff L1 protected elite1
+PASS diff L6 jump [{"e":3,"c":1.38}]
+PASS no uncaught errors []
+
+=== 768x1024 round1 phaserOk=true ===
+PASS __game exists
+PASS phaserOk [true]
+PASS initial state menu [menu]
+PASS menu visible computed
+PASS menu position fixed
+PASS v16 version [v16]
+PASS menu keys unified [WASD/方向键/摇杆 移动 · 鼠标瞄准 · F 开关灯 · C 调焦左键点按/J 激光 · 右键/空格/K 脉冲 ·]
+PASS tutorial z below touch buttons [18/60]
+PASS wardrobe 12 skins [12]
+PASS wardrobe visible
+PASS wardrobe change skin [1]
+PASS wardrobe skin back [0]
+PASS after start tutorial/talent/play [tutorial]
+PASS tutorial card visible
+PASS tutorial level 0 enemies 3 [3]
+PASS tutorial map text [移动和静止都会耗电，先规划路线。 16个房间由走廊连通,墙不能穿。]
+PASS tutorial move displacement [84]
+PASS talent choice shown [talent]
+PASS talent cards 3 [3]
+PASS play level1 [play/1]
+PASS enemies ~21 [21]
+PASS 9 enemy types [burst,moth,patrol,spitter,lightshy,dasher,chaser,fake,thief]
+PASS elite 1 [1]
+PASS chests >=7 [8]
+PASS saves 3 [3]
+PASS hud visible
+PASS battery 5 [4.99]
+PASS touchBtns hidden non-coarse [none]
+PASS hud keys hint [左键/J激光 右键/空格脉冲 Shift/Q光刃 F灯 C调焦 · 击杀 0]
+PASS mapInfo 16 rooms [{"rooms":16,"corridor":96,"wallT":28}]
+PASS corridors 24 [24]
+PASS boundary walls 4
+PASS wall visual=collision size [30]
+PASS entities not in walls [0/47]
+PASS dark on alpha .94 [0.94]
+PASS glow on 92 fan>0 [92/340]
+PASS dark off alpha .985 [0.985]
+PASS glow off 78 fan 0 [78]
+PASS nightvision glow 180 [180]
+PASS darkCanvas exists
+PASS darkCanvas fixed z10 pointer-none [fixed/10/none]
+PASS darkCanvas size=viewport*dpr [768x1024]
+PASS darkRT hidden
+PASS dark draw count increments [136]
+PASS focus gears range 430/340/260 x lightRange [[[430,0.32],[340,0.55],[260,0.85]]]
+PASS focus gears half .32/.55/.85
+PASS F off fan gone glow small [340->0]
+PASS F on fan back [340]
+PASS C cycles focus [1->2]
+PASS light on drains more [4.9751 vs 4.9974]
+PASS real key d displacement [81]
+PASS real key a displacement [-81]
+PASS real key s displacement [81]
+PASS real key w displacement [-81]
+PASS real key ArrowRight displacement [81]
+PASS overlay pauses movement [0]
+PASS after overlay key moves [81]
+PASS blur stops movement [0]
+PASS after blur key moves [81]
+PASS cannot exit map boundary [41]
+PASS corridor into adjacent room [827 vs 780]
+PASS key F toggles light
+PASS key C cycles focus [1->2]
+PASS key J laser
+PASS key K pulse
+PASS key Space pulse
+PASS key L blade
+PASS key Q blade
+PASS key Shift blade
+PASS mouse left laser aim right [7/0.00]
+PASS mouse right pulse aim down [1.57]
+PASS touch tap laser aim down [1.57]
+PASS touch long press pulse [1]
+PASS long press no extra laser [0]
+PASS button btnFire fires [btnFire]
+PASS button btnPulse fires [btnPulse]
+PASS button btnBlade fires [btnBlade]
+PASS move displacement Y [84]
+PASS blur clears joystick
+PASS fireLaser [energy 100->92]
+PASS firePulse
+PASS fireBlade
+PASS toggleLight flips
+PASS darkness alpha off>on [0.94 vs 0.985]
+PASS chest opens on attack
+PASS chest drops items [13->15]
+PASS charging light-off at save [2.25]
+PASS no charging light-on [2.25->2.25]
+PASS keyboard D displacement (stuck joy) [98]
+PASS laser hit enemy [54->40]
+PASS pause wardrobe state [wardrobe]
+PASS resume play [play]
+PASS death result [dead]
+PASS retry play [play]
+PASS win result [win]
+PASS next level 2 play [play/2]
+PASS extra drain rate on [0.011899999999999999]
+PASS tide cooldown >=75 [idle/115]
+PASS overheat cannot relight
+PASS heat bar exists
+PASS exit low batt no instant win
+PASS exitSec accumulates >=3 [3.75]
+PASS pause flag + menu buttons
+PASS enemies frozen paused [0.0,0.0]
+PASS resume unpauses [play]
+PASS tutorial z below buttons [18/60]
+PASS tut collapse btn
+PASS touch UI by device [touch=true disp=none]
+PASS minimap exists explored>=1 [6]
+PASS cooldown display [脉冲
+0.7]
+PASS hurt direction [2.019327872700834]
+PASS S grade hard [A]
+PASS diff L1 protected elite1
+PASS diff L6 jump [{"e":3,"c":1.38}]
+PASS no uncaught errors []
+
+=== 1366x768 round1 phaserOk=true ===
+PASS __game exists
+PASS phaserOk [true]
+PASS initial state menu [menu]
+PASS menu visible computed
+PASS menu position fixed
+PASS v16 version [v16]
+PASS menu keys unified [WASD/方向键/摇杆 移动 · 鼠标瞄准 · F 开关灯 · C 调焦左键点按/J 激光 · 右键/空格/K 脉冲 ·]
+PASS tutorial z below touch buttons [18/60]
+PASS wardrobe 12 skins [12]
+PASS wardrobe visible
+PASS wardrobe change skin [1]
+PASS wardrobe skin back [0]
+PASS after start tutorial/talent/play [tutorial]
+PASS tutorial card visible
+PASS tutorial level 0 enemies 3 [3]
+PASS tutorial map text [移动和静止都会耗电，先规划路线。 16个房间由走廊连通,墙不能穿。]
+PASS tutorial move displacement [84]
+PASS talent choice shown [talent]
+PASS talent cards 3 [3]
+PASS play level1 [play/1]
+PASS enemies ~21 [21]
+PASS 9 enemy types [moth,burst,chaser,patrol,lightshy,thief,fake,dasher,spitter]
+PASS elite 1 [1]
+PASS chests >=7 [9]
+PASS saves 3 [3]
+PASS hud visible
+PASS battery 5 [4.99]
+PASS touchBtns hidden non-coarse [none]
+PASS hud keys hint [左键/J激光 右键/空格脉冲 Shift/Q光刃 F灯 C调焦 · 击杀 0]
+PASS mapInfo 16 rooms [{"rooms":16,"corridor":96,"wallT":28}]
+PASS corridors 24 [24]
+PASS boundary walls 4
+PASS wall visual=collision size [30]
+PASS entities not in walls [0/46]
+PASS dark on alpha .94 [0.94]
+PASS glow on 92 fan>0 [92/340]
+PASS dark off alpha .985 [0.985]
+PASS glow off 78 fan 0 [78]
+PASS nightvision glow 180 [180]
+PASS darkCanvas exists
+PASS darkCanvas fixed z10 pointer-none [fixed/10/none]
+PASS darkCanvas size=viewport*dpr [1366x768]
+PASS darkRT hidden
+PASS dark draw count increments [137]
+PASS focus gears range 430/340/260 x lightRange [[[430,0.32],[340,0.55],[260,0.85]]]
+PASS focus gears half .32/.55/.85
+PASS F off fan gone glow small [340->0]
+PASS F on fan back [340]
+PASS C cycles focus [1->2]
+PASS light on drains more [4.9761 vs 4.9976]
+PASS real key d displacement [81]
+PASS real key a displacement [-81]
+PASS real key s displacement [84]
+PASS real key w displacement [-81]
+PASS real key ArrowRight displacement [81]
+PASS overlay pauses movement [0]
+PASS after overlay key moves [84]
+PASS blur stops movement [0]
+PASS after blur key moves [76]
+PASS cannot exit map boundary [41]
+PASS corridor into adjacent room [854 vs 780]
+PASS key F toggles light
+PASS key C cycles focus [1->2]
+PASS key J laser
+PASS key K pulse
+PASS key Space pulse
+PASS key L blade
+PASS key Q blade
+PASS key Shift blade
+PASS mouse left laser aim right [7/0.00]
+PASS mouse right pulse aim down [1.57]
+PASS touch tap laser aim down [1.57]
+PASS touch long press pulse [1]
+PASS long press no extra laser [0]
+PASS button btnFire fires [btnFire]
+PASS button btnPulse fires [btnPulse]
+PASS button btnBlade fires [btnBlade]
+PASS move displacement Y [84]
+PASS blur clears joystick
+PASS fireLaser [energy 100->92]
+PASS firePulse
+PASS fireBlade
+PASS toggleLight flips
+PASS darkness alpha off>on [0.94 vs 0.985]
+PASS chest opens on attack
+PASS chest drops items [11->13]
+PASS charging light-off at save [2.25]
+PASS no charging light-on [2.25->2.25]
+PASS keyboard D displacement (stuck joy) [5]
+PASS laser hit enemy [11->-3]
+PASS pause wardrobe state [wardrobe]
+PASS resume play [play]
+PASS death result [dead]
+PASS retry play [play]
+PASS win result [win]
+PASS next level 2 play [play/2]
+PASS extra drain rate on [0.011899999999999999]
+PASS tide cooldown >=75 [idle/115]
+PASS overheat cannot relight
+PASS heat bar exists
+PASS exit low batt no instant win
+PASS exitSec accumulates >=3 [3.75]
+PASS pause flag + menu buttons
+PASS enemies frozen paused [0.0,0.0]
+PASS resume unpauses [play]
+PASS tutorial z below buttons [18/60]
+PASS tut collapse btn
+PASS touch UI by device [touch=true disp=none]
+PASS minimap exists explored>=1 [7]
+PASS cooldown display [脉冲
+0.6]
+PASS hurt direction [-0.7020294096975996]
+PASS S grade hard [A]
+PASS diff L1 protected elite1
+PASS diff L6 jump [{"e":3,"c":1.38}]
+PASS no uncaught errors []
+
+=== 390x844 round2 phaserOk=true ===
+PASS __game exists
+PASS phaserOk [true]
+PASS initial state menu [menu]
+PASS menu visible computed
+PASS menu position fixed
+PASS v16 version [v16]
+PASS menu keys unified [WASD/方向键/摇杆 移动 · 鼠标瞄准 · F 开关灯 · C 调焦左键点按/J 激光 · 右键/空格/K 脉冲 ·]
+PASS tutorial z below touch buttons [18/60]
+PASS wardrobe 12 skins [12]
+PASS wardrobe visible
+PASS wardrobe change skin [1]
+PASS wardrobe skin back [0]
+PASS after start tutorial/talent/play [tutorial]
+PASS tutorial card visible
+PASS tutorial level 0 enemies 3 [3]
+PASS tutorial map text [移动和静止都会耗电，先规划路线。 16个房间由走廊连通,墙不能穿。]
+PASS tutorial move displacement [84]
+PASS talent choice shown [talent]
+PASS talent cards 3 [3]
+PASS play level1 [play/1]
+PASS enemies ~21 [21]
+PASS 9 enemy types [moth,lightshy,dasher,burst,thief,chaser,patrol,fake,spitter]
+PASS elite 1 [1]
+PASS chests >=7 [9]
+PASS saves 3 [3]
+PASS hud visible
+PASS battery 5 [4.99]
+PASS touchBtns hidden non-coarse [none]
+PASS hud keys hint [左键/J激光 右键/空格脉冲 Shift/Q光刃 F灯 C调焦 · 击杀 0]
+PASS mapInfo 16 rooms [{"rooms":16,"corridor":96,"wallT":28}]
+PASS corridors 24 [24]
+PASS boundary walls 4
+PASS wall visual=collision size [30]
+PASS entities not in walls [0/48]
+PASS dark on alpha .94 [0.94]
+PASS glow on 92 fan>0 [92/340]
+PASS dark off alpha .985 [0.985]
+PASS glow off 78 fan 0 [78]
+PASS nightvision glow 180 [180]
+PASS darkCanvas exists
+PASS darkCanvas fixed z10 pointer-none [fixed/10/none]
+PASS darkCanvas size=viewport*dpr [390x844]
+PASS darkRT hidden
+PASS dark draw count increments [139]
+PASS focus gears range 430/340/260 x lightRange [[[430,0.32],[340,0.55],[260,0.85]]]
+PASS focus gears half .32/.55/.85
+PASS F off fan gone glow small [340->0]
+PASS F on fan back [340]
+PASS C cycles focus [1->2]
+PASS light on drains more [4.9741 vs 4.9974]
+PASS real key d displacement [81]
+PASS real key a displacement [-78]
+PASS real key s displacement [81]
+PASS real key w displacement [-84]
+PASS real key ArrowRight displacement [81]
+PASS overlay pauses movement [0]
+PASS after overlay key moves [81]
+PASS blur stops movement [0]
+PASS after blur key moves [78]
+PASS cannot exit map boundary [41]
+PASS corridor into adjacent room [857 vs 780]
+PASS key F toggles light
+PASS key C cycles focus [1->2]
+PASS key J laser
+PASS key K pulse
+PASS key Space pulse
+PASS key L blade
+PASS key Q blade
+PASS key Shift blade
+PASS mouse left laser aim right [7/0.00]
+PASS mouse right pulse aim down [1.53]
+PASS touch tap laser aim down [1.57]
+PASS touch long press pulse [1]
+PASS long press no extra laser [0]
+PASS button btnFire fires [btnFire]
+PASS button btnPulse fires [btnPulse]
+PASS button btnBlade fires [btnBlade]
+PASS move displacement Y [84]
+PASS blur clears joystick
+PASS fireLaser [energy 100->92]
+PASS firePulse
+PASS fireBlade
+PASS toggleLight flips
+PASS darkness alpha off>on [0.94 vs 0.985]
+PASS chest opens on attack
+PASS chest drops items [13->16]
+PASS charging light-off at save [2.25]
+PASS no charging light-on [2.25->2.25]
+PASS keyboard D displacement (stuck joy) [95]
+PASS laser hit enemy [25->11]
+PASS pause wardrobe state [wardrobe]
+PASS resume play [play]
+PASS death result [dead]
+PASS retry play [play]
+PASS win result [win]
+PASS next level 2 play [play/2]
+PASS extra drain rate on [0.011899999999999999]
+PASS tide cooldown >=75 [idle/115]
+PASS overheat cannot relight
+PASS heat bar exists
+PASS exit low batt no instant win
+PASS exitSec accumulates >=3 [3.75]
+PASS pause flag + menu buttons
+PASS enemies frozen paused [0.0,0.0]
+PASS resume unpauses [play]
+PASS tutorial z below buttons [18/60]
+PASS tut collapse btn
+PASS touch UI by device [touch=true disp=none]
+PASS minimap exists explored>=1 [6]
+PASS cooldown display [脉冲
+0.6]
+PASS hurt direction [2.281038631611533]
+PASS S grade hard [A]
+PASS diff L1 protected elite1
+PASS diff L6 jump [{"e":3,"c":1.38}]
+PASS no uncaught errors []
+
+=== 768x1024 round2 phaserOk=true ===
+PASS __game exists
+PASS phaserOk [true]
+PASS initial state menu [menu]
+PASS menu visible computed
+PASS menu position fixed
+PASS v16 version [v16]
+PASS menu keys unified [WASD/方向键/摇杆 移动 · 鼠标瞄准 · F 开关灯 · C 调焦左键点按/J 激光 · 右键/空格/K 脉冲 ·]
+PASS tutorial z below touch buttons [18/60]
+PASS wardrobe 12 skins [12]
+PASS wardrobe visible
+PASS wardrobe change skin [1]
+PASS wardrobe skin back [0]
+PASS after start tutorial/talent/play [tutorial]
+PASS tutorial card visible
+PASS tutorial level 0 enemies 3 [3]
+PASS tutorial map text [移动和静止都会耗电，先规划路线。 16个房间由走廊连通,墙不能穿。]
+PASS tutorial move displacement [84]
+PASS talent choice shown [talent]
+PASS talent cards 3 [3]
+PASS play level1 [play/1]
+PASS enemies ~21 [21]
+PASS 9 enemy types [moth,thief,patrol,lightshy,fake,chaser,spitter,dasher,burst]
+PASS elite 1 [1]
+PASS chests >=7 [9]
+PASS saves 3 [3]
+PASS hud visible
+PASS battery 5 [4.99]
+PASS touchBtns hidden non-coarse [none]
+PASS hud keys hint [左键/J激光 右键/空格脉冲 Shift/Q光刃 F灯 C调焦 · 击杀 0]
+PASS mapInfo 16 rooms [{"rooms":16,"corridor":96,"wallT":28}]
+PASS corridors 24 [24]
+PASS boundary walls 4
+PASS wall visual=collision size [30]
+PASS entities not in walls [0/46]
+PASS dark on alpha .94 [0.94]
+PASS glow on 92 fan>0 [92/340]
+PASS dark off alpha .985 [0.985]
+PASS glow off 78 fan 0 [78]
+PASS nightvision glow 180 [180]
+PASS darkCanvas exists
+PASS darkCanvas fixed z10 pointer-none [fixed/10/none]
+PASS darkCanvas size=viewport*dpr [768x1024]
+PASS darkRT hidden
+PASS dark draw count increments [138]
+PASS focus gears range 430/340/260 x lightRange [[[430,0.32],[340,0.55],[260,0.85]]]
+PASS focus gears half .32/.55/.85
+PASS F off fan gone glow small [340->0]
+PASS F on fan back [340]
+PASS C cycles focus [1->2]
+PASS light on drains more [4.9752 vs 4.9974]
+PASS real key d displacement [88]
+PASS real key a displacement [-88]
+PASS real key s displacement [88]
+PASS real key w displacement [-88]
+PASS real key ArrowRight displacement [88]
+PASS overlay pauses movement [0]
+PASS after overlay key moves [91]
+PASS blur stops movement [0]
+PASS after blur key moves [88]
+PASS cannot exit map boundary [41]
+PASS corridor into adjacent room [829 vs 780]
+PASS key F toggles light
+PASS key C cycles focus [1->2]
+PASS key J laser
+PASS key K pulse
+PASS key Space pulse
+PASS key L blade
+PASS key Q blade
+PASS key Shift blade
+PASS mouse left laser aim right [7/0.00]
+PASS mouse right pulse aim down [1.54]
+PASS touch tap laser aim down [1.57]
+PASS touch long press pulse [1]
+PASS long press no extra laser [0]
+PASS button btnFire fires [btnFire]
+PASS button btnPulse fires [btnPulse]
+PASS button btnBlade fires [btnBlade]
+PASS move displacement Y [84]
+PASS blur clears joystick
+PASS fireLaser [energy 100->92]
+PASS firePulse
+PASS fireBlade
+PASS toggleLight flips
+PASS darkness alpha off>on [0.94 vs 0.985]
+PASS chest opens on attack
+PASS chest drops items [10->12]
+PASS charging light-off at save [2.25]
+PASS no charging light-on [2.25->2.25]
+PASS keyboard D displacement (stuck joy) [19]
+PASS laser hit enemy [25->11]
+PASS pause wardrobe state [wardrobe]
+PASS resume play [play]
+PASS death result [dead]
+PASS retry play [play]
+PASS win result [win]
+PASS next level 2 play [play/2]
+PASS extra drain rate on [0.011899999999999999]
+PASS tide cooldown >=75 [idle/115]
+PASS overheat cannot relight
+PASS heat bar exists
+PASS exit low batt no instant win
+PASS exitSec accumulates >=3 [3.75]
+PASS pause flag + menu buttons
+PASS enemies frozen paused [0.0,0.0]
+PASS resume unpauses [play]
+PASS tutorial z below buttons [18/60]
+PASS tut collapse btn
+PASS touch UI by device [touch=true disp=none]
+PASS minimap exists explored>=1 [6]
+PASS cooldown display [脉冲
+0.6]
+PASS hurt direction [2.2914102743932117]
+PASS S grade hard [A]
+PASS diff L1 protected elite1
+PASS diff L6 jump [{"e":3,"c":1.38}]
+PASS no uncaught errors []
+
+=== 1366x768 round2 phaserOk=true ===
+PASS __game exists
+PASS phaserOk [true]
+PASS initial state menu [menu]
+PASS menu visible computed
+PASS menu position fixed
+PASS v16 version [v16]
+PASS menu keys unified [WASD/方向键/摇杆 移动 · 鼠标瞄准 · F 开关灯 · C 调焦左键点按/J 激光 · 右键/空格/K 脉冲 ·]
+PASS tutorial z below touch buttons [18/60]
+PASS wardrobe 12 skins [12]
+PASS wardrobe visible
+PASS wardrobe change skin [1]
+PASS wardrobe skin back [0]
+PASS after start tutorial/talent/play [tutorial]
+PASS tutorial card visible
+PASS tutorial level 0 enemies 3 [3]
+PASS tutorial map text [移动和静止都会耗电，先规划路线。 16个房间由走廊连通,墙不能穿。]
+PASS tutorial move displacement [84]
+PASS talent choice shown [talent]
+PASS talent cards 3 [3]
+PASS play level1 [play/1]
+PASS enemies ~21 [21]
+PASS 9 enemy types [moth,thief,patrol,lightshy,fake,dasher,chaser,spitter,burst]
+PASS elite 1 [1]
+PASS chests >=7 [9]
+PASS saves 3 [3]
+PASS hud visible
+PASS battery 5 [4.99]
+PASS touchBtns hidden non-coarse [none]
+PASS hud keys hint [左键/J激光 右键/空格脉冲 Shift/Q光刃 F灯 C调焦 · 击杀 0]
+PASS mapInfo 16 rooms [{"rooms":16,"corridor":96,"wallT":28}]
+PASS corridors 24 [24]
+PASS boundary walls 4
+PASS wall visual=collision size [30]
+PASS entities not in walls [0/44]
+PASS dark on alpha .94 [0.94]
+PASS glow on 92 fan>0 [92/340]
+PASS dark off alpha .985 [0.985]
+PASS glow off 78 fan 0 [78]
+PASS nightvision glow 180 [180]
+PASS darkCanvas exists
+PASS darkCanvas fixed z10 pointer-none [fixed/10/none]
+PASS darkCanvas size=viewport*dpr [1366x768]
+PASS darkRT hidden
+PASS dark draw count increments [141]
+PASS focus gears range 430/340/260 x lightRange [[[430,0.32],[340,0.55],[260,0.85]]]
+PASS focus gears half .32/.55/.85
+PASS F off fan gone glow small [340->0]
+PASS F on fan back [340]
+PASS C cycles focus [1->2]
+PASS light on drains more [4.9758 vs 4.9974]
+PASS real key d displacement [88]
+PASS real key a displacement [-85]
+PASS real key s displacement [88]
+PASS real key w displacement [-85]
+PASS real key ArrowRight displacement [88]
+PASS overlay pauses movement [0]
+PASS after overlay key moves [88]
+PASS blur stops movement [0]
+PASS after blur key moves [88]
+PASS cannot exit map boundary [41]
+PASS corridor into adjacent room [865 vs 780]
+PASS key F toggles light
+PASS key C cycles focus [1->2]
+PASS key J laser
+PASS key K pulse
+PASS key Space pulse
+PASS key L blade
+PASS key Q blade
+PASS key Shift blade
+PASS mouse left laser aim right [7/0.00]
+PASS mouse right pulse aim down [1.57]
+PASS touch tap laser aim down [1.57]
+PASS touch long press pulse [1]
+PASS long press no extra laser [0]
+PASS button btnFire fires [btnFire]
+PASS button btnPulse fires [btnPulse]
+PASS button btnBlade fires [btnBlade]
+PASS move displacement Y [84]
+PASS blur clears joystick
+PASS fireLaser [energy 100->92]
+PASS firePulse
+PASS fireBlade
+PASS toggleLight flips
+PASS darkness alpha off>on [0.94 vs 0.985]
+PASS chest opens on attack
+PASS chest drops items [9->11]
+PASS charging light-off at save [2.25]
+PASS no charging light-on [2.25->2.25]
+PASS keyboard D displacement (stuck joy) [106]
+PASS laser hit enemy [25->11]
+PASS pause wardrobe state [wardrobe]
+PASS resume play [play]
+PASS death result [dead]
+PASS retry play [play]
+PASS win result [win]
+PASS next level 2 play [play/2]
+PASS extra drain rate on [0.011899999999999999]
+PASS tide cooldown >=75 [idle/115]
+PASS overheat cannot relight
+PASS heat bar exists
+PASS exit low batt no instant win
+PASS exitSec accumulates >=3 [3.75]
+PASS pause flag + menu buttons
+PASS enemies frozen paused [0.0,0.0]
+PASS resume unpauses [play]
+PASS tutorial z below buttons [18/60]
+PASS tut collapse btn
+PASS touch UI by device [touch=true disp=none]
+PASS minimap exists explored>=1 [7]
+PASS cooldown display [脉冲
+0.6]
+PASS hurt direction [0.12585264464311902]
+PASS S grade hard [A]
+PASS diff L1 protected elite1
+PASS diff L6 jump [{"e":3,"c":1.38}]
+PASS no uncaught errors []
+
+TOTAL 690 checks, PASS 690, FAIL 0

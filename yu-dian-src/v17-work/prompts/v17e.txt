@@ -1,0 +1,7 @@
+只输出 JS 代码，不要解释，不要围栏。给现有单文件 Phaser 游戏追加覆盖补丁段（拼在 bootGame() 之前）。全局 G（window.G），GameScene 类，函数 el/setHint 已定义。G.cdL/G.cdP/G.cdB 技能冷却秒，G.hp，G.px/G.py，G.data={rooms:[{x,y,w,h,gx,gy,idx}],saves:[{x,y,active}],exit:{x,y},mapW,mapH,spawn}，G.state，G.enemies=[{x,y,dead,sprite}]。DOM 按钮 #btnFire #btnPulse #btnBlade #btnLight，#hud。
+
+实现：
+1. 技能冷却显示：setInterval 100ms 更新按钮文字：btnFire 冷却中显示「激光\n0.2」否则「激光」；btnPulse「脉冲」、btnBlade「光刃」同理，冷却>0 时按钮 opacity .55 否则 1。btnLight 显示 G.lightOn?'手电开':'手电关'，过热锁定时显示「散热中」。设 G.cdDisplayOk=true。按钮不存在跳过。
+2. 受击方向提示：懒创建 div#hurtDir，fixed 居中、宽高 120px、pointerEvents none、zIndex 30、默认隐藏，内含一个红色三角/箭头字符「▲」放在顶部。监听 hp 变化（setInterval 80ms 比较上次 hp）：hp 下降时找最近未死敌人算角度 ang=atan2(e.y-G.py,e.x-G.px)，hurtDir transform rotate(ang+90deg) 显示，600ms 后隐藏；设 G.lastHurtAngle=ang、G.hurtDirOk=true。无敌人时只闪红边（boxShadow）不旋转。
+3. 小地图：懒创建 canvas#minimap 132x132，fixed 右上（top 64px right 12px）zIndex 15，背景 rgba(5,10,18,.72) 圆角边框，pointerEvents none。维护 G.exploredRooms 对象（key gx+','+gy）：setInterval 250ms，若 state==='play' 且有 data.rooms，找玩家所在房间加入 explored；绘制：每个房间按 mapW/mapH 缩放到 132，explored 填 rgba(110,180,255,.35) 描边，未探索填 rgba(255,255,255,.05) 并在中心画「?」小字；已探索房间内的 saves 画绿点，exit 所在房间已探索时画金色方块否则不画；玩家白点。非 play 时隐藏。设 G.minimapOk=true、G.exploredCount。
+自包含、空判断、try/catch 不抛错。防重复 G._v17e。setInterval 不要重复创建。
