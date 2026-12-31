@@ -1,0 +1,5 @@
+直接输出JS,不要解释/围栏/思考,<1600字符。已有G,GameScene,startLevel,openWardrobe,closeWardrobe,el。
+1)包装GameScene.prototype.update:原update保存,新update先同步G.keysDown到this.keysWASD.W/A/S/D.isDown与this.cursors.up/down/left/right.isDown(存在才写,值!!),再原update.call(this,time,delta)。
+2)包装aimCalc:Date.now()<(G.aimLockUntil||0)时保持G.aimAngle,aimDot设位G.px+cos*30,G.py+sin*30并visible,返回G.aimAngle;否则原aimCalc.call(this)。
+3)var _sl16=startLevel;startLevel=function(n,t){var r=_sl16(n,t);el('touchBtns').style.display='flex';el('joyBase').style.display=(('ontouchstart'in window)||navigator.maxTouchPoints>0)?'block':'none';G.keysDown={};if(window.__focusCanvas)__focusCanvas();return r};
+4)包装openWardrobe:清keysDown/joy/player速度后调原;包装closeWardrobe:调原后__focusCanvas。避免递归用保存的原函数。

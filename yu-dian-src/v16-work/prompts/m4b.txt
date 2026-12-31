@@ -1,0 +1,11 @@
+
+【本段:伤害/死亡/回调】只输出JS紧凑,包if(window.GameScene){...}原型。
+hurtEnemyRef(ref,dmg,kx,ky,stun):dead返回;disguise则revealFake(ref,false);hp-=dmg;闪白setTintFill延时clearTint(elite恢复tint);击退velocity+=kx,ky;stun=max;alert=3;血条显示更新;hp<=0 killEnemy。
+revealFake(ref,ambush):disguise=false;sprite换enemy_fake;ambush时battery=max(0,battery-.12),floatText'假桩反吸 -0.12电',sfx hurt。
+killEnemy(ref):dead=true;kills++;sparkFx;floatText击杀+ETYPES名;sprite disableBody血条隐藏;thief stolen返还battery;burst且!exploded:exploded=true,半径90玩家hurtPlayer(8,.02),他敌hurtEnemyRef(22,击退,0);掉落elite必掉choice core/shield/lamp/shoes/frag/battery,否则30%*dropMul掉battery/repair/core,dropItem;天赋掉落(elite.25:普通.04)*talentMul且场上talent<2; sfx kill;tutorial tutEvent('kill')。
+hurtPlayer(dmg,drain):hurtInvT>0或非play返回;shield>0:shield--,hurtInvT=.9,floatText护盾抵挡,sfx shield,返回;hp-=dmg;battery=max(0,battery-drain||0);hurtInvT=.9;闪红;shake(150,.008);sfx hurt;updateHUD。
+onBulletEnemy(b,s):校验active/ref未死,disable b,hurtEnemyRef(ref,b.dmg||14,子弹速度*.25击退,0)。
+onBulletChest(b,s):disable,hurtChestRef(s.ref,b.dmg||14)。
+onEshotPlayer(p,s):disable s,hurtPlayer(s.dmg||6,.01)。
+onEnemyTouch(p,s):ref校验;fake伪装且距<46:revealFake(ref,true),hurtPlayer(6,0),return;thief未偷:stolen=.1,battery-=.1,floatText偷电,alert3;hurtPlayer(ref.dmg,ref.drain);敌人推开velocity反向160。
+spawnEshot(ref):s=eshots.get(sprite位置);enable,eshot纹理,朝玩家速180,s.dmg=ref.dmg,s.life=3.5,depth8。

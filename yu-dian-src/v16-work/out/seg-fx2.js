@@ -1,0 +1,5 @@
+```js
+function floatText(sc,x,y,t,c){try{if(!sc||!sc.add)return;let o=sc.add.text(x,y,t,{fontSize:'15px',fontStyle:'bold',color:c||'#cfe3f2'}).setOrigin(.5).setDepth(95);sc.tweens.add({targets:o,y:y-36,alpha:0,duration:1100,onComplete:()=>o.destroy()})}catch(e){}}
+function ringFx(sc,x,y,r,c){try{if(!sc||!sc.add)return;let k=parseInt((c||'#cfe3f2').replace('#',''),16),o=sc.add.circle(x,y,10).setStrokeStyle(3,k).setFillStyle(0,0).setDepth(94);sc.tweens.add({targets:o,scale:r/10,alpha:0,duration:320,onComplete:()=>o.destroy()})}catch(e){}}
+function sparkFx(sc,x,y,c,n){try{if(!sc||!sc.add)return;let k=parseInt((c||'#cfe3f2').replace('#',''),16);for(let i=0;i<(n||8);i++){let a=Math.random()*6.283,d=26+Math.random()*44,o=sc.add.circle(x,y,3,k).setDepth(94);sc.tweens.add({targets:o,x:x+Math.cos(a)*d,y:y+Math.sin(a)*d,alpha:0,duration:420,onComplete:()=>o.destroy()})}}catch(e){}}
+```

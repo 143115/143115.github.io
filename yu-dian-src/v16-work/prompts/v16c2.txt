@@ -1,0 +1,8 @@
+直接输出JS,不要解释/围栏/思考,<1800字符。已有G,fireLaser,firePulse,ensureAudio。
+写function installPointer16(){...}实现点按攻击:
+aimAt(clientX,clientY):canvas=#game canvas,rect=getBoundingClientRect,cam=G.scene.cameras.main;G.aimAngle=Math.atan2(clientY-rect.top+cam.scrollY-G.py,clientX-rect.left+cam.scrollX-G.px);G.aimLockUntil=Date.now()+500。
+window pointerdown监听:ensureAudio();若G.state!=='play' return;若e.target.closest&&e.target.closest('button,.overlay,#tutorial,#joyBase,#touchBtns,#hud,#wardrobeBtn')return;若目标不在#game内return。
+mouse:G.mouseSeen=true;__focusCanvas();aimAt;button0 fireLaser;button2 preventDefault+firePulse。
+touch/pen:G._tap={id:e.pointerId,t:Date.now(),x:e.clientX,y:e.clientY,long:false};setTimeout450:若G._tap同id则long=true,aimAt(x,y),firePulse()。
+window pointerup:tap=G._tap;若tap且e.pointerId===tap.id:若!tap.long&&Date.now()-tap.t<450{aimAt(e.clientX,e.clientY);fireLaser()}G._tap=null。
+pointercancel清_tap。document contextmenu:目标在#game内preventDefault。document pointermove:e.pointerType==='mouse'时G.mouseSeen=true。

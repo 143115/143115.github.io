@@ -1,0 +1,4 @@
+直接输出JS,不要解释/围栏/思考,<1400字符。已有G,el,TUT_STEPS,updateHUD。
+1).ops元素innerHTML='WASD/方向键/摇杆 移动 · 鼠标瞄准 · F 开关灯 · C 调焦<br>左键点按/J 激光 · 右键/空格/K 脉冲 · Shift/Q/L 光刃<br>手机:点按屏幕=朝点按方向激光 · 长按=脉冲 · 16房间+走廊连通,墙不可穿<br>Esc/P 换装暂停 · 关灯靠近充电桩充电 · 关灯靠近出口输电';
+2)包装updateHUD:调原后infoTxt.textContent='左键/J激光 右键/空格脉冲 Shift/Q光刃 F灯 C调焦 · 击杀 '+G.kills;
+3)若!G._v16txt:TUT_STEPS[0].body+=' 16个房间由走廊连通,墙不能穿。';TUT_STEPS[1].body='F开关灯,C调焦。开灯扇形内清晰、扇外很暗;关灯只剩身边微光,夜视天赋扩大微光。';TUT_STEPS[3].body='左键点按或J=激光,右键/空格/K=脉冲,Shift/Q/L=光刃;手机点按屏幕朝点按方向激光,长按脉冲。';G._v16txt=1;

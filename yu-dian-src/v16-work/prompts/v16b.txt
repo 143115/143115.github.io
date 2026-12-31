@@ -1,0 +1,8 @@
+只输出JS代码，不要解释不要围栏，<2200字符。Phaser游戏补丁，追加game.js末尾bootGame前。已有G,GameScene。覆盖GameScene.prototype.updateDarkness，要求明显更黑但扇形/微光内清晰：
+G.darkParams={on:.94,off:.985,tide:.99,glowOn:92,fanRange:[430,340,260],fanHalf:[.32,.55,.85]};
+updateDarkness: rt=this.darkRT,p=this.player,缺失return;尺寸变化resize;cam=this.cameras.main,sx=p.x-cam.scrollX,sy=p.y-cam.scrollY;T=G.tide&&G.tide.phase==='active';a=T?.99:G.lightOn?.94:.985;低电(G.battery<.5)时a=Math.min(.995,a+.02);rt.clear();rt.fill(0x01030a,a);
+微光半径gr=T?44:G.lightOn?92:(G.mods&&G.mods.nvR||78);glowImg位置(sx,sy),scale gr*2/256,alpha G.lightOn?1:Math.min(1,(G.mods.nvA||.55)+.35);rt.erase(glowImg)重复3次增强擦除。
+开灯且非T: rng=[430,340,260][G.focus]*(G.mods.lightRange||1);fanImg setOrigin(0,.5)位置(sx,sy)旋转G.aimAngle,scale(rng/500,rng/500*[.42,.68,1][G.focus]),alpha1,rt.erase(fanImg)重复4次。
+已激活充电桩saves在屏内:glowImg移到其屏幕坐标scale70*2/256 alpha.65 erase2次。
+最后写G.darkAlpha=a;G.glowRadius=gr;G.fanRangeCur=G.lightOn&&!T?rng:0;G.fanHalfCur=[.32,.55,.85][G.focus];若this.aimDot存在setDepth(95)。
+注意rng变量作用域。

@@ -1,0 +1,7 @@
+只输出JS代码，不要解释不要围栏，<1800字符。游戏补丁追加game.js末尾bootGame前，已有G,genLevelData,el。
+要求:
+1) 包装genLevelData:var _g16=genLevelData;genLevelData=function(level){var d=_g16(level);做出生/实体安全修正后return d}。
+修正:定义insideBlock(x,y,pad)遍历d.rooms的blocks(左上角坐标)判断点是否在block内扩pad;定义fix(o,pad)若o在block内则把o移到其所在房间中心附近:找包含o的房间r(o.x在r.x..r.x+r.w且o.y在r.y..r.y+r.h),移到r.x+r.w/2+ (pad||0), r.y+r.h/2;找不到则移到d.spawn.x+60,d.spawn.y+60。对d.enemies,d.chests,d.items,d.saves逐个fix( pad 18);spawn/exit若在block内也fix。敌人home/wp同步到修正后x,y。
+2) G.version='v16';document.title='余电 v16 · 只剩5%电量';菜单h1若存在textContent='余电';menuLevel下方不改。
+3) 暴露window.__v16={keys:'F灯 C调焦 左键/J激光 右键/空格/K脉冲 Shift/Q/L光刃',map:'16房间+走廊'}。
+直接可运行,注意enemies等可能为空数组。

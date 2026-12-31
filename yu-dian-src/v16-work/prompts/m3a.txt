@@ -1,0 +1,8 @@
+
+【本段:makeTextures】只输出JS紧凑,包if(window.Phaser){...}。function makeTextures(sc):exists('wall')返回;g=sc.make.graphics({x:0,y:0},false);hx(c)=Phaser.Display.Color.HexStringToColor(c).color;辅助gen(key,w,h,drawFn){g.clear();drawFn();g.generateTexture(key,w,h)}。
+floor64深底#161c26边框#232d3d小点;floor2底#131e22;wall32 #2d3540边#46536a;block32 #3a4356斜纹。
+player0-11 40x40:light光晕圆alpha.25,body圆r14,accent面罩椭圆,白双眼,天线+accent灯,底部履带。
+enemy_类型36x36:color圆r14深描边发光眼,特征:moth双翅椭圆,fake绿桩矩形+闪电点,thief金圆袋,burst橙尖刺线,dasher三角,spitter大嘴,lightshy兜帽弧,patrol天线,chaser爪线。
+chest46x38棕#8a5a2b金边锁扣;chestOpen盖掀开+金光。save44x56青绿桩+顶灯光晕。exit72x88门框+内层渐亮矩形+顶灯。bullet12白芯蓝晕;eshot12紫红;particle8白圆。
+canvas纹理:item_类型26x26圆(ITEM_DEFS color)+白汉字ch;glowTex256径向渐变白→透明;fanTex512中心朝右半角.9扇形径向渐变。createCanvas后ctx绘制refresh。
+末尾g.destroy()。

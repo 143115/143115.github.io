@@ -1,0 +1,8 @@
+
+【修复:系统/黑暗】只输出JS紧凑,包if(window.GameScene){}原型覆盖。
+updateSystems(dt):p=this.player。断电潮(tutorial跳过):idle next-=dt<=0→warn t=6 banner'⚠ 断电潮 6s 后来袭' sfx warn;warn t-=dt banner秒数<=0→active t=G.diff.tideDur sfx tide banner'◼ 断电潮进行中 手电失效';active t-=dt banner秒数,近save<70庇护否则battery-=.004dt,<=0→idle next=diff.tideNext banner'' setHint电力恢复。
+charging=false;G.saves距<56:未active激活respawn floatText sfx save;uses<=0节流提示耗尽;lightOn节流setHint关灯才能充电;关灯battery=min(BATT_MAX,+.25dt)hp+6dt energy+20dt acc+=.25dt charging=true tutorial tutEvent('charge'),acc>=1.5扣uses floatText sfx charge,吸引820敌alert=max(alert,1.5)。
+exit=G.data.exit,d距;tutorial&&d<90 tutEvent('exit');d<74:lightOn setHint关灯输电开门 chargeT衰减;关灯battery>.30 chargeT+=dt/5上限1 battery=max(.30,-.26dt) setHint输电% 满或battery<=.3005 finishWin返回;关灯battery<=.30 setHint电量不足;d>=74 chargeT衰减。
+spawnT>=25:items<8&&Math.random()<.3*G.diff.dropMul,随机房rand(r.x+40,r.x+r.w-40)远玩家>200 dropItem类型池['battery','repair','core','shield','shoes','lamp','frag'](frag 65%改battery)。
+全清奖励.05电+12能量。
+updateDarkness():rt=this.darkRT,p=this.player判空;尺寸变rt.resize try;cam scroll算sx,sy;T=G.tide.phase==='active';alpha=T?.97:lightOn?.88:.96;低电闪烁;rt.clear fill(0x03050c,alpha);glowR=T?44:lightOn?92:G.mods.nvR;glowImg位置scale glowR*2/256 alpha lightOn?.95:G.mods.nvA+.25 erase;开灯非T:range=[430,340,260][focus]*G.mods.lightRange;fanImg.setOrigin(0,.5)位置sx,sy rotation aimAngle scale(range/500,range/500*[.42,.68,1][focus]) alpha.92 erase;G.data.saves+exit桩光屏内glow半径70 alpha.5 erase;G.darkAlpha=alpha。

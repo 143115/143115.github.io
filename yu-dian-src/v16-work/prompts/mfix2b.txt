@@ -1,0 +1,6 @@
+
+【修复:update】只输出JS紧凑,包if(window.GameScene){}原型覆盖update(time,delta)。
+dt=min(delta/1000,.05);G.state!=='play'||!this.player:player velocity归零返回。G.time+=dt;cdL/cdP/cdB/hurtInvT/inv.shoes递减。
+键盘dx,dy(this.keysWASD/cursors),键盘无输入且joy.active才用joy;归一化;sp=168*G.mods.speed*(inv.shoes>0?1.35:1);setVelocity;moving;battery-=(moving?.006:.002)*dt*G.mods.moveDrain;tutorial tutMoveDist累计>90 tutEvent('move')清零。
+lightOn&&tide.phase!=='active':battery-=[.006,.010,.016][focus]*Math.pow(.85,inv.lamp)*dt。heat开灯+(5+focus*2.6)dt关灯-14dt clamp0-100;>=100未过热:overheated,lightOn=false,floatText过热,sfx over;overheated&&heat<40恢复setHint。energy=min(100,+4*G.mods.energyRegen*dt)。
+aimCalc();setFlipX(cos<0);rotation=aimAngle*.12。G.enemies逐个enemyAI(ref,dt)。bullets/eshots life过期disableBody(true,true)。checkPickups();updateSystems(dt);updateDarkness();px/py/playerPos同步;hintT递减隐藏hint;hudT节流.12 updateHUD;battery<=0||hp<=0:battery=max(0),doDeath()。

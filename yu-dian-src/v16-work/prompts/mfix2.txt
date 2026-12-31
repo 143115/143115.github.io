@@ -1,0 +1,9 @@
+
+【本段:修复段2 原型覆盖】只输出JS紧凑,包if(window.GameScene){...}。覆盖原型方法:
+aimCalc():mouseSeen用pointer world坐标;否则最近存活敌(G.enemies里!dead,sprite存在)距<430;否则joy方向;存aimAngle,aimDot定位,返回。
+alertEnemies(r):G.enemies半径内alert=max(alert,2)。
+doPulse():state/cd/能量30,cdP1.15,heat14,a=aimCalc,R175半角1,ringFx(this,px,py,R,'#7fd0ff');G.enemies锥内hurtEnemyRef(e,18*mods.atk,cos方向*340,sin*340,1.35)(击退方向为敌-玩家归一);G.chests锥内未开hurtChestRef;eshots锥内disable;shake;sfx pulse;alertEnemies430;tutorial tutEvent('attack');return true。doBlade()同理R86半角.95伤28击退220 stun.45耗12 cd.42。锥判断用this.inCone(x,y,a,R,half)(已存在)。
+update(time,delta):dt上限.05;state非play/player缺失velocity归零返回;time+=dt;冷却递减;键盘优先移动(键盘无输入才joy),速168*mods.speed*shoes1.35,setVelocity,移动耗电,tutorial tutMoveDist>90 tutEvent('move');手电耗电/热量/过热/能量回复按契约;aimCalc,flipX,rotation=aim*.12;G.enemies逐个enemyAI(ref,dt)(传ref不是sprite);bullets/eshots life过期disable;checkPickups();updateSystems(dt);updateDarkness();px/py/playerPos同步;hintT隐藏;hudT节流updateHUD;battery/hp<=0 doDeath()。
+updateSystems(dt):用G.data(不是this.data),BATT_MAX(不是BATT_MAX5),rand(a,b)带参。断电潮三阶段banner文案完整;充电/出口/空地刷新(类型池除talent)/全清奖励按契约数值。
+updateDarkness():tide.phase==='active'判断;G.data.saves/exit桩光;fanImg.setOrigin(0,.5)扇形纹理apex在左中,scale x=range/500,y=range/500*[.42,.68,1][focus];glow/alpha/G.darkAlpha按契约。
+另:GameScene.prototype.tutEvent=function(n){tutEvent(n)}。

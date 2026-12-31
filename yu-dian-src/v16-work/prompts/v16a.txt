@@ -1,0 +1,10 @@
+只输出JS代码，不要解释不要代码围栏，尽量<2800字符。给Phaser游戏《余电》写补丁段，追加在已有game.js末尾、bootGame()之前运行。已有全局:G,GameScene,el。房间数据r:{x,y,w,h,gx,gy,blocks:[{x,y,w,h}],terrain,idx}，注意r.x/r.y和block.x/y都是左上角；实体坐标是中心。原buildMap误把r.x/r.y当中心且走廊侧面漏空。
+要求覆盖 GameScene.prototype.buildMap 和 addWall：
+1) G.WALL_T=28; G.GAPD=96; G.mapInfo={rooms:16,corridor:96,wallT:28};
+2) addWall(x,y,w,h,k): this.walls.create(x,y,k||'wall'),setDisplaySize(w,h),refreshBody,setDepth(3);再加同尺寸半透明亮色矩形 this.add.rectangle(x,y,w,h,0x5d748f,.55).setDepth(3.2) 和同尺寸描边矩形 fill alpha0、setStrokeStyle(3,0xbfe3ff,.95)、depth3.4，使墙明显且视觉=碰撞；把{x,y,w,h,kind:k||'wall'} push到 this.wallRects(没有先建[])；return s。
+3) buildMap: d=G.data; this.wallRects=[];this.corridorRects=[];按gx,gy建map。房间地板tileSprite中心(cx=r.x+r.w/2,cy=r.y+r.h/2)，terrain pipe/wild用floor2否则floor，depth0，setTint(0x8fa3b8)压暗地板；区号文字放r.x+14,r.y+12 depth1 alpha.55。
+4) 相邻房间走廊地板:右邻居矩形中心((r.x+r.w+R.x)/2,cy)宽R.x-(r.x+r.w)高96色0x141e2c depth0，并push corridorRects{x,y,w,h}(中心坐标);下邻居同理宽96。走廊两侧封墙:右走廊上下边 y=cy-48-14 与 cy+48+14，x中心同走廊，w=走廊长+28,h=28，用addWall;下走廊左右边同理。只在有邻居时加，避免重复(只处理右/下)。
+5) 每房四面墙厚28:无邻居整墙;有邻居留96开口居中(cx或cy)。墙中心在房间边界线上。blocks用中心 b.x+b.w/2,b.y+b.h/2 调addWall(...,'block')。
+6) 地图外边界四面墙:中心(14,MAP_H/2)尺寸28xMAP_H、(MAP_W-14,MAP_H/2)、(MAP_W/2,14)尺寸MAP_Wx28、(MAP_W/2,MAP_H-14)，kind'boundary'。MAP_W/MAP_H是已有全局常量。
+7) this.walls=this.physics.add.staticGroup()必须在addWall前。
+代码要能直接运行，勿引用不存在函数。

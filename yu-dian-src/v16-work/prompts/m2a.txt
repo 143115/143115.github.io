@@ -1,0 +1,6 @@
+
+【本段:常量+G+工具+难度+存档】只输出JS,段首'use strict';。紧凑。
+常量TAU,GRID,ROOM_W,ROOM_H,GAP,OX,OY,BATT_MAX,MAP_W,MAP_H按契约。SKINS12套/ETYPES9种/ITEM_DEFS/TALENT_DEFS8/TUT_STEPS6按契约数据写全(TUT body每步1-2句中文,task依次move,light,charge,attack,kill,exit;标题移动就是在花电/手电与调焦/充电必须先关灯/三种攻击/影子与假货/保存点·断电潮·出口;icon🕹️🔦🔌⚔️👤🚪)。
+const G={}按契约字段默认值(state'menu',level1,battery5,hp100,hpMax100,energy100,lightOn true,focus1,skin0,unlocked[0,1,2,6,7],talents{},mods null,chests[],enemies[],items[],saves[],joy{x:0,y:0,active:false},inv{shoes:0,lamp:0},tide{phase:'idle',t:0,next:120},bestLevel1,playerPos{x:0,y:0},diff null,其余0/false/null)。
+clamp,rand,randi,choice,dist,angDiff。el(id),setHint(t)(hint元素显示,G.hintT=2.5),setBanner(t)。
+diffFor(n)按契约公式。applyMods()按契约。loadProgress/saveProgress:localStorage'yudian_v15'JSON{skin,unlocked,frag,bestLevel,tutDone,muted},bestLevel兼读'yudian_level_max'取大,load后applyMods。

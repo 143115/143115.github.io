@@ -1,0 +1,9 @@
+直接输出JS,不要解释/围栏/思考,<2000字符。已有G,el,fireLaser,firePulse,fireBlade,toggleLight,cycleFocus,openWardrobe,closeWardrobe,ensureAudio,startFlow,startLevel,nextLevel,showMenu,showTutorial,showTalentChoice,applyMods,tutPrev,tutNext,tutSkip。
+写function bindDOM()覆盖旧版:
+G.keysDown={};window.__focusCanvas=function(){var c=document.querySelector('#game canvas');if(c){c.tabIndex=0;try{c.focus({preventScroll:true})}catch(e){}}};
+window keydown捕获:true。key=e.key.toLowerCase()。移动键w/a/s/d/arrow* :若G.state==='play'且!G.wardrobeOpen则G.keysDown[key]=true。play时空格/方向preventDefault。wardrobeOpen且escape/p:closeWardrobe return。repeat或非play return。f toggleLight;c cycleFocus(1);j fireLaser;k或空格 firePulse;l/q/shift fireBlade;escape/p openWardrobe。
+window keyup捕获:G.keysDown[key]=false。
+blur+visibilitychange hidden:清keysDown,joy={x:0,y:0,active:false},joyKnob transform='',player速度0。
+按钮helper B(id,fn):pointerdown+click,350ms去重,preventDefault,fn(),按钮blur(),__focusCanvas()。
+绑:startBtn ensureAudio+startFlow;newBtn{G.talents={};applyMods();G.tutDone?showTalentChoice(function(){startLevel(1)}):showTutorial(function(){showTalentChoice(function(){startLevel(1)})})};menuWardrobeBtn openWardrobe;menuTutBtn showTutorial(showMenu);muteBtn切换G.muted改自身textContent;nextBtn nextLevel;retryBtn startLevel(G.level);menuBtn2 showMenu;wardrobeClose closeWardrobe;wardrobeBtn openWardrobe;tutPrev tutPrev;tutNext tutNext;tutSkip tutSkip;btnLight toggleLight;btnFocus cycleFocus(1);btnFire fireLaser;btnPulse firePulse;btnBlade fireBlade。
+最后调用installPointer16()。
