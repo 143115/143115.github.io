@@ -2220,7 +2220,7 @@ try{
 (function(){
 var G=window.G||{};window.G=G;
 if(G._v19a)return;G._v19a=true;
-try{G.version='v20';}catch(e){}
+try{G.version='v21';}catch(e){}
 try{if(typeof document!=='undefined'&&document)document.title='余电 v19 · 只剩5%电量';}catch(e){}
 try{
 var enabled=true;
@@ -2687,7 +2687,7 @@ function tick(){try{var G=gg();if(!G||G.state!=='play')return;
  var m=G.powerMods||W.POWER_MODES[G.powerMode]||W.POWER_MODES.explore;
  var t=G.talents||{};
  var bA=1+0.15*(t.shadow||0),bL=1+0.15*(t.flash||0),bR=1+0.4*(t.cycle||0);
- if(G.mods){G.mods.atk=bA*(m.atk||1);G.mods.lightRange=bL*(m.light||1);G.mods.energyRegen=bR*(m.regen||1)}
+ if(G.mods){G.mods.atk=bA*(m.atk||1)*((G.labBuff&&G.labBuff.buff==='atk')?1.3:1);G.mods.lightRange=bL*(m.light||1)*((G.labBuff&&G.labBuff.buff==='light')?1.4:1);G.mods.energyRegen=bR*(m.regen||1)}
  var cur=(typeof G.battery==='number')?G.battery:0;
  if(prevB==null)prevB=cur;
  if(!G.charging&&!G.transmitting&&!G.emergencyActive){
@@ -2810,7 +2810,7 @@ function spawnWatcherNow(forceDelayed){
     if(!list.length)return false;
     var ex=G.data&&G.data.exit;
     var exitRoom=ex?findRoom(ex.x,ex.y):-1;
-    var pick=list[Math.floor(Math.random()*list.length)];
+    var pool=list.filter(function(e){return e.type!=='boss'&&findRoom(e.x,e.y)!==exitRoom;});if(!pool.length)return false;var pick=pool[Math.floor(Math.random()*pool.length)];
     var d=forceDelayed!==undefined?!!forceDelayed:(Math.random()<0.3);
     var ok=convertToWatcher(pick,d,exitRoom);
     if(ok){
@@ -3308,8 +3308,8 @@ try{
       }catch(e){}
     }
     function apply(){
-      try{if(G)G.version='v20';}catch(e){}
-      try{D.title='余电 v20 · 只剩5%电量';}catch(e){}
+      try{if(G)G.version='v21';}catch(e){}
+      try{D.title='余电 v21 · 只剩5%电量';}catch(e){}
       clean();menuHelp();
     }
     var oldShow=W.showResult;
@@ -3947,7 +3947,7 @@ function tickEvents(dt){try{
   }
  // 实验室负面：漏电每10s -0.05 电量；发热持续
  if(G.labDebuff==='leak'){leakT+=dt;if(leakT>=10){leakT=0;G.battery=Math.max(0,(G.battery||0)-0.05);}}
- if(G.labDebuff==='heat'){G.heat=Math.min(1,(G.heat||0)+0.06*dt);}
+ if(G.labDebuff==='heat'){G.heat=Math.min(100,(G.heat||0)+2.5*dt);}
 }catch(e){console.warn('v20d tick',e);}}
 function triggerLab(ev){try{
  ev.state='done';G.labDone=true;
@@ -3956,9 +3956,9 @@ function triggerLab(ev){try{
  var b=buffs[Math.floor(rng()*buffs.length)];var db=debuffs[Math.floor(rng()*debuffs.length)];
  G.mods=G.mods||{};G.labBuff={buff:b,debuff:db};G.labDebuff=db;
  var bTxt='';
- if(b==='atk'){G.mods.atkMult=(G.mods.atkMult||1)*1.3;bTxt='攻击 +30%';}
- else if(b==='light'){G.mods.lightRangeMult=(G.mods.lightRangeMult||1)*1.4;bTxt='光照范围 +40%';}
- else{G.mods.speedMult=(G.mods.speedMult||1)*1.2;bTxt='移速 +20%';}
+ if(b==='atk'){G.mods.atk=(G.mods.atk||1)*1.3;G.mods.atkMult=1.3;bTxt='攻击 +30%';}
+ else if(b==='light'){G.mods.lightRange=(G.mods.lightRange||1)*1.4;G.mods.lightRangeMult=1.4;bTxt='光照范围 +40%';}
+ else{G.mods.speed=(G.mods.speed||1)*1.2;G.mods.speedMult=1.2;G._labSpeedApplied=true;bTxt='移速 +20%';}
  var dTxt='';
  if(db==='heat'){dTxt='散热压力增大（热量持续上升）';}
  else if(db==='leak'){dTxt='线路漏电（每 10 秒电量 -5%）';}
@@ -3977,9 +3977,8 @@ function tickLockdown(ev,dt){try{
  ev.tLeft-=dt;ev.spawnT+=dt;
  if(ev.spawnT>=4){ev.spawnT=0;spawnShadow(ev.x+(Math.random()-0.5)*120,ev.y+(Math.random()-0.5)*120);}
  if(ev.tLeft<=0){ev.state='done';G.lockdownDone=true;
-  G.battery=Math.min(1,(G.battery||0)+0.8);
-  if(typeof setBanner==='function')setBanner('🔓 封锁解除！电池 +80%');
-  if(typeof flashBurst==='function')flashBurst();}
+  G.battery=Math.min(5,(G.battery||0)+0.8);
+  if(typeof setBanner==='function')setBanner('🔓 封锁解除！电量 +0.8%');}
 }catch(e){console.warn('v20d lockdown',e);}}
 function tickInfinite(ev,dt){try{
  if(ev.state==='done')return;
@@ -4070,7 +4069,7 @@ if(typeof window.startLevel==='function'){
 }
 
 setInterval(function(){
-  if(G.state!=='play'||G.tutorial||G.level!==5||G.bossAlive||!G.enemies||!G.enemies.length)return;
+  if(G.state!=='play'||G.tutorial||G.level!==5||G.bossAlive||G.bossDefeated||!G.enemies||!G.enemies.length)return;
   var best=null,hp=-1;
   for(var i=0;i<G.enemies.length;i++){var e=G.enemies[i];if(!e.dead&&e.hp>hp){hp=e.hp;best=e;}}
   if(best)setBoss(best);
@@ -4317,7 +4316,7 @@ try{
     var bar=ensureBar();
     if(b){bar.style.display='block';var f=document.getElementById('bossBarFill');if(f)f.style.width=Math.max(0,b.hp/b.maxhp*100).toFixed(1)+'%';}
     else bar.style.display='none';
-    if(G.level==5&&!b)spawnBossNow();
+    if(G.level==5&&!b&&!G.bossDefeated)spawnBossNow();
   }catch(err){}},100);
   setInterval(function(){try{
     if(!inPlay())return;
@@ -4759,6 +4758,103 @@ Object.assign(V,{v:'v20g',bossRef:bossRef,
   Object.assign(NS,api);
   if(typeof G!=='undefined'){G.v20=G.v20||{};Object.assign(G.v20,api);}
  }catch(_e){}
+})();
+/* ===== v21a.js ===== */
+(function(){try{
+if(window.__v21EnemyFix)return;window.__v21EnemyFix=true;
+var G=window.G;
+function fn(ref,dt){
+var s=ref&&ref.sprite;if(!ref||ref.dead||!s||!s.active)return;
+try{
+dt=+dt||0;var self=this,px=G.px,py=G.py,ex=s.x,ey=s.y;ref.x=ex;ref.y=ey;
+function bar(){if(ref.hpBg){ref.hpBg.x=ex-20;ref.hpBg.y=ey-26}if(ref.hpBar){ref.hpBar.x=ex-20;ref.hpBar.y=ey-26;ref.hpBar.width=40*clamp(ref.hp/ref.maxhp,0,1)}}
+function sv(x,y){if(s.body){s.body.velocity.x=x;s.body.velocity.y=y}else if(x||y){s.x+=x*dt;s.y+=y*dt}}
+function ft(t,c){try{floatText(self,ex,ey,t,c)}catch(e){}}
+bar();if(G.state!=='play'||G.paused){sv(0,0);return}
+var f=G.focus||0,rng=([430,340,260][f]||430)*((G.mods&&G.mods.lightRange)||1),ha=[.32,.55,.85][f]||.32,dx=px-ex,dy=py-ey,d=Math.sqrt(dx*dx+dy*dy),pa=Math.atan2(ey-py,ex-px),da=angDiff(pa,G.aimAngle),tide=G.tide&&G.tide.phase==='active',los=true;
+if(G.hasLOS){try{los=!!G.hasLOS(px,py,ex,ey)}catch(e){}}
+var lit=!!(G.lightOn&&!tide&&d<rng&&Math.abs(da)<ha&&los);
+if(ref.stun>0){ref.stun-=dt;if(s.body){s.body.velocity.x*=.8;s.body.velocity.y*=.8}bar();return}
+if(ref.type==='watcher'){
+var ws,tx=px,ty=py,sp=0;
+if(ref.watcherPending){ws='pending'}
+else if(tide){ws='chase';sp=190}
+else if(lit){ws='frozen'}
+else if(G.decoyActive&&G.decoy){ws='decoy';tx=G.decoy.x;ty=G.decoy.y;sp=150}
+else if(Math.abs(da)>2.2||!G.lightOn){ws='chase';sp=190}
+else{ws='stalk';sp=65}
+ref.state=ref.watcherState=ws;
+if(ws!=='pending'&&ws!=='frozen'){var wx=tx-ex,wy=ty-ey,wd=Math.sqrt(wx*wx+wy*wy);if(wd<30)sp=0;sv(Math.cos(Math.atan2(wy,wx))*sp,Math.sin(Math.atan2(wy,wx))*sp)}else sv(0,0);
+return}
+if(ref.type==='boss'){
+var bs=ref.spd||95,sp=d>70?bs*(G.lightOn?1:.8):0,st=d>70?'chase':'attack',a=Math.atan2(py-ey,px-ex),now=(G.v21Clock||0)*1000;
+sv(Math.cos(a)*sp,Math.sin(a)*sp);
+if(d<90&&(!ref._bossLastDmg||now-ref._bossLastDmg>1600)){ref._bossLastDmg=now;G.hp-=12;ft('撕咬','#f66')}
+if(lit&&now>=(G.bossVulnUntil||0)*1000){st='absorbing';ref._bossHealT=(ref._bossHealT||0)+dt;if(ref._bossHealT>=1){ref._bossHealT=0;ref.hp=Math.min(ref.maxhp,ref.hp+18);G.heat=Math.min(100,(G.heat||0)+6)}}else if(!G.lightOn)st='blind';
+ref.state=st;bar();try{var b=document.getElementById('bossBarFill');if(b)b.style.width=ref.hp/ref.maxhp*100+'%'}catch(e){}
+if(ref.hp<=0){ref.dead=true;G.bossAlive=false;sv(0,0)}return}
+ref.shadowBlocked=!!(G.lightOn&&!los);ref.litT=lit?(ref.litT||0)+dt:(ref.shadowBlocked?0:Math.max(0,(ref.litT||0)-2*dt));ref.frozenCd=Math.max(0,(ref.frozenCd||0)-dt);
+if(ref.litT>=2){ref.litT=0;ref.stun=Math.max(ref.stun||0,1.2);if(ref.frozenCd<=0){ft('僵住','#9ef');ref.frozenCd=3}}
+var b=ref.spd==null?60:ref.spd,tx=px,ty=py,sp=b,flee=false,stop=false,special=false,dashing=false,dashAng=ref.dashA||0;
+var pt=function(m){var w=ref.wp,h=ref.home||{x:ex,y:ey};if(!w||Math.sqrt((w.x-ex)*(w.x-ex)+(w.y-ey)*(w.y-ey))<18){w=ref.wp={x:h.x+rand(-70,70),y:h.y+rand(-70,70)}}tx=w.x;ty=w.y;sp=b*m};
+if(G.decoyActive&&G.decoy&&!(ref.type==='fake'&&ref.disguise)){tx=G.decoy.x;ty=G.decoy.y;special=true;ref.state='chase'}
+else if(tide){sp=Math.max(b,150);special=true;ref.state='chase'}
+else if(ref.type==='chaser'){if(d>560&&(ref.alert||0)<=0)pt(.6);else sp=b}
+else if(ref.type==='patrol'){if(d<380||(ref.alert||0)>0)sp=b;else pt(.7)}
+else if(ref.type==='lightshy'){if(lit||(G.lightOn&&d<rng*.75)){flee=true;sp=b*1.15}else if(d<440)sp=b*1.3;else{tx=(ref.home||{}).x==null?px:ref.home.x;ty=(ref.home||{}).y==null?py:ref.home.y;sp=b*.5}}
+else if(ref.type==='spitter'){if(d<260)flee=true;else if(d<340)stop=true;ref.shootT=(ref.shootT||0)-dt;if(ref.shootT<=0&&d<450&&((ref.alert||0)>0||d<320)){try{self.spawnEshot(ref)}catch(e){}ref.shootT=ref.elite?2.6:3.2}}
+else if(ref.type==='dasher'){
+var ds=ref.dashState||0;
+if(ds===0){if(d<300){ref.dashState=1;ref.dashT=.45;ref.dashA=Math.atan2(py-ey,px-ex);dashAng=ref.dashA;sp=b*.2}}
+else if(ds===1){sp=b*.2;ref.dashT=(ref.dashT==null?.45:ref.dashT)-dt;s.alpha=Math.floor(ref.dashT*20)%2===0?1:.35;if(ref.dashT<=0){ref.dashState=2;ref.dashT=.32;s.alpha=1}}
+else if(ds===2){dashing=true;dashAng=ref.dashA||0;sp=340;ref.dashT=(ref.dashT==null?.32:ref.dashT)-dt;if(ref.dashT<=0){ref.dashState=3;ref.dashT=1.6}}
+else{sp=b*.5;ref.dashT=(ref.dashT==null?1.6:ref.dashT)-dt;if(ref.dashT<=0)ref.dashState=0}
+}
+else if(ref.type==='burst'){if(d<110){G.battery=Math.max(0,G.battery-(ref.drain||0)*dt);ref._burstT=(ref._burstT||0)+dt;if(ref._burstT>=.8){ref._burstT=0;ft('吸电','#fc6')}}}
+else if(ref.type==='moth'){if(G.lightOn){ref.phase=(ref.phase||0)+2.4*dt;var a=G.aimAngle||0,lx=px+Math.cos(a)*110,ly=py+Math.sin(a)*110;tx=lx+70*Math.cos(ref.phase);ty=ly+70*Math.sin(ref.phase);sp=b*1.4;if(d<430)G.battery-=0.005*dt}else sp=b*.8}
+else if(ref.type==='fake'){if(ref.disguise){stop=true;if(d<46){try{self.revealFake(ref,true)}catch(e){}ref.disguise=false;try{self.hurtPlayer(6,0)}catch(e){}stop=false}}if(!ref.disguise)sp=b}
+else if(ref.type==='thief'){if(ref.stolen){flee=true;sp=b*1.1;if(d>520)stop=true}else sp=b}
+if(!special&&lit&&(ref.fear||0)>.3&&ref.type!=='lightshy'&&ref.type!=='moth'&&!stop&&!dashing){flee=true;sp*=.9}
+ref.alert=Math.max(0,(ref.alert||0)-dt);if(d<300&&!(ref.type==='fake'&&ref.disguise))ref.alert=Math.max(ref.alert,1);
+var ang=dashing?dashAng:Math.atan2(ty-ey,tx-ex)+(flee?Math.PI:0);if(stop)sp=0;
+var vx=Math.cos(ang)*sp,vy=Math.sin(ang)*sp,k=Math.min(1,dt*6);
+if(s.body){if(dashing){s.body.velocity.x=vx;s.body.velocity.y=vy}else{s.body.velocity.x+=(vx-s.body.velocity.x)*k;s.body.velocity.y+=(vy-s.body.velocity.y)*k}}else{s.x+=vx*dt;s.y+=vy*dt}
+if(!(ref.type==='fake'&&ref.disguise))s.rotation=ang;
+}catch(e){try{var g=G||window.G,v=ref.spd||60,a=Math.atan2((g?g.py:0)-s.y,(g?g.px:0)-s.x),vx=Math.cos(a)*v,vy=Math.sin(a)*v;if(s.body){s.body.velocity.x=vx;s.body.velocity.y=vy}else{s.x+=vx*dt;s.y+=vy*dt}}catch(x){}}
+}
+fn.__v19e=true;fn.__v21=true;GameScene.prototype.enemyAI=fn;
+window.__v21={enemyFix:true,enemyAI:fn};if(G)G.v21={enemyFix:true,enemyAI:fn};
+}catch(e){console.warn('v21',e)}})();
+/* ===== v21b1.js ===== */
+(function(){if(window.__v21b1)return;window.__v21b1=true;try{G.v21Clock=0;setInterval(function(){if(G.state==='play'&&!G.paused)G.v21Clock+=0.05},50);
+var fb=window.flashBurst;if(typeof fb==='function'&&!fb.__v21b1){var wfb=function(){var prev=G.bossVulnUntil,r=fb.apply(this,arguments);if(r!==true)G.bossVulnUntil=prev;else if(G.bossAlive&&G.boss&&Math.hypot((G.boss.sprite?G.boss.sprite.x:G.boss.x)-G.px,(G.boss.sprite?G.boss.sprite.y:G.boss.y)-G.py)<320){G.bossVulnUntil=G.v21Clock+4;G.boss.stun=Math.max(G.boss.stun||0,1.5);window.setHint('闪光击破吞光者护甲！')}return r};wfb.__v21b1=true;window.flashBurst=wfb}
+if(window.GameScene&&GameScene.prototype){var oh=GameScene.prototype.hurtEnemyRef;if(typeof oh==='function'&&!oh.__v21b1){var woh=function(ref,d,kx,ky,stun){if(ref&&ref.type==='boss'){var vuln=G.v21Clock<(G.bossVulnUntil||0),want=vuln?2:(G.lightOn?0.4:1),old=G.lightOn?0.4:1;return oh.call(this,ref,d*want/old,kx,ky,stun)}return oh.apply(this,arguments)};woh.__v21b1=true;GameScene.prototype.hurtEnemyRef=woh}}
+var sl=window.startLevel;if(typeof sl==='function'&&!sl.__v21b1){var wsl=function(){var r=sl.apply(this,arguments);G.bossVulnUntil=0;G.echoReadyAt=0;G.decoyReadyAt=0;G.decoyActive=false;G.decoy=null;G._labSpeedApplied=false;return r};wsl.__v21b1=true;window.startLevel=wsl}
+window.__v21=window.__v21||{};G.v21=G.v21||{};var h={clock:function(){return G.v21Clock||0}},os=[window.__v21,G.v21];for(var i=0;i<os.length;i++)for(var k in h)if(!(k in os[i]))os[i][k]=h[k]}catch(e){console.warn('v21b1',e)}})();
+/* ===== v21b2.js ===== */
+(function(){try{if(window.__v21b2)return;window.__v21b2=true;var G=window.G;if(!G)G=window.G={};function clock(){return G.v21Clock||0}function hint(t){try{if(window.setHint)window.setHint(t)}catch(e){}}function beep(n){try{if(window.sfx)window.sfx(n)}catch(e){}}function hook(k,f){try{var a=window.__v21=window.__v21||{};if(!a[k])a[k]=f}catch(e){}try{var b=G.v21=G.v21||{};if(!b[k])b[k]=f}catch(e){}}function inWalls(x,y){var w=(G.scene&&G.scene.wallRects)||[];for(var i=0;i<w.length;i++){var r=w[i];if(!r)continue;var hw=(r.w||0)/2,hh=(r.h||0)/2;if(x>=r.x-hw&&x<=r.x+hw&&y>=r.y-hh&&y<=r.y+hh)return true}return false}function inBlocks(x,y){var rs=(G.data&&G.data.rooms)||[];for(var i=0;i<rs.length;i++){var bl=(rs[i]&&rs[i].blocks)||[];for(var j=0;j<bl.length;j++){var b=bl[j];if(!b)continue;if(x>=b.x&&x<=b.x+(b.w||0)&&y>=b.y&&y<=b.y+(b.h||0))return true}}return false}function hitWall(x,y){if(inWalls(x,y)||inBlocks(x,y))return true;var mw=(G.data&&G.data.mapW)||0,mh=(G.data&&G.data.mapH)||0;if(mw&&(x<20||x>mw-20))return true;if(mh&&(y<20||y>mh-20))return true;return false}function echoScan(){if(!G||G.state!=='play'||G.tutorial||G.paused)return false;if(G.emergencyActive){hint('紧急状态中，无法回声扫描');return false}var t=clock(),rd=G.echoReadyAt||0;if(t<rd){hint('回声冷却中 '+Math.ceil(rd-t)+'s');return false}if((G.battery||0)<=0.15){hint('电量不足（需>15%）');return false}G.battery-=0.15;G.echoReadyAt=t+3;G.echoCount=(G.echoCount||0)+1;G.echoUntil=Date.now()+2500;var px=G.px||0,py=G.py||0,ne=0,ns=0,R=520*520,es=G.enemies||[];for(var i=0;i<es.length;i++){var e=es[i];if(!e)continue;var dx=(e.x||0)-px,dy=(e.y||0)-py;if(dx*dx+dy*dy<=R){ne++;var al=(typeof e.alert==='number'&&e.alert>3)?e.alert:3;e.alert=al;e.echoLure={x:px,y:py,until:Date.now()+1800}}}var sv=G.saves||[];for(var j=0;j<sv.length;j++){var s=sv[j];if(!s)continue;var ax=(s.x||0)-px,ay=(s.y||0)-py;if(ax*ax+ay*ay<=R)ns++}function cnt(a){var c=0,l=a||[];for(var k=0;k<l.length;k++){var o=l[k];if(!o)continue;var bx=(o.x||0)-px,by=(o.y||0)-py;if(bx*bx+by*by<=R)c++}return c}var st=cnt(G.stations),ch=cnt(G.chargers);G.echoPings={enemies:ne,stations:st,chargers:ch,saves:ns,total:ne+st+ch+ns};beep('pulse');hint('回声扫描：敌人'+ne+' 桩'+st+' 储能'+ch+' 存档'+ns);return true}function throwDecoy(){if(!G||G.state!=='play'||G.tutorial||G.paused)return false;if(G.emergencyActive){hint('紧急状态中，无法投掷诱饵');return false}var t=clock(),rd=G.decoyReadyAt||0;if(t<rd){hint('诱饵冷却中 '+Math.ceil(rd-t)+'s');return false}if((G.battery||0)<0.1){hint('电量不足（需>10%）');return false}var a=G.aimAngle||0,x=G.px||0,y=G.py||0,lx=x,ly=y;for(var d=10;d<=220;d+=10){var nx=x+Math.cos(a)*d,ny=y+Math.sin(a)*d;if(hitWall(nx,ny))break;lx=nx;ly=ny}G.battery-=0.1;G.decoyReadyAt=t+8;G.decoy={x:lx,y:ly,until:Date.now()+6000,untilClock:t+6};G.decoyActive=true;G.decoyCount=(G.decoyCount||0)+1;beep('decoy');hint('诱饵已投出');return true}function labApply(){try{if(!G||!G.mods)return;if(G.labBuff&&G.labBuff.buff){var tl=G.talents||{},pm=G.powerMods||{};if(G.labBuff.buff==='atk'){G.mods.atk=(1+0.15*(tl.shadow||0))*((pm&&pm.atk)||1)*1.3;G.mods.atkMult=1.3;}if(G.labBuff.buff==='light'){G.mods.lightRange=(1+0.15*(tl.flash||0))*((pm&&pm.light)||1)*1.4;G.mods.lightRangeMult=1.4;}if(G.labBuff.buff==='speed'){G.mods.speedMult=1.2;}if(G.labBuff.buff==='speed'&&!G._labSpeedApplied){G._labSpeedApplied=true;G.mods.speed=(G.mods.speed||1)*1.2}}}catch(e){console.warn('v21b2',e)}}var ring=null;function ensureRing(){if(ring&&ring.parentNode)return ring;ring=document.getElementById('decoyRing');if(!ring){ring=document.createElement('div');ring.id='decoyRing';var s=ring.style;s.position='fixed';s.width='64px';s.height='64px';s.border='3px solid #ffe873';s.borderRadius='50%';s.pointerEvents='none';s.zIndex='59';s.transform='translate(-50%,-50%)';s.display='none';s.textAlign='center';s.lineHeight='56px';s.fontSize='14px';s.fontWeight='bold';s.color='#ffe873';s.boxSizing='border-box';document.body.appendChild(ring)}return ring}function updateUI(t){try{var be=document.getElementById('btnEcho');if(be){if(!be.dataset.o)be.dataset.o=be.textContent;var er=(G.echoReadyAt||0)-t;be.textContent=er>0?'回声 '+Math.ceil(er)+'s':be.dataset.o;be.style.display=G.state==='play'?'block':'none'}var bd=document.getElementById('btnDecoy');if(bd){if(!bd.dataset.o)bd.dataset.o=bd.textContent;var dr=(G.decoyReadyAt||0)-t;bd.textContent=dr>0?'诱饵 '+Math.ceil(dr)+'s':bd.dataset.o;bd.style.display=G.state==='play'?'block':'none'}}catch(e){}}setInterval(function(){try{var t=clock();if(G.decoyActive&&G.decoy&&t<G.decoy.untilClock){try{var r=ensureRing(),cam=(G.scene&&G.scene.cameras&&G.scene.cameras.main)||{},ox=0,oy=0,cv=document.querySelector('canvas');if(cv){var b=cv.getBoundingClientRect();ox=b.left;oy=b.top}r.style.left=(ox+(G.decoy.x-(cam.scrollX||0)))+'px';r.style.top=(oy+(G.decoy.y-(cam.scrollY||0)))+'px';r.textContent=Math.max(0,G.decoy.untilClock-t).toFixed(1);r.style.display='block'}catch(e){}}else{if(G.decoyActive&&(!G.decoy||t>=G.decoy.untilClock))G.decoyActive=false;try{if(ring)ring.style.display='none'}catch(e){}try{var dd=document.getElementById('decoyDot');if(dd)dd.style.display='none'}catch(e){}}labApply();updateUI(t)}catch(e){console.warn('v21b2',e)}},50);window.echoScan=echoScan;window.throwDecoy=throwDecoy;hook('echoScan',echoScan);hook('throwDecoy',throwDecoy);hook('labApply',labApply)}catch(e){console.warn('v21b2',e)}})();
+/* ===== v21c.js ===== */
+(function(){
+if(window.__v21c)return;window.__v21c=true;
+try{
+var GS=window.GameScene;var G=window.G;
+if(!G){try{var sc=window.game&&window.game.scene&&window.game.scene.getScene&&window.game.scene.getScene('GameScene');if(sc&&sc.constructor)GS=sc.constructor;}catch(e){}}
+if(GS)window.GameScene=GS;
+function reclaim(){
+try{
+var fn=window.__v21&&window.__v21.enemyAI;
+if(fn&&GS&&GS.prototype){if(GS.prototype.enemyAI!==fn)GS.prototype.enemyAI=fn;
+var st=G.v20&&G.v20.v20i&&G.v20.v20i.state;
+if(st){st.wrap=fn;st.orig=fn;st.busy=false;}}
+document.title='余电 v21 · 只剩5%电量';
+if(G)G.version='v21';
+}catch(e){console.warn('v21c',e);}}
+var t=window.__v21=window.__v21||{};
+if(!('reclaim' in t))t.reclaim=reclaim;
+if(G){var v=G.v21=G.v21||{};if(!('reclaim' in v))v.reclaim=reclaim;}
+reclaim();
+setInterval(reclaim,30);
+}catch(e){console.warn('v21c',e);}
 })();
 bootGame();
 
