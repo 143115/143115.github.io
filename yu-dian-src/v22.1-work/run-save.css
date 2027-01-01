@@ -1,0 +1,21 @@
+/* V22.1 · A saved game is the primary menu action. */
+#menu #resumeRun{position:relative;grid-column:1/-1;background:var(--mint);color:#082723;border:0;text-align:left;padding:13px 19px;letter-spacing:1px}
+#menu #resumeRun:hover{background:#acffe7}
+#resumeRun:after{content:'››';position:absolute;right:16px;top:50%;transform:translateY(-50%);font:700 26px monospace;letter-spacing:-1px}
+#resumeRun strong{display:block;font-size:18px;letter-spacing:2px}
+#runSummary{display:block;font-variant-numeric:tabular-nums;letter-spacing:0;margin-top:4px;color:#154d41;font-size:12px}
+#menu.hasRun #startBtn{background:#112939;color:#c2e4eb;border:1px solid #295269;text-align:center;font-size:13px;padding:9px;letter-spacing:1px}
+#menu.hasRun #startBtn:hover{background:#1b4053}
+#menu.hasRun #startBtn:after{content:none}
+#saveStatus,#runNotice{font-size:12px;color:#88eaca;line-height:1.5;letter-spacing:.5px}
+#saveStatus{margin:-3px 0 13px}
+#saveStatus.warning,#runNotice{color:#ffbc70}
+#runNotice{grid-column:1/-1}
+@media(max-width:540px),(max-height:540px){
+ #menu #resumeRun{padding:10px 13px}
+ #resumeRun strong{font-size:16px}
+ #runSummary{font-size:11px}
+ #menu.hasRun .sell{margin-bottom:5px}
+ #menu.hasRun h1{font-size:42px}
+ #menu.hasRun #startBtn{padding:7px 3px}
+}
