@@ -1,6 +1,17 @@
 # 《余电》源文件
 
-- `versions/` 各版本单文件 html（v1-v20）
-- `v15-work/` … `v20-work/` Phaser 版分段源码、QA、拼接脚本与提示词
-- `model-logs/` 免费模型原始输出日志
-- 线上版在仓库 `yu-dian/index.html`（v20），https://143115.github.io/yu-dian/
+[开始游戏](https://143115.github.io/Y.L/yu-dian/) · V22
+
+- `yu-dian/index.html` 是网站入口，游戏和资源内嵌在一个 HTML 文件中。
+- `yu-dian-src/versions/` 保存各版本单文件。当前入口和 `yu-dian-v22.html` 内容相同。
+- 早期版本的阶段源码、测试及拼接脚本见各版本工作目录，模型输出保存在 `model-logs/`。
+
+## V22
+
+五步实操教程、手电温度提醒、窄光识破伪装、回声扫描、静充与快充、低电加速、紧急供电、第五关破防战和分项结算。沿用已有存档。主菜单或暂停时可打开操作指南。
+
+## 回归检查
+
+在已安装 Node.js、Playwright 和 Chromium 的环境下，在可写目录运行 `node yu-dian-src/v22-work/qa.cjs`。也可用环境变量 `BROWSER_CHANNEL=msedge` 指定 Edge。脚本默认打开本地 V22 存档，可传入待测页面 URL。测试在独立浏览器上下文中进行，会将核对用截图写入当前目录。
+
+脚本通过界面进入游戏，并设置测试场景来检查暂停和恢复、手电散热、紧急充电、重试、输电中断、换关和读档、第五关出口限制及救援事件。随机地图的可达性和难度仍需试玩评估。
