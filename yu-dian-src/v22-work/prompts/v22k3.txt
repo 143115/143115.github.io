@@ -1,0 +1,21 @@
+只输出JavaScript代码片段，不要解释不要围栏。它拼在已有IIFE内部（try{ ... }catch(e){} })(); 的try块内，前面已有武器系统前两段。你写完后不要关闭IIFE（外层会补catch和闭合），但你自己的函数要闭合。
+
+同作用域已有：WEAPONS[10把{id,name,icon,quality:0普通1稀有2史诗3传说,desc,damage,cd,energy,battery,heat,range,cone,particle:{hue,color,types,trailTypes,size,speed}}] ids:pulse,laser,scatter,arc,freeze,plasma,gravity,orbit,ember,dark；QCOL品质色,QNAME品质名,QHUE品质色相；slots[2],current,levels,codex(已解锁id数组),pity,chestsOpened,save(),resetRun(),lv(id),byId(id),G()返回window.G,gs()返回G.state,hint(t),sfxN(n),clampN,wBurst(worldX,worldY,opts)武器粒子,hitFx,fireCurrent(special),switchWeapon(dir),syncHud(),screenCenter()返回[screenX,screenY],worldToScreen。
+G字段：state,level,battery(0~5),energy,heat,lightOn,px,py,paused,tutorial,scene,game。全局：window.GameScene(类,prototype.openChest(chestRef)原版开箱),window.startLevel(n,tutorial),window.doDeath(),window.__fxBurst(screenX,screenY,{weapon:true,n,tier,hue,speed,size,types})只放行weapon:true,setHint,sfx,updateHUD。
+DOM：#menu .menuBtns主菜单按钮区。面板z-index 9500+,暗黑科幻风:背景rgba(5,11,18,.88),面板#0C1B27,文字#E8F4F8,能源青#62F5D2,品质色边框发光。移动端卡片flex换行。
+
+本片段任务：
+1) 宝箱三选一：
+- rollChoices():品质概率普通50/稀有30/史诗15/传说5,每张先roll品质再从该品质武器中抽,3张不重复;满级Lv5武器排除(若某品质无可用则降到普通池);保底:pity>=5时强制至少1张史诗及以上(把第一张换成史诗/传说随机);抽完更新pity(本次含史诗+则pity=0否则pity++),chestsOpened++,save()。返回武器对象数组。
+- openWeaponChest(chestRef):若window.__wpnPanelOpen已true return;choices=rollChoices();window.__wpnPanelOpen=true;保存prevState=gs();G().state='weapon';G().paused=true;创建/复用div#wpnChest(fixed全屏flex居中),内容:标题'◇ 发现武器补给 ◇'副标题'选择一件武器',卡片容器,3张div.wpnCard(data-wpn-card属性,依次浮现动画transition+setTimeout加class或style opacity/transform delay),每卡:icon大字,name,QNAME[quality](品质色),伤害damage,耗电文案(battery<=0.006低/<=0.02中/否则高),desc,按钮button文案:已拥有(slots含该id)'升级 Lv.'+lv+'→'+(lv+1);有空槽'装备';否则'替换当前'。底部button#wpnDismantle'全部分解 · 恢复0.3%电量'。开箱粒子:screenCenter处按最高品质QHUE爆发__fxBurst weapon:true n=40 tier1 types['star','dot','spark'];每卡hover时小爆发该武器hue。
+- chooseWeapon(w):已拥有→levels[w.id]=min(5,lv+1),hint升级;空槽→放入空槽并current=该槽;槽满→slots[current]=w.id。codex加入w.id(去重)。save(),syncHud(),玩家位置wBurst该武器粒子汇入,closeWeaponChest()恢复G().state='play'(若prevState是play),G().paused=false,window.__wpnPanelOpen=false,面板隐藏。分解:dismantle() battery=min(5,battery+0.3),hint,同样关闭恢复。
+- 包装GameScene.prototype.openChest:保存原函数,新函数先调原版apply(this,arguments),若!G().tutorial且gs()==='play'则setTimeout 350ms openWeaponChest(chestRef)。防重复包装标记__wpnWrapped。GameScene可能未定义则跳过。
+2) 武器图鉴：
+- 创建div#wpnCodex(fixed全屏,display none默认),class wpnCodex,标题'武器图鉴',网格10个div.wpnCodexItem(data-wpn-codex):已解锁(codex含id)全彩icon+name+QNAME+desc+'最高 Lv.'+lv;未解锁灰色'❔ ???' +品质+ '开宝箱获取'。关闭按钮。openCodex():刷新内容,display flex,window.__wpnPanelOpen=true;若gs()==='play'则G().paused=true并记录。closeCodex():display none,__wpnPanelOpen=false,若之前暂停则G().paused=false。赋值window.__wpnOpenCodex=openCodex,window.__wpnCloseCodex=closeCodex。
+- 主菜单加按钮:找到#menu .menuBtns,加button#wpnMenuCodexBtn文案'武器图鉴',点击openCodex;若菜单DOM还没生成,setInterval重试几次/持续检查防重复。
+3) 生命周期包装：
+- startLevel:保存原函数window.startLevel,包装:function(n,t){var prevLevel=G().level,prevState=gs();var r=原函数.apply(this,arguments);try{if(!t){if(n>prevLevel){/*下一关保留武器*/}else if(prevState==='menu'||prevState==='dead'||prevState==='win'||prevState==='result'){resetRun();}}syncHud();}catch(e){}return r;}。注意原startLevel可能是全局函数声明,赋值window.startLevel即可。
+- doDeath:包装window.doDeath,先调原版,再resetRun()清空局内武器(图鉴codex保留),syncHud()。
+4) 暴露window.__weapons={list:WEAPONS,state:function(){return{slots:slots.slice(),current:current,levels:Object.assign({},levels),codex:codex.slice(),pity:pity,chestsOpened:chestsOpened};},fire:function(){return fireCurrent(false);},special:function(){return fireCurrent(true);},switch:switchWeapon,openCodex:openCodex,closeCodex:closeCodex,openChest:openWeaponChest,roll:rollChoices};
+5) 初始化syncHud()一次,save()一次。
+全部防御try/catch,DOM id以wpn开头。只输出代码。

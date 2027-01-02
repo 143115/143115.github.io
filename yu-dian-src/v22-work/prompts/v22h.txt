@@ -1,0 +1,9 @@
+只输出可拼接到 game.js 末尾（bootGame 前）的 JS，不要解释/markdown，不超过 4000 字符。IIFE try/catch。
+
+游戏《余电》V22.2 全局 G(state/enemies/data{exit,rooms,spawn}/scene/px/py)、敌人 e{type,x,y,sprite}。
+修复清单：
+1. #settingsBtn 与游戏中 #wardrobeBtn（fixed top12 right12）重叠：注入 style id=v22hstyle：#settingsBtn{top:12px!important;right:118px!important} @media(max-width:640px){#settingsBtn{right:104px!important;width:40px;height:40px}}；#menu #bgmBtn,#menu #v22quality{font-size:14px!important;letter-spacing:.05em!important;opacity:.85;padding:6px 10px 6px 22px!important}；#fpsBox{pointer-events:none}。
+2. 窥视者出口房兜底：interval 500ms，state==='play' 时找 type==='watcher' 且未 dead 的敌人，用 G.data.rooms 判断其 sprite/x,y 所在房间（房间 {x,y,w,h} 包含点），若与 G.data.exit 所在房间相同且 watcherState 为 'spawn'/'idle'/undefined（刚生成未激活追击），把其 sprite 与 e.x/e.y 挪到 G.data.spawn 所在房间中心偏移 (120,0)（若 spawn 房==exit 房则挪到 rooms[0] 中心），sprite.body.reset 若可用；每关只挪一次（用 G.level+watcher 对象标记 __v22hMoved）。
+3. 设置面板打开时禁止游戏键穿透：捕获 keydown，若 #settingsPanel 存在且 display!=='none' 且键不是 Escape 且目标不在 input/select/textarea，则 stopPropagation（不 preventDefault，让面板内控件正常）。
+只输出代码。
+修正：第3条必须放行键位绑定——若面板内存在 .keyBtn 且其 textContent 含「按任意键」，不要 stopPropagation。

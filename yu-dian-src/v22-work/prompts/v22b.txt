@@ -1,0 +1,5 @@
+只输出JS代码，不要解释不要代码块。拼接到游戏game.js末尾bootGame()之前，SKINS已有20套(含deco字段)。
+全局:G{skin,unlocked数组,frag,scene},saveProgress(),setHint(msg),el(id),drawSkinPreview(cv,i,locked)与buildWardrobe()为全局函数可赋值覆盖。
+任务1:drawSkinPreview=function(cv,i,locked){...}精致预览:canvas2d,径向光晕,渐变圆角机身,面罩高光,发光眼睛,天线球,按SKINS[i].deco画装饰(cat猫耳/xmas圣诞帽/sakura花瓣/nebula星点/lava裂纹/aurora弧/mecha肩甲/glow霓虹圈,无deco按accent画光圈),locked时半透明遮罩+🔒。尺寸用cv.width。
+任务2:buildWardrobe=function(){...}填充#wardrobeGrid:20张button.skinBtn(已装备加on,锁定加lock),内含canvas预览(104)+div.nm(icon+name)+div.rar稀有度(0-5普通,6-11稀有,12-16史诗,17-19传说,class rar0..rar3)+已装备div.use「使用中」/锁定div.lk「🔒 3碎片解锁」。点击已解锁:G.skin=i,saveProgress,buildWardrobe,drawSkinPreview(el('skinPreview'),i,false),#menuSkinName更新,G.scene.player.setTexture('player'+i)包try。点击锁定setHint。#fragTxt显示'🔩 碎片 x'+G.frag+' · 已解锁 '+G.unlocked.length+'/20'。
+全包try/catch,紧凑,<7000字符。

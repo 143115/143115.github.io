@@ -1,0 +1,7 @@
+只输出纯JS，不要解释不要围栏。《余电》性能优化附加段，自执行函数try/catch，约3800字符完整闭合。背景：window.__settings.video={quality:'流畅|标准|精致|极致',particles:'低|中|高',autoPerf:true}，window.__saveSettings/__applySettings可能存在，window.setHint可能存在。
+功能：
+1. 自动性能优化更灵敏：独立rAF帧率监测（不依赖显示FPS设置），每600ms算一次fps，document.hidden时不计。仅当settings.video.autoPerf!==false时降档。降档阶梯每步只降一档：quality 极致->精致->标准；然后particles 高->中->低；最后quality 标准->流畅。触发：fps<42连续2个采样窗降一档；fps<24单个采样窗立即降一档。降档后冷却4000ms不重复降。已到流畅+低则不再降。不自动升档。降档后调用__saveSettings与__applySettings（若存在），setHint提示'已自动降低画质保流畅'（若存在）。
+2. 暴露window.__perfState={fps:0,steps:0,lastStepAt:0}实时更新；暴露window.__perfCheck(fps)供QA注入合成fps，走与真实监测相同的判断逻辑（忽略冷却？不，QA会多次调用：__perfCheck应绕过冷却但保留连续2窗逻辑，fps<24立即降），返回是否降档布尔。
+3. 首页减量：把#v22fdust的子元素span裁剪到最多12个（多余remove）；若存在#v22fbeam且quality为标准，设style.animationDuration='7s'降低重绘频率感（可选，try包裹）。
+4. 旧定时器降频：若window.__fxPalScan存在clearInterval它并置null（调色扫描太频繁，粒子色已由引擎决定）；若window.__fxSpark存在clearInterval它，改为每2200ms才有35%概率在菜单可见时发一次小burst：window.__fxBurst(innerWidth*Math.random(),innerHeight*Math.random(),{n:8,hue:174,speed:220,size:2,types:['spark','dot']})，且仅当window.__fxLevel&&window.__fxLevel()>0。把新interval id存回window.__fxSpark。
+注意不要报错，全部try/catch分段隔离，一段失败不影响其他段。

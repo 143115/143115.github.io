@@ -1,0 +1,9 @@
+只输出纯JS，不要解释不要围栏。炫彩粒子引擎段1，自执行函数try/catch：
+fixed全屏canvas#v22fxCanvas z55 pointer-events none DPR<=2 resize。
+window.__fxLevel():settings=window.__settings.video;quality流畅或particles===false=>0;particles低.35中1高1.8(true=1);精致*1.6极致*2.6。
+粒子池P上限1000 type dot/star/spark/ring/confetti，hsl彩虹。
+window.__fxBurst(x,y,o):o{n,hue:'rainbow'|num,speed,size,types,ring,grav,angle,spread,up}按level缩放n，0返回0，返回生成数。
+window.__fxRain(n):顶部彩虹confetti雨。window.__fxCount=()=>P.length。window.__fxParts=P。
+rAF:dt钳制.05，清屏lighter绘制：dot光晕圆+白芯，star四角星，spark速度线，ring扩散描边，confetti旋转矩形(source-over)。shadowBlur发光。
+环境：每帧概率随level：#menu可见(display!=none)生成彩虹浮尘上升、火花、0.3%流星(spark高速斜线)；否则游戏光束尘：屏幕中心沿(window.G.aimAngle||0)随机距离点生成小dot。
+约4500字符完整闭合。

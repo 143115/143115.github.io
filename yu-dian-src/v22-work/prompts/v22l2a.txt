@@ -1,0 +1,3 @@
+直接输出JS代码，不要思考过程，不要解释。IIFE，拼在Phaser游戏旧段后bootGame前。makeTextures(scene)原版生成纹理，scene.textures.exists/remove/addCanvas。
+像素马赛克风重绘3个纹理：chest 46x38(23x19格cell2,木箱金边锁扣),chestOpen 46x38(开盖金光),save 44x56(22x28格,充电桩闪电青绿光),exit 72x88(36x44格,金属门绿光门)。
+px(ctx,rows,pal,cell)逐格fillRect,'.'透明,深描边高饱和。包装makeTextures先原版再替换,防重复__px2Wrapped,替换key push window.__pxKeys(建数组),window.__pxDone=true,window.__pixelSprites不存在则建{keys,done}。try/catch。代码尽量短，像素图可用程序化矩形块绘制代替逐行字符串以省篇幅，但必须是像素块风格。

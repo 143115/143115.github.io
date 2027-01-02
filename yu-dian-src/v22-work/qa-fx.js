@@ -1,0 +1,33 @@
+const fs=require('fs');const {JSDOM,VirtualConsole}=require('/home/hatch/workspace/tools/game-frameworks/node_modules/jsdom');const {canvasStub}=require('./qa-stub.js');
+const html=fs.readFileSync('/home/hatch/workspace/your_files/yu-dian/yu-dian-v22.2.html','utf8');const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+let pass=0,fail=0;const ok=(n,c,x)=>{c?pass++:(fail++,console.log('FAIL',n,x??''));if(c)console.log('PASS',n,x??'');};
+(async()=>{const errors=[];const vc=new VirtualConsole();vc.on('jsdomError',e=>errors.push(e.detail&&e.detail.message||e.message));
+const dom=new JSDOM(html,{url:'https://example.com/',runScripts:'dangerously',pretendToBeVisual:true,virtualConsole:vc,beforeParse(w){Object.defineProperty(w,'innerWidth',{value:1366,configurable:true});Object.defineProperty(w,'innerHeight',{value:768,configurable:true});canvasStub(w);w.addEventListener('error',e=>errors.push(e.message));}});
+await sleep(1500);const win=dom.window,doc=win.document;
+ok('fx canvas',!!doc.getElementById('v22fxCanvas'));
+ok('fx api',typeof win.__fxBurst==='function'&&typeof win.__fxRain==='function'&&typeof win.__fxLevel==='function');
+win.__settings.video.autoPerf=false;ok('default level 中/标准=.4',Math.abs(win.__fxLevel()-.4)<.01,win.__fxLevel());
+let n0=win.__fxCount();let made=win.__fxBurst(400,300,{n:60,hue:'rainbow',types:['confetti','star','spark'],ring:true});await sleep(120);
+ok('burst spawns reduced',made>=9&&made<=13&&win.__fxCount()>n0,made+'/'+win.__fxCount());
+win.__settings.video.particles='高';win.__settings.video.quality='极致';ok('极致+高 level 1.28',Math.abs(win.__fxLevel()-1.28)<.01,win.__fxLevel());
+let m2=win.__fxBurst(400,300,{n:60,hue:'rainbow',types:['confetti']});ok('极致中景 ~31',m2>=28&&m2<=34,m2);
+win.__settings.video.quality='流畅';ok('流畅关 level0',win.__fxLevel()===0);ok('流畅burst0',win.__fxBurst(1,1,{n:50})===0);
+win.__settings.video.quality='标准';win.__settings.video.particles='低';ok('低 level.18',Math.abs(win.__fxLevel()-.18)<.01,win.__fxLevel());
+win.__settings.video.particles='中';
+win.__fxParts.length=0;win.__fxRain(80);await sleep(100);ok('rain reduced',win.__fxCount()>=18&&win.__fxCount()<=26,win.__fxCount());
+if(typeof win.sfx==='function'){let c0=win.__fxCount();win.sfx('kill');win.sfx('pick');win.sfx('blade');await sleep(400);ok('sfx hooks spawn',win.__fxCount()>c0,c0+'->'+win.__fxCount());}else ok('sfx exists',false);
+const btn=doc.querySelector('#menu button');if(btn){win.__fxParts.length=0;let c0=0;btn.dispatchEvent(new win.MouseEvent('mouseover',{bubbles:true}));await sleep(80);ok('menu hover weak tier3',win.__fxCount()>c0&&win.__fxParts.every(p=>p.tier===3),c0+'->'+win.__fxCount());}
+win.openSettings&&win.openSettings();await sleep(100);
+for(const t of doc.querySelectorAll('.setTab'))if(t.textContent.includes('画面'))t.dispatchEvent(new win.MouseEvent('click',{bubbles:true}));
+await sleep(100);const sel=[...doc.querySelectorAll('#settingsPanel select')].find(s=>[...s.options].map(o=>o.value||o.textContent).join()=='低,中,高');
+ok('particles select 低中高',!!sel,sel&&sel.value);
+if(sel){sel.value='高';sel.dispatchEvent(new win.Event('change',{bubbles:true}));await sleep(80);ok('particles setting persists',win.__settings.video.particles==='高',win.__settings.video.particles);}
+win.__settings.video.quality='标准';win.__settings.video.particles='中';win.__fxParts.length=0;
+win.__fxBurst(400,300,{n:60,tier:1,hue:45,size:7,types:['star']});
+let t1=win.__fxParts.filter(p=>p.tier===1);let a1=t1.reduce((x,p)=>x+p.a,0)/Math.max(1,t1.length);let s1=t1.reduce((x,p)=>x+p.size,0)/Math.max(1,t1.length);
+win.__fxParts.length=0;win.__fxBurst(400,300,{n:60,tier:3,hue:174,size:7,types:['dot']});
+let t3=win.__fxParts.filter(p=>p.tier===3);let a3=t3.reduce((x,p)=>x+p.a,0)/Math.max(1,t3.length);let s3=t3.reduce((x,p)=>x+p.size,0)/Math.max(1,t3.length);
+ok('tier1 more/brighter/bigger than tier3',t1.length>t3.length*2&&a1>a3*3&&s1>s3*1.8,t1.length+'/'+t3.length+' a'+a1.toFixed(2)+'/'+a3.toFixed(2)+' s'+s1.toFixed(1)+'/'+s3.toFixed(1));
+win.__fxParts.length=0;win.__fxBurst(400,300,{n:200,tier:1,types:['dot']});
+ok('palette converged cyan/orange/gold',win.__fxParts.every(p=>{let h=((p.hue%360)+360)%360;return (h>155&&h<195)||(h>20&&h<65)}),win.__fxParts.slice(0,5).map(p=>Math.round(p.hue)).join(','));
+console.log('errors',errors.slice(0,5));console.log(`QA-FX pass=${pass} fail=${fail}`);process.exit(fail?1:0);})();

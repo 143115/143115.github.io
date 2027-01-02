@@ -1,0 +1,26 @@
+只输出JavaScript代码片段，不要解释不要围栏。它会拼在已有IIFE内部、函数声明 `function doFire(w,dmg,aim,px,py,special,lvv){` 之后，所以你第一行直接写doFire函数体，写完用}关闭doFire，然后继续写后续函数。不要关闭IIFE，不要写(function(){。
+
+已存在的变量/函数（同作用域）：WEAPONS[10把{id,name,icon,quality:0普通1稀有2史诗3传说,desc,damage,cd,energy,battery,heat,range,cone,particle:{hue,color,types,trailTypes,size,speed}}]，ids顺序pulse,laser,scatter,arc,freeze,plasma,gravity,orbit,ember,dark；QCOL品质色数组,QNAME品质名；slots[2],current,levels,codex,pity,chestsOpened,save(),load(),resetRun(),lv(id),byId(id),G()返回window.G,gs()返回G.state,hint(t),sfxN(n),clampN,wBurst(worldX,worldY,opts)武器粒子(自动weapon:true),trailFx(w,px,py,tx,ty,special),hitFx(w,x,y,special,lvv),beam(x1,y1,x2,y2,color,width),bolt(x1,y1,x2,y2,color)折线闪电,ringVis(x,y,r,color),pickEnemies(range,cone,limit)返回[{e,x,y,d}]按距离排序(用G.aimAngle),hitEnemy(e,dmg,tx,ty,stun),hitChests(w,dmg),fireCurrent(special),lastShot,specialAt,worldToScreen,screenCenter,pHue(w)。
+G字段：state,level,battery(0~5),energy,heat,overheated,lightOn,px,py,aimAngle,enemies[{dead,stun,sprite{x,y,active,body{velocity}}}],chests,scene{aimCalc,hurtEnemyRef,hurtChestRef,add,tweens,cameras.main{scrollX,scrollY,shake}},mods.atk,paused,tutorial,shots。
+粒子引擎window.__fxBurst(screenX,screenY,{weapon:true,n,tier,hue,speed,size,types})只放行weapon:true。
+
+本片段任务：
+1) doFire函数体：先伤害再平衡（旧激光14伤，敌人hp14~30）：用倍率表把dmg放大：pulse1.8,laser1.6,scatter1.6,arc1.8,freeze1.8,plasma1.7,gravity2,orbit1.6,ember1.5,dark1.5。cos/sin,tx/ty射程末端。
+- pulse:锥内最近1敌 hitEnemy+hitFx+beam青色;无敌beam到末端;hitChests。
+- laser:窄锥全部敌穿透,每敌hit+hitFx,beam蓝色粗3到末端;hitChests。
+- scatter:扇形最多6敌,伤害按距离衰减(近1远0.5),每敌hitFx+beam橙色细线;hitChests。
+- arc:最近1敌bolt闪电+hit;再从它链到附近170内最近的2+lvv个其他敌(逐个bolt+hit,伤害递减0.8);无敌bolt到末端。
+- freeze:最多3敌 hit+stun1.2+hitFx+beam冰蓝。
+- plasma:瞄准点=锥内最近敌位置或末端,半径115内全敌hit+hitFx,ringVis橙色大圈,scene.cameras.main.shake小震;hitChests。
+- gravity:瞄准点同上,半径230内敌拉向瞄准点(sprite.body.velocity朝瞄准点*420,并把sprite.x/y向瞄准点挪18px),hit+hitFx紫色,ringVis紫色旋涡圈。
+- orbit:半径140全向敌hit+hitFx,ringVis绿色。
+- ember:最近1敌高伤hit+hitFx+beam红橙;无敌beam末端。
+- dark:最近1敌hit+hitFx+beam红黑;关灯时额外wBurst大爆发模拟短暂照亮+hint('暗行者：关灯双倍伤害')节流(别每发都hint,用时间戳)。
+每种都要trailFx轨迹粒子。防御判空。
+2) 环绕光刃被动：setInterval 50ms，若slots含'orbit'且gs()==='play'且!G().paused：2+lv('orbit')颗(上限4)光刃绕玩家旋转(角度随Date.now),用fixed定位div池(id wpnOrbit0..3,样式注入,发光圆点,pointer-events none),位置worldToScreen;接触敌人距离<48造成伤害(10*mods.atk*等级倍率,每敌e._wpnOrbitAt时间戳冷却600ms)+hitFx少量;不装备或非play时隐藏div。
+3) switchWeapon(dir)：另一槽为空则hint('副武器槽为空，开宝箱获取')return false；切换current,save(),hint('切换：'+name+' Lv.'+lv),玩家位置wBurst新武器粒子(切换粒子同步),更新HUD函数syncHud()（下面定义）,return true。
+4) HUD武器栏：创建div#wpnHud fixed left:12px top:92px z-index:9000,暗黑科幻半透明面板,内含两个槽div.wpnSlot(点击切换到该槽)、X技能冷却span、图鉴按钮button#wpnCodexBtn(点击openCodex,函数在下一片段定义,这里用window.__wpnOpenCodex&&window.__wpnOpenCodex())。syncHud()：gs()!=='play'隐藏;槽显示icon+name+Lv,空槽显示'空槽',当前槽边框=QCOL[quality]+发光,btnFire元素文字=当前武器icon+name(若存在),X冷却剩余秒。setInterval 120ms syncHud。操作说明：找#ops元素,追加一行'Q/滚轮切换武器 · X武器技能 · Tab武器图鉴'(防重复,标记dataset)。
+5) 按键：window capture keydown：面板打开标志window.__wpnPanelOpen为true时只允许Tab关闭图鉴(调window.__wpnCloseCodex),其余q/x不处理;gs()==='play'时 q→switchWeapon+stopImmediatePropagation+preventDefault; x→fireCurrent(true)+stop; Tab→preventDefault+stop+打开图鉴(window.__wpnOpenCodex)。非play时Tab也开图鉴。输入框内不处理。
+6) 滚轮：window capture wheel,gs()==='play'且事件目标closest('#game')时 switchWeapon(deltaY>0?1:-1)+stopPropagation+preventDefault。
+7) 覆盖window.fireLaser=function(){return fireCurrent(false);}（保留原引用var _origFireLaser但不用）。
+代码紧凑但可读，全部try/catch防御。只输出代码。

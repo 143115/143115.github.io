@@ -1,0 +1,14 @@
+只输出JS代码，不要解释不要代码块。拼接到游戏game.js末尾bootGame()之前，在已有v22a/b/c段之后运行。
+背景:《余电》V22.2深层回响,电影级暗黑科幻+极简工业。配色:#050B12深空蓝黑,#0C1B27设施蓝,#E8F4F8冷白,#62F5D2电量青绿,#FFB454警告琥珀,#FF5263危险红。
+全局:G{skin,bestLevel,state},SKINS20套,el(id),showMenu()可包装,drawSkinPreview(cv,i,locked)。
+DOM:#menu.overlay>.panel(h1,p.sell,canvas#skinPreview,#menuSkinName,#menuLevel,.menuBtns>button#startBtn.big/#newBtn/#menuWardrobeBtn/#menuTutBtn/#muteBtn,p.ops);#hud;#wardrobe;#result;#talent。
+已有v22c注入了style#v22style和#v22badge/#v22beam/#v22particles与皮肤轮换interval(window.__v22rotate)。
+任务(全部DOM/CSS/JS实现,包try/catch,紧凑<10000字符):
+1.注入<style id=v22dstyle>:覆盖配色为上列色板;Logo:h1加class后渐变冷白字+青绿描边发光+故障闪烁keyframes(glitch:clip-path/translate抖动,低频);h1::after显示'LAST CHARGE'小字字母间距。菜单纵向沉浸:.menuBtns纵向排列按钮左对齐大号,hover时青绿光条扫过+边框发光;按钮文案由JS改:继续游戏/新的旅程/角色外观/生存训练。
+2.背景层:JS在#menu内panel之前插入div#v22bg(absolute inset0,pointer-events none,overflow hidden):纵深地下设施用CSS渐变+repeating-linear-gradient墙面线条+远处门框发光矩形(div),雾气层(blur的半透明椭圆缓慢漂移),积水倒影(底部渐变+scaleY(-1)光斑闪烁),火花粒子(18个span琥珀色小点随机下落闪烁),浮尘(20个冷白小点上浮)。视差:监听mousemove,touchmove时背景层translate小幅偏移(requestAnimationFrame节流)。
+3.机器人动态增强:#skinPreview呼吸浮动动画;眨眼:每3-5s短暂scaleY压缩;天线光点div#v22antenna在预览上方脉冲发光;手电光束#v22beam若存在改青绿色并扫动角度keyframes,照亮菜单:光束扫过处按钮加亮用CSS动画同步近似即可。金属质感:预览canvas加drop-shadow+圆形径向高光底座div。
+4.3秒开场:首次showMenu时全屏div#v22intro黑屏,Logo字逐字/故障出现+电量5%数字+提示'点击跳过',3秒后淡出移除,点击立即跳过,只播一次(sessionStorage标记)。
+5.点小白彩蛋:点击#skinPreview计数,连点5次触发:机器人跳跃动画+飘字'别戳啦,电量只剩5%!'div飘升消失+青绿粒子爆发(span),并解锁提示setHint若存在。注意与v22c轮换停止逻辑兼容(不要阻止)。
+6.低画质模式:检测navigator.hardwareConcurrency<=4或devicePixelRatio>3且移动端,或用户点#muteBtn旁新增小按钮#v22quality切换:body加class lowq,关闭雾气/火花/浮尘/视差/故障动画(CSS .lowq *{animation:none!important}但保留按钮hover),localStorage记住。按钮文案'画质:高/低'。
+7.包装showMenu(在v22c包装之后再包一层):调用后改按钮文案,确保背景/开场/彩蛋/画质按钮已初始化(只一次)。
+不要改z-index层级关系(背景层在panel之下用position absolute+panel position relative即可),不要引用未定义变量。

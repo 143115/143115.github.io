@@ -1,0 +1,3 @@
+直接输出JS代码，不要思考，不要解释。IIFE，拼在Phaser游戏旧段后bootGame前。makeTextures(scene)原版生成纹理，scene.textures.exists/remove/addCanvas。
+像素马赛克风重绘：item_battery/item_repair/item_core/item_shield/item_shoes/item_lamp/item_frag/item_talent 各26x26(13x13格cell2,像素图标:电池/红十字/能量核/盾/鞋/灯/碎片/金星,深描边高饱和,不要汉字),bullet 12x12青白像素弹,eshot 12x12粉红像素弹。
+px(ctx,rows,pal,cell)逐格fillRect或程序化像素块。包装makeTextures先原版再替换,防重复__px3Wrapped,替换key push window.__pxKeys,window.__pxDone=true。try/catch。代码短。

@@ -1,0 +1,10 @@
+只输出纯JS代码，不要解释不要markdown围栏。写游戏《余电》炫彩粒子模块，一个自执行函数，try/catch包裹，不污染全局(除window.__fx*)。需求非常炫彩：
+1) fixed全屏canvas#v22fxCanvas z-index55 pointer-events none，resize适配DPR上限2。
+2) window.__fxLevel():读window.__settings.video;quality==='流畅'||particles===false=>0;particles低0.35中1高1.8(true=1);quality精致*1.6极致*2.6。
+3) 粒子池上限1000，类型dot/star/spark/ring/confetti，hsl彩虹色，lighter混合+shadowBlur发光。window.__fxBurst(x,y,{n,hue:'rainbow'|数字,speed,size,types,ring,grav,angle,spread})按level缩放，0时返回。window.__fxRain(n)顶部彩虹纸屑雨。window.__fxCount()。
+4) rAF循环绘制更新：star四角星、spark线、ring扩散、confetti旋转矩形、dot光晕。环境生成：#menu可见时彩虹浮尘上升+火花+偶发流星；游戏时围绕屏幕中心沿G.aimAngle方向光束尘。生成率随level，极致明显更密。
+5) 钩子：包装window.sfx(name)先调用原函数再按name在玩家屏幕位置爆发：玩家位置由G.px/G.py与G.scene.cameras.main scroll及游戏canvas getBoundingClientRect换算，失败用屏幕中心。映射shoot激光青白小爆发、pulse环形彩虹大爆发、blade扇形、hurt红橙、kill/die彩虹大爆发+ring、pick金色星、charge青绿上升粒子、save/power蓝紫、clear/win/__fxRain+多次爆发、over红灰、shield蓝环、click小星。sfx可能晚定义，用setInterval重试包装一次并防重复包装。
+6) 菜单按钮(.menuBtns button,#menu button)mouseenter在按钮中心小彩虹爆发，click大一点；用事件委托mouseover判断closest('button')并节流120ms。
+7) 皮肤轮换：MutationObserver或每500ms检查#menuSkinName文本变化且菜单可见时，在#skinPreview中心彩虹环+星爆发；换装间.skinBtn click同样爆发(委托)。
+8) 宝箱/充电持续效果：每400ms若游戏进行中(G.state==='play'||'playing')在玩家周围少量彩虹光尘环绕。
+代码完整可运行，约6000-8000字符。

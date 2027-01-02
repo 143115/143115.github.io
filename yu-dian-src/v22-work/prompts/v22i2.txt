@@ -1,0 +1,21 @@
+只输出纯JS，不要解释不要围栏。炫彩粒子钩子段2，自执行try/catch，已有window.__fxBurst(x,y,{n,hue:'rainbow'|num,speed,size,types:['dot','star','spark','ring','confetti'],ring,grav,angle,spread,up})、__fxRain(n)、__fxLevel()。参考元气骑士粒子风格：像素方块(confetti小尺寸)、攻击挥砍轨迹、受击星星碎片、宝箱金币喷泉、升级光柱、清怪彩带、武器光效，炫彩足量。
+1) 玩家屏幕坐标playerXY():G=window.G,G.px/G.py世界坐标，cam=G.scene.cameras.main scrollX/Y，游戏canvas=document.querySelector('canvas:not(#v22fxCanvas)') rect换算(假设canvas逻辑宽=rect.width，k=rect.width/(cam.width||rect.width))，失败屏幕中心。
+2) 包装window.sfx(name):原函数先行，setInterval重试直到存在，防重复(__fxWrapped)。映射在playerXY爆发：
+shoot:沿G.aimAngle扇形spark+像素方块青白 n36 speed420 spread.5
+pulse:ring彩虹n70 speed380 types star/confetti/spark
+blade:挥砍轨迹:沿aimAngle±.9弧多点连续burst小n像素+ spark白青，setTimeout分3波
+hurt:红橙星星碎片n46+ring
+kill/die:彩虹像素+星n90 ring+金币色confetti up喷泉
+pick:金币喷泉 hue45 confetti n60 up260 grav500 +星
+charge:青绿光柱:玩家上下多点burst up粒子n50 hue150
+save/power:升级光柱蓝紫n80 up320 ring
+shield:蓝ring n40
+clear:__fxRain(120)+三波彩虹爆发
+win:__fxRain(220)+5波爆发间隔180ms
+over:红灰n60
+click:小星n14 rainbow
+empty/deny:灰橙小n10
+3) 菜单hover/click委托:mouseover closest('#menu button,.menuBtns button')节流130ms按钮中心彩虹像素小爆发n18;click n42+ring。换装.skinBtn click金色+彩虹n55。
+4) 皮肤轮换:#menuSkinName文本变化(500ms轮询)且#menu可见时#skinPreview中心彩虹ring+星n48。
+5) 持续:每350ms游戏进行中(G.state play/playing)玩家周围像素光尘n6 rainbow;充电中若G.charging或G.state含charge则光柱粒子。
+约5000字符完整闭合。

@@ -1,0 +1,43 @@
+你是前端游戏工程师。只输出一段可拼接到现有游戏 game.js 末尾（bootGame() 之前）的 JavaScript，不要解释，不要 markdown 代码块。代码紧凑，总长不超过 9500 字符。
+
+背景：Phaser 游戏《余电》V22.2。全局 SKINS 数组 20 套，元素 {name,body,accent,light,icon,deco?}，顺序：0小白 1圣诞 2探险家 3夜行者 4金机甲 5猫耳 6宇航员 7忍者 8海盗 9巫师 10熊猫 11彩虹 12霓虹幻彩 13樱花祭 14深海机甲 15熔岩核心 16极光 17糖果猫耳 18黄金圣诞 19星云法师。G.SKINS=SKINS，G.skin 当前索引。drawSkinPreview(cv,i,locked) 是全局函数（可赋值覆盖），canvas 尺寸 104x104（换装间）或 160x160（主菜单）。makeTextures(sc) 全局函数（可包装），生成 player0..player19 纹理 40x40，玩家物理体 setCircle(13,7,7)，纹理必须保持 40x40。sc.textures.exists/remove/addCanvas 可用。
+
+Bug：上一版预览读不存在的 s.c1/s.c2，20 套全是蓝色小机器人，装饰不明显；锁定态灰度+大锁遮住颜色。用户反馈「皮肤没变化」。
+
+任务（一段 IIFE，try/catch 防崩）：
+1. 给 20 套逐套赋强差异配色并写回 SKINS[i] 的 body/c1/c2/accent/light/eye/deco 字段（body=c1, light=eye）。配色表 [c1机身顶,c2机身底,accent,eye,deco] 严格用：
+0 #ffffff,#a9cdf0,#1fb6ff,#00d5ff,antenna
+1 #ff6a5e,#c81e2b,#16a34a,#ffe08a,xmas
+2 #f0c078,#9a6a2f,#5b3a17,#ffd98a,explorer
+3 #4b3486,#160b33,#a78bfa,#d8b4fe,moon
+4 #ffe27a,#e08a00,#fff3b0,#ffea00,mecha
+5 #ffe3f1,#ff9ec7,#ff4f9a,#ff2f92,cat
+6 #ffffff,#c3d2e0,#ff7a1a,#38bdf8,astro
+7 #39404f,#0b0e14,#ef233c,#ff4757,ninja
+8 #b57a3a,#5b3413,#f4c542,#ffd166,pirate
+9 #8b5cf6,#2e1065,#facc15,#fde68a,wizard
+10 #ffffff,#d7dde6,#111827,#111827,panda
+11 #ff6b6b,#5a8bff,#ffd93d,#ffffff,rainbow
+12 #2a0650,#070114,#00ffee,#ff2fd6,neon
+13 #fff5f8,#ffb7d1,#ff5c8a,#ff2f6d,sakura
+14 #1280b8,#062a44,#22d3ee,#a5f3fc,deepsea
+15 #a83a08,#2b0a00,#ff6a00,#ffb020,lava
+16 #123a66,#1b0b3d,#34ffb0,#c4b5fd,aurora
+17 #ffe0f4,#ff8fd0,#fff44f,#ff1493,candy
+18 #d92626,#7f1d1d,#ffd700,#fff7ae,goldxmas
+19 #4c1d95,#12042e,#c084fc,#fde68a,nebula
+2. 写共享绘制函数 drawRobot(ctx,W,i,locked)：canvas 2d，按 W 等比缩放（以 u=W/104 为单位）。
+- 背景径向光晕用 accent 色（globalAlpha .35）。
+- 机身：大圆角矩形宽 .60W、高 .56W，居中偏下，c1->c2 纵向渐变，深色描边 lineWidth 3u；机身下半 accent 色肚皮面板；两侧 accent 色耳罩圆。
+- 面罩：深藏青 #0a1428 大圆角矩形占机身上半宽 .72；眼睛 eye 色发光大椭圆（shadowBlur），两只；腮红 accent 半透明圆。
+- rainbow 机身改为红橙黄绿蓝紫横条纹（clip 机身后画条纹）。
+- panda：面罩改白色，眼睛黑，黑眼圈斑（眼睛外大黑椭圆），头顶两只大黑圆耳。
+- 装饰 deco 必须大而明显（尺寸至少 .18W），画在头顶/机身外：
+ antenna 天线+accent发光球；xmas 红色大圣诞帽（三角+白毛边+白球）+绿色围巾；explorer 棕色宽檐帽+帽带；moon 金色大月牙+星星；mecha 金色大肩甲两块+头顶金冠棱；cat 粉色大三角猫耳+内耳；astro 透明玻璃头盔大圆圈描边+橙色条纹；ninja 红色头带横贯+右侧飘带两条；pirate 黑色海盗帽（宽檐上翘）+金边+一只眼罩（盖住右眼黑圆+斜带）；wizard 紫色高尖帽（弯尖）+黄星星；rainbow 头顶彩虹弧三道；neon 青+品红双发光圆环绕机身；sakura 头侧大樱花五瓣+飘落花瓣；deepsea 青色背鳍/头鳍+两侧机甲肩+气泡；lava 机身橙色发光裂纹折线多条；aurora 头顶绿/紫/青三道极光弧；candy 粉猫耳+头顶棒棒糖圆（螺旋感用同心圆）；goldxmas 红帽金边金球+金铃铛；nebula 紫色星云团+白星点+土星环斜椭圆。
+- locked 时：全彩照常画（不要灰度、不要暗遮罩），只在右下角画小锁徽章：深色圆底+🔒字号 .16W。
+3. drawSkinPreview=function(cv,i,locked){...} 调用 drawRobot，保留 cv 原尺寸（不要改 width/height，除非为0设104）。
+4. 包装 makeTextures：先调原函数，再对 i=0..19 用离屏 canvas 40x40 调 drawRobot(ctx,40,i,false) 生成纹理：若 sc.textures.exists('player'+i) 先 sc.textures.remove('player'+i)，再 sc.textures.addCanvas('player'+i',canvas)。注意此包装每次 makeTextures 调用都会重建 20 张（可接受），但用标志避免同一 sc 重复重建：sc.__v22eDone。
+5. 注入 style 覆盖锁定灰度：.skinBtn.lock{opacity:1!important;filter:none!important}，id=v22estyle，只注入一次。
+6. 若换装间/主菜单预览已存在，立即重绘：drawSkinPreview(document.getElementById('skinPreview'),G.skin,false)；若 typeof buildWardrobe=='function' 且 wardrobe 元素可见则 buildWardrobe()（不确定就直接调，try 包住）。
+7. window.__v22e={skins:SKINS.length,colors:SKINS.map(s=>s.c1+'/'+s.c2+'/'+s.accent)}。
+不要引用未定义变量；emoji 只用 🔒。只输出代码。

@@ -1,0 +1,6 @@
+只输出JS代码，不要解释不要代码块。拼接到游戏game.js末尾bootGame()之前。
+全局:SKINS const数组元素{name,body,accent,light,icon}现有12套可push;G全局对象;makeTextures(sc)全局函数生成player0..11纹理,运行时按名调用。
+任务1:push8套新皮肤(总数20):霓虹幻彩,樱花祭,深海机甲,熔岩核心,极光,糖果猫耳,黄金圣诞,星云法师,各给body/accent/light十六进制配色,icon emoji,deco字段依次glow/sakura/mecha/lava/aurora/cat/xmas/nebula。防重复push:若SKINS.length>=20跳过。
+任务2:包装makeTextures:var _mt22=makeTextures;makeTextures=function(sc){_mt22(sc);为i=12..19生成'player'+i纹理(已存在跳过)}。40x40:发光外圈,圆身,面罩椭圆,双眼,天线+球,按deco装饰:glow霓虹双圈,sakura粉色花瓣点,mecha肩甲矩形+天线, lava橙色裂纹线,aurora彩色弧线,cat猫耳三角,xmas红帽三角+白球,nebula星点。用sc.make.graphics({x:0,y:0},false),API fillStyle(num,alpha)/fillCircle/fillEllipse/fillTriangle/fillRect/lineStyle/strokeCircle/lineBetween/generateTexture(key,40,40),用完destroy。hex转num:parseInt(c.slice(1),16)。
+任务3:G.version='v22.2';document.title='余电 V22.2 · 只剩5%电量';window.__v22={version:'v22.2',skins:SKINS.length};
+全包try/catch,代码紧凑,总长<6000字符。

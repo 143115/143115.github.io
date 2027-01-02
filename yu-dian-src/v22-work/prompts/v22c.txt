@@ -1,0 +1,8 @@
+只输出JS代码，不要解释不要代码块。拼接到游戏game.js末尾bootGame()之前。SKINS20套,drawSkinPreview已精致版。
+全局:G{skin,bestLevel,state},el(id),showMenu()全局函数可包装。
+DOM:#menu.overlay>.panel(h1余电,p.sell,canvas#skinPreview,#menuSkinName,#menuLevel,.menuBtns>button#startBtn.big/#newBtn/#menuWardrobeBtn/#menuTutBtn/#muteBtn,p.ops);#hud(#battTxt,.bar>i#battBar/#hpBar/#enBar,#lvlTxt,#infoTxt);#wardrobe(#wardrobeGrid .skinBtn .on .lock .rar0-3,#fragTxt,#wardrobeClose);#result(#resultTitle,#resultBody);#talent; #banner;#hint;#wardrobeBtn;.tbtn。
+任务1:注入<style id=v22style>(只一次)全面UI升级:玻璃拟态面板(半透明深色+backdrop-filter blur+渐变描边+大圆角+阴影),h1渐变发光大字,按钮渐变圆角hover上浮active下压微动效,#startBtn主按钮醒目发光呼吸动画,HUD玻璃条+三bar渐变发光,#battTxt大字,换装卡片hover上浮.on发光描边稀有度四色,结算/天赋面板,触屏按钮玻璃圆。移动端max-width:94vw,网格repeat(auto-fill,minmax(76px,1fr)),overflow-y auto。不要改z-index。
+任务2:开始页机器人动态:给#skinPreview外层加相对定位容器效果用CSS动画:呼吸浮动translateY+scale keyframes;用JS在canvas旁插入一个div#v22beam手电光束(absolute,conic/linear-gradient半透明扇形,transform-origin左端,左右摆动rotate keyframes),和div#v22particles粒子层(absolute inset0,JS生成24个小圆点span随机位置,上浮闪烁动画)。只插入一次,pointer-events none。
+任务3:皮肤自动轮换展示:setInterval每2600ms,若G.state==='menu'且#menu可见,轮换展示索引在全部20套循环:drawSkinPreview(el('skinPreview'),idx,false),#menuSkinName显示icon+name+' · 预览中',不改变G.skin。用户点击#skinPreview或#menuSkinName停止轮换恢复当前皮肤。存window.__v22rotate={idx,timer}。
+任务4:包装showMenu:调用原函数后,h1后插入/更新div#v22badge「只剩 5% 电量 · V22.2」(只一次),#startBtn文案bestLevel>1?'继续上次对局':'开始下潜',#newBtn'从头开始',#menuWardrobeBtn'👕 换装间 · 20套皮肤',恢复当前皮肤预览与名字。
+全包try/catch,紧凑,<9000字符。

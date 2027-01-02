@@ -1,0 +1,34 @@
+你是前端游戏工程师。只输出一段可拼接到现有游戏 game.js 末尾（bootGame() 之前）的 JavaScript，不要解释，不要 markdown 代码块。紧凑，不超过 11000 字符。
+
+背景：Phaser 游戏《余电》V22.2 主菜单 DOM：
+<div id="menu" class="overlay"><div class="panel"><h1>余电</h1><p class="sell">…</p><canvas id="skinPreview" width=160 height=160></canvas><div id="menuSkinName"></div><div id="menuLevel"></div><div class="menuBtns"><button id="startBtn" class="big"></button><button id="newBtn"></button><button id="menuWardrobeBtn"></button><button id="menuTutBtn"></button><button id="muteBtn"></button></div><p class="ops">操作说明</p></div></div>
+已有旧装饰：#v22bg（CSS 背景层）、#v22wrap 包着 skinPreview、#v22beam、#v22badge、#v22quality 画质按钮（在 muteBtn 后）、皮肤自动轮换定时器（调用 drawSkinPreview 改预览）、showMenu() 全局函数（可包装）、G.bestLevel/G.skin/G.SKINS、drawSkinPreview(cv,i,false)。
+占位符 __MENU_BG__ 会被机械替换为一张电影级 3D 机器人持手电+地下设施 05 门+积水倒影的背景图 data URI（图里无文字，机器人占右半）。
+
+任务：首页按电影级参考图质感重做（IIFE+try/catch）：
+1. 注入 style id=v22fstyle（只一次），关键布局：
+- #menu{padding:0;background:#050B12;overflow:hidden}
+- #v22fbg{position:absolute;inset:0;background:url("__MENU_BG__") right center/cover no-repeat;transform:scale(1.06);transition:transform .2s linear;z-index:0}
+- #v22fshade{position:absolute;inset:0;z-index:1;background:linear-gradient(90deg,rgba(5,11,18,.96) 0%,rgba(5,11,18,.88) 34%,rgba(5,11,18,.25) 58%,rgba(5,11,18,0) 78%),linear-gradient(0deg,rgba(5,11,18,.75),transparent 40%)}
+- 隐藏旧层：#v22bg{display:none!important}；.panel 去玻璃框：#menu .panel{background:transparent!important;border:none!important;box-shadow:none!important;backdrop-filter:none!important;position:absolute;left:6vw;top:50%;transform:translateY(-50%);width:min(430px,88vw);text-align:left;z-index:3;padding:0}
+- 顶部电量徽章 #v22fbatt{position:absolute;left:6vw;top:5vh;z-index:3;color:#FFB454;font-weight:700;letter-spacing:.1em} 内容「▰▱▱▱▱ 5%」；左下版本 #v22fver{position:absolute;left:6vw;bottom:4vh;z-index:3;color:rgba(232,244,248,.75);font-size:.85em} 内容「V22.2 · 深层回响」。
+- h1 巨字：#menu h1{font-size:clamp(64px,11vw,118px);line-height:1.02;letter-spacing:.06em;color:#E8F4F8;font-weight:900;text-shadow:0 0 26px rgba(98,245,210,.35),0 4px 30px rgba(0,0,0,.8);margin:0;background:none;-webkit-text-fill-color:#E8F4F8}；h1::after{content:"L A S T   C H A R G E";display:block;font-size:clamp(11px,1.6vw,16px);letter-spacing:.55em;color:#62F5D2;margin-top:10px;font-weight:600}
+- .sell{color:rgba(232,244,248,.82);margin:16px 0 6px;font-size:clamp(13px,1.8vw,16px)}
+- 隐藏大预览占位但保留换装轮换信息：#v22wrap{display:none!important}（机器人已在背景图里）；#menuSkinName{display:inline-block;color:#62F5D2;border:1px solid rgba(98,245,210,.4);border-radius:99px;padding:2px 12px;font-size:.85em;margin:8px 0 2px;cursor:pointer}；#menuLevel{color:rgba(232,244,248,.65);font-size:.85em;margin:4px 0 18px}
+- 纵向菜单：#menu .menuBtns{display:flex;flex-direction:column;gap:6px;align-items:flex-start}
+  按钮去框：#menu .menuBtns button{background:transparent!important;border:none!important;box-shadow:none!important;color:rgba(232,244,248,.88);font-size:clamp(20px,3.2vw,30px);font-weight:700;letter-spacing:.14em;padding:8px 10px 8px 22px;position:relative;text-align:left;cursor:pointer;transition:all .22s}
+  左竖线：button::before{content:"";position:absolute;left:0;top:18%;height:64%;width:4px;border-radius:4px;background:#62F5D2;box-shadow:0 0 12px #62F5D2;opacity:0;transform:scaleY(.4);transition:all .22s}
+  hover/聚焦：color:#fff;transform:translateX(10px);text-shadow:0 0 18px rgba(98,245,210,.75);::before opacity:1 scaleY(1)
+  #startBtn 更大更亮：font-size:clamp(26px,4vw,38px);color:#fff；其 ::before 常亮 opacity:1。
+  #muteBtn/#v22quality 小字号 14px、letter-spacing .05em、opacity .8，并排（它们在 menuBtns 内纵向，改小即可）。
+- .ops{color:rgba(232,244,248,.45);font-size:12px;line-height:1.7;margin-top:20px}
+- 浮尘层 #v22fdust{position:absolute;inset:0;z-index:2;pointer-events:none;overflow:hidden}，内含 JS 生成 26 个 span（2px 圆、rgba(255,240,200,.7)、box-shadow 发光、animation v22fdrift 线性 infinite，不同 left/top/duration/delay）；@keyframes v22fdrift{0%{transform:translate(0,0);opacity:0}15%{opacity:.9}85%{opacity:.6}100%{transform:translate(-90px,-70px);opacity:0}}
+- 光束呼吸层 #v22fbeam{position:absolute;z-index:2;pointer-events:none;left:38%;top:52%;width:46vw;height:26vh;background:radial-gradient(ellipse at 100% 50%,rgba(255,214,140,.28),rgba(255,214,140,0) 65%);mix-blend-mode:screen;animation:v22fbreath 4.5s ease-in-out infinite}；@keyframes v22fbreath{0%,100%{opacity:.45}50%{opacity:.95}}
+- 移动端 @media(max-width:640px)：#v22fbg{background-position:72% center}；#v22fshade 改上下渐变 linear-gradient(0deg,rgba(5,11,18,.96) 8%,rgba(5,11,18,.55) 48%,rgba(5,11,18,.15) 75%)；#menu .panel{left:7vw;top:auto;bottom:5vh;transform:none;width:86vw}；h1 clamp(52px,16vw,76px)；按钮字号 20px、startBtn 28px；.ops{display:none}；#v22fbatt{top:4vh}。
+- 低画质 .lowq #v22fdust,.lowq #v22fbeam{display:none}
+2. JS 构建：menu 元素内最前面插入 #v22fbg、#v22fshade、#v22fbeam、#v22fdust、#v22fbatt、#v22fver（各只建一次，检查 id 存在）。
+3. 视差：menu mousemove/touchmove 时 bg transform translate(-dx*14px,-dy*10px) scale(1.06)，dx/dy 为相对中心 -0.5..0.5；lowq 时跳过。用 requestAnimationFrame 节流或直接赋值均可。
+4. 菜单文案（包装 showMenu，原函数后执行，也立即执行一次）：startBtn 文案 G.bestLevel>1 ?「继续游戏」:「开始下潜」；newBtn「新的旅程」；menuWardrobeBtn「角色外观」；menuTutBtn「生存训练」；sell 文案「黑暗之中，最后的 5% 电量。关灯，才能充电。」；menuLevel 显示「第 0X 关 · 已解锁皮肤 n/20」（n=G.unlocked.length，关号补零）。注意旧代码可能改文案，showMenu 包装保证每次回菜单都覆盖。
+5. hover 菜单时光束增强：menuBtns button mouseenter 时 #v22fbeam opacity 设 1、mouseleave 恢复（style.opacity=''）。
+6. window.__v22f={home:true}。
+不要改按钮 id/onclick 绑定，不要引用未定义变量。只输出代码。

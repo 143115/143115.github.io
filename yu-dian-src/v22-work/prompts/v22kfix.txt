@@ -1,0 +1,5 @@
+网页游戏JS bug修复，只输出修复说明和确切替换代码，不要解释长文。
+IIFE内有：function G(){return window.G||{};} 和 function gs(){try{var s=window.G&&G.state;return typeof s==='function'?s():s;}catch(e){return '';}}
+问题：gs()里G是本地函数G()不是window.G，所以G.state为undefined，gs()永远返回undefined，导致fireCurrent因gs()!=='play'拒绝射击、宝箱包装因gs()!=='play'不弹窗。
+另外宝箱包装检查window.GameScene，但GameScene是class声明未挂window（场景实例在window.G.scene，类可通过G.scene.constructor拿到），导致包装未安装。
+请给出：1) gs()的正确实现；2) 宝箱包装安装的健壮写法（优先window.GameScene，否则window.G.scene.constructor，场景未创建时用setInterval重试直到安装成功，防重复__wpnWrapped，包装逻辑：先调原openChest，非教程且state==='play'时setTimeout350调用openWeaponChest(ref)）。

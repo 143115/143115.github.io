@@ -1,0 +1,6 @@
+只输出JavaScript IIFE代码，不要解释不要围栏。拼在Phaser游戏旧段之后、bootGame()之前，另一段已像素化主角/怪物/Boss并设置window.__pxKeys数组和window.__pixelSprites。
+接口：全局makeTextures(scene)原版生成纹理；scene.textures.exists/remove/addCanvas(key,canvas)。
+任务：像素马赛克风（元气骑士式清晰像素块、深色描边、高饱和、硬边）重绘：chest(46x38宝箱木箱金边锁扣)、chestOpen(46x38开盖金光)、save(44x56充电桩像素桩体闪电标志青绿光)、exit(72x88金属门绿色光门)、item_battery/repair/core/shield/shoes/lamp/frag/talent(26x26道具像素图标各不同:电池/红十字/能量核/盾/鞋/灯/粉碎片/金星,不要汉字)、bullet(12x12青白像素弹)、eshot(12x12粉红像素弹)。
+方法：px(ctx,rows字符串数组,palette,cell)逐格fillRect，'.'透明，关imageSmoothing。chest23x19 cell2，save22x28 cell2，exit36x44 cell2，item13x13 cell2，bullet/eshot6x6 cell2。每张像素图行数列数必须与网格一致。
+包装makeTextures：先调原版（注意makeTextures可能已被上一段包装，照样包装链式调用），再替换上述纹理(remove+addCanvas)，防重复标记__px2Wrapped/scene.__px2Done；替换key push到window.__pxKeys(不存在则建)；完成后window.__pxDone=true，若window.__pixelSprites不存在则创建{keys:window.__pxKeys,done:function(){return !!window.__pxDone}}。
+全try/catch，单个失败不影响其他。只输出代码，紧凑。

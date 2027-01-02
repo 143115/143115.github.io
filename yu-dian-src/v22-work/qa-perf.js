@@ -1,0 +1,50 @@
+const fs=require('fs');const {JSDOM,VirtualConsole}=require('/home/hatch/workspace/tools/game-frameworks/node_modules/jsdom');const {canvasStub}=require('./qa-stub.js');
+const html=fs.readFileSync('/home/hatch/workspace/your_files/yu-dian/yu-dian-v22.2.html','utf8');const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+let pass=0,fail=0;const ok=(n,c,x)=>{c?pass++:(fail++,console.log('FAIL',n,x??''));if(c)console.log('PASS',n,x??'');};
+(async()=>{const errors=[];const vc=new VirtualConsole();vc.on('jsdomError',e=>errors.push(e.detail&&e.detail.message||e.message));
+const dom=new JSDOM(html,{url:'https://example.com/',runScripts:'dangerously',pretendToBeVisual:true,virtualConsole:vc,beforeParse(w){Object.defineProperty(w,'innerWidth',{value:1366,configurable:true});Object.defineProperty(w,'innerHeight',{value:768,configurable:true});canvasStub(w);w.addEventListener('error',e=>errors.push(e.message));}});
+await sleep(1500);const win=dom.window,doc=win.document;
+win.__settings.video.autoPerf=false; // isolate from real monitor during level tests
+ok('fx api+cap+perf',typeof win.__fxBurst==='function'&&typeof win.__fxCap==='function'&&typeof win.__perfCheck==='function'&&!!win.__fxPerf);
+ok('default level 中/标准=.4',Math.abs(win.__fxLevel()-.4)<.01,win.__fxLevel());
+ok('default cap 180',win.__fxCap()===180,win.__fxCap());
+const cv=doc.getElementById('v22fxCanvas');ok('canvas DPR1 at 标准',cv.width===1366,cv.width+'x'+cv.height);
+win.__fxParts.length=0;let made=win.__fxBurst(400,300,{n:60,hue:'rainbow',types:['confetti','star','spark'],ring:true});
+ok('burst60 default ~11',made>=9&&made<=13,made);
+let madeObj=win.__fxBurst({n:20,x:100,y:100,hue:174,types:['spark','dot']});
+ok('burst object-arg compat',madeObj>=2,madeObj);
+win.__settings.video.particles='高';win.__settings.video.quality='极致';
+ok('极致+高 level 1.28',Math.abs(win.__fxLevel()-1.28)<.01,win.__fxLevel());
+ok('极致 cap 420',win.__fxCap()===420,win.__fxCap());
+win.__fxParts.length=0;let m2=win.__fxBurst(400,300,{n:60,hue:'rainbow',types:['confetti']});
+ok('极致 burst60中景 ~31',m2>=28&&m2<=34,m2);
+let m3=win.__fxBurst(400,300,{n:1000,hue:'rainbow',types:['dot']});
+ok('single burst clamp <=130',m3<=130,m3);
+for(let i=0;i<8;i++)win.__fxBurst(400,300,{n:500,types:['dot']});
+ok('pool never exceeds cap',win.__fxCount()<=420,win.__fxCount());
+win.__settings.video.quality='精致';ok('精致 cap280',win.__fxCap()===280,win.__fxCap());
+win.__settings.video.quality='流畅';ok('流畅 level0/cap0/burst0',win.__fxLevel()===0&&win.__fxCap()===0&&win.__fxBurst(1,1,{n:50})===0);
+win.__settings.video.quality='标准';win.__settings.video.particles='低';
+ok('低 level.18 cap108',Math.abs(win.__fxLevel()-.18)<.01&&win.__fxCap()===108,win.__fxLevel()+'/'+win.__fxCap());
+win.__settings.video.particles='中';win.__fxParts.length=0;
+let rain=win.__fxRain(80);ok('rain default ~21',rain>=18&&rain<=26,rain);
+const dust=doc.getElementById('v22fdust');ok('homepage dust spans <=12 (was 26)',dust&&dust.children.length<=12,dust&&dust.children.length);
+ok('palette scan interval stopped',win.__fxPalScan===null,String(win.__fxPalScan));
+ok('fxPerf ema finite',isFinite(win.__fxPerf.emaMs)&&win.__fxPerf.ambientFactor>0,JSON.stringify(win.__fxPerf));
+// auto-perf ladder via synthetic fps
+win.__settings.video.quality='极致';win.__settings.video.particles='高';win.__settings.video.autoPerf=true;
+ok('perfCheck 30fps 1st window no step',win.__perfCheck(30)===false&&win.__settings.video.quality==='极致');
+ok('perfCheck 30fps 2nd window steps 极致->精致',win.__perfCheck(30)===true&&win.__settings.video.quality==='精致',win.__settings.video.quality);
+ok('perfCheck 20fps immediate 精致->标准',win.__perfCheck(20)===true&&win.__settings.video.quality==='标准',win.__settings.video.quality);
+ok('perfCheck 20fps then particles 高->中',win.__perfCheck(20)===true&&win.__settings.video.particles==='中',win.__settings.video.particles);
+ok('perfCheck 60fps no step',win.__perfCheck(60)===false);
+ok('perfState steps>=3',win.__perfState.steps>=3,JSON.stringify(win.__perfState));
+win.__settings.video.autoPerf=false;win.__settings.video.quality='标准';win.__settings.video.particles='中';
+// ambient spawn rate on menu: 2s should stay light
+win.__fxParts.length=0;await sleep(2000);
+ok('menu ambient 2s count light (<60)',win.__fxCount()<60,win.__fxCount());
+// source-level: no old cap, shadowBlur only gated
+const game=fs.readFileSync('/home/hatch/workspace/yu-dian/v22-work/game.js','utf8');
+ok('no CAP=1000 in game',!/CAP\s*=\s*1000|MAX\s*=\s*1000/.test(game));
+ok('no per-particle shadowBlur=size',!/shadowBlur\s*=\s*p\.size/.test(game));
+console.log('errors',errors.slice(0,5));console.log(`QA-PERF pass=${pass} fail=${fail}`);process.exit(fail?1:0);})();

@@ -1,0 +1,59 @@
+你是网页游戏工程师。只输出一段可直接拼进现有单文件游戏的 JavaScript（IIFE），不要解释，不要 markdown 围栏。代码会在 bootGame() 之前、所有旧段之后执行。
+
+现有全局接口（必须按此用，不要臆造）：
+- window.G：状态对象。G.state('menu'/'play'/'dead'/'win'等), G.level, G.battery(0~5,单位是百分点), G.hp, G.energy(0~100), G.heat(0~100), G.overheated, G.lightOn, G.px,G.py(玩家世界坐标), G.aimAngle, G.enemies[](每项 {type,x,y,hp,maxhp,dead,elite,stun,alert,sprite(Phaser精灵,有x,y,active,body.velocity)}), G.chests[](每项 {x,y,opened,rare,hp,sprite}), G.scene(Phaser场景,可能为null), G.mods.atk, G.tutorial, G.paused, G.kills, G.shots。
+- G.scene 方法：aimCalc()返回瞄准角并更新G.aimAngle；hurtEnemyRef(enemyRef,damage,kx,ky,stun)；hurtChestRef(chestRef,damage)；openChest(chestRef)原版开箱掉落；alertEnemies(r)；scene.add.circle/rectangle/line/graphics、scene.tweens.add、scene.time.delayedCall、scene.cameras.main(scrollX,scrollY,shake)。
+- 全局函数：fireLaser()(原激光,左键/J/btnFire都调用它), firePulse(), fireBlade(), startLevel(n,tutorial), doDeath(), showResult(win), setHint(t), sfx(name), floatText(scene,x,y,text,color), sparkFx(scene,x,y,colorHexNumber,n), ringFx(scene,x,y,r,color), updateHUD(), clamp(v,a,b), choice(a)。
+- 粒子引擎：window.__fxBurst(screenX,screenY,{n,tier:1|2|3,hue:色相数字或'rainbow',speed,size,types:['dot','star','spark','ring','confetti'],angle,spread,up,grav,ring:true}) 返回生成数；window.__fxRain(n,rainbow)；window.__fxParts 是粒子数组。屏幕坐标=世界坐标-camera.scroll + canvas.getBoundingClientRect().left/top。
+- 按键现状：E=回声,G=诱饵,R=闪光,F=手电,C=调焦,J=激光,K/空格=脉冲,L/Shift=光刃,Esc/P=暂停换装。Q旧绑定是光刃/调焦，本段在bootGame前注册window capture keydown，可stopImmediatePropagation接管Q。滚轮旧绑定调焦，本段window capture wheel在state==='play'且目标在#game内时stopPropagation接管。
+- DOM：#menu .menuBtns 是主菜单按钮区；#hud 是游戏HUD；#touchBtns 触屏按钮。自己创建的面板append到document.body，z-index要高于游戏(用9000+)，样式内联style标签注入，电影级暗黑科幻风：深空黑#050B12、面板#0C1B27半透明、冰川白#E8F4F8、能源青#62F5D2、警戒橙#FFB454、危险红#FF5263。移动端可点、卡片横排可换行。
+
+任务：实现《余电》武器系统第一阶段 + 粒子只保留武器相关。要求完整可运行、防御式编程(try/catch包住初始化,各接口判空)，不要改旧代码，只做覆盖/包装。
+
+一、武器数据（10把，含特色2把）
+品质4档：普通(白#E8F4F8) 稀有(蓝#54B9FF) 史诗(紫#B478FF) 传说(金#FFB454)。
+1 pulse 脉冲手枪 普通 初始自带 单发低耗电 青色光点
+2 laser 激光步枪 普通 连续直线穿透 蓝色光束
+3 scatter 散射炮 普通 近距扇形多弹丸 橙色火花
+4 arc 电弧枪 稀有 闪电链3敌 分叉闪电
+5 freeze 冷冻射线 稀有 减速冻结 冰晶碎片
+6 plasma 等离子炮 稀有 范围爆炸灼烧 高温火焰
+7 gravity 引力炮 史诗 把敌人吸向瞄准点 紫色旋涡
+8 orbit 环绕光刃 史诗 光刃自动环绕玩家 环形残影
+9 ember 余烬 传说 电量越低伤害越高(<2%+30%,<1%+60%,<0.5%+120%) 粒子蓝→红
+10 dark 暗行者 传说 关灯伤害翻倍,攻击短暂照亮(视觉爆发) 红黑能量流
+每把字段：id,name,icon(emoji),quality,desc,damage,cd(秒),energy(能量消耗),battery(单次耗电百分点,参考:脉冲0.003 激光0.006 散射0.012 电弧0.015 冷冻0.012 等离子0.035 引力0.04 环绕0.02 余烬0.01 暗行者0.012),heat(热量),range,particle:{hue,color(十六进制数字),types,trailTypes,size,speed}。每把粒子颜色/形状/轨迹/命中爆发必须互不相同。
+
+二、携带与切换
+- 2武器槽 slots[2]，初始[ pulse, null ]，current槽下标。Q键和滚轮切换(空槽不能切,提示)，HUD武器栏点击切换。
+- 覆盖 window.fireLaser 为当前武器射击（左键/J/触屏btnFire自动走新武器）；脉冲/光刃技能保留不变。btnFire文字更新为当前武器名（若元素存在,定时同步,别破坏冷却显示太多）。
+- 特殊技能键 X（说明文案写清：X武器技能,避开E回声/G诱饵/R闪光/F手电）：当前武器强化爆发（伤害x2.5、粒子x2.5、耗电x3、热量x2、冷却12秒），HUD显示冷却。
+- Tab 打开/关闭武器图鉴（preventDefault）；主菜单加「武器图鉴」按钮；HUD武器栏加图鉴小按钮。图鉴列10把：已解锁全彩显示名称品质描述最高等级，未解锁剪影/问号+获取提示。
+
+三、射击实现（hitscan+视觉，不要依赖物理子弹）
+- 前置检查：state==='play'、未暂停、未过热、冷却到、能量够、电量够(电量不足时仍可打但扣到0? 不:电量<=武器耗电时提示电量不足拒绝,除非耗电极小)；扣energy/battery/heat，G.shots++，sfx('shoot')。
+- 瞄准角：scene.aimCalc()优先，否则G.aimAngle。目标筛选：G.enemies中!dead且sprite.active，用sprite.x/y（没有sprite用e.x/y），按与瞄准方向夹角和距离筛选排序。伤害乘 G.mods.atk 和等级倍率(1+0.25*(lv-1))，ember/dark按规则加成。hurtEnemyRef传击退向量。
+- 各武器：pulse打锥内最近1个；laser打窄锥内全部(穿透)；scatter扇形多目标(最多6,近距伤害高)；arc打最近1个再链到其附近2~4个(等级提升链数)；freeze锥内最多3个+stun冻结1.2s；plasma瞄准点(锥内最近敌或射程末端)半径110爆炸；gravity把半径220内敌人拉向瞄准点(改sprite.body.velocity朝向瞄准点+直接位移一小段)并伤害；orbit主动射击为环形爆发(半径130全向伤害)，且装备在任一槽时被动环绕：每50ms tick，2~4颗光刃绕玩家旋转(Phaser circle或DOM小点,世界坐标转屏幕用fixed定位div),接触敌人(距离<46)造成伤害且每敌0.6s冷却，轨迹粒子少量。ember单发高伤；dark单发,关灯双倍。
+- 宝箱也可被武器打：锥内宝箱hurtChestRef（至少pulse/laser/scatter/plasma能打到）。
+- 视觉轨迹：用scene.add.line或rectangle画瞬时光束/弹丸circle tween到目标后销毁；没有scene时跳过视觉只结算。电弧画折线(graphics lineBetween多段抖动)。
+
+四、粒子绑定（重点）
+- 每把武器独立粒子：射击轨迹粒子(沿枪口到目标分段__fxBurst小爆发,types用trailTypes)、命中爆发(tier1,types用particle.types,hue用particle.hue)、切换武器时在玩家位置爆发新武器粒子+提示「切换：武器名」；升级时粒子数量/尺寸按等级放大(倍率1+0.35*(lv-1))，HUD武器栏边框颜色=当前武器品质色。
+- 非武器粒子全部关闭：包装window.__fxBurst，只放行options.weapon===true的调用，其余return 0；window.__fxRain直接return 0（关通关彩带）；包装sparkFx/ringFx，只在window.__weaponFxActive为true期间放行（武器射击/宝箱卡时置true,finally置false），其余return；注入CSS隐藏#v22particles,#v22fdust,.v22dust等浮尘元素；定时清理window.__fxParts中未打weapon标记的粒子（包装__fxBurst时给新增粒子打p.weapon=true，setInterval 100ms过滤掉没标记的，关首页浮尘/火花/流星/环境粒子）。宝箱武器卡粒子带weapon:true放行。
+
+五、宝箱三选一
+- 包装 GameScene.prototype.openChest：先调原版（保留原掉落），非教程关时弹出武器三选一面板并暂停：保存prevState，G.state='weapon'，G.paused=true。面板标题「◇ 发现武器补给 ◇」，3张卡依次浮现动画(transition delay)，卡面：图标、名称、品质色边框/光晕、伤害、耗电(低/中/高)、描述、按钮文案（已拥有→「升级 Lv.x→x+1」；有空槽→「装备」；槽满→「替换当前」）。开箱粒子：面板出现时在屏幕中心按最高品质色爆发weapon粒子，选卡后粒子汇入(中心爆发+提示)。
+- 抽卡：品质概率普通50/稀有30/史诗15/传说5（传说含ember/dark），3张不重复武器；保底：连续5次开箱三选一里没有史诗及以上，第6次必含至少1张史诗及以上。已拥有武器可以抽到（升级用），满级Lv5的武器不再抽到（若全满级则三选一改为分解奖励）。
+- 选择：升级(等级+1上限5) / 装备空槽并切换到该槽 / 替换当前槽武器（旧武器移除但图鉴保留）；解锁图鉴；保存；关面板恢复G.state='play',G.paused=false。
+- 「全部分解 · 恢复0.3%电量」按钮：battery=min(5,battery+0.3)，关面板恢复。
+- 防止重复弹窗（已打开时忽略），面板打开时Q/X/Tab不触发游戏动作。
+
+六、存档与生命周期
+- localStorage键 yudian_weapons_v22：{slots,current,levels:{id:lv},codex:[已解锁id],pity,chestsOpened}。每次变化自动保存；加载时恢复（校验id合法）。
+- 包装startLevel：进入下一关(关号变大)保留武器；从主菜单/结算开始新局(关号1且之前state不是play)重置为[pulse,null]等级保留图鉴但局内等级清零? 规则:彻底死亡清空局内武器,图鉴永久。实现:包装doDeath清空slots为[pulse,null]、levels只留pulse1、保存；startLevel关号>旧关号保留，关号<=旧关号且prevState为menu/dead/win/result时重置。教程关不弹宝箱、不清武器。
+- 暴露 window.__weapons={list:武器数据,state:()=>({slots,current,levels,codex,pity}),fire:()=>fireCurrent(false),special:()=>fireCurrent(true),switch:switchWeapon,openCodex,closeCodex,chooseForTest:可选} 供QA。
+
+七、HUD武器栏
+- fixed定位左下或右下（避开触屏按钮:放左上HUD下方 left:12px;top:86px），显示两槽：图标+名称+Lv，当前槽高亮品质色边框，X技能冷却秒数，电量/热量已在原HUD。state!=='play'时隐藏（定时同步100ms）。点击槽切换，点击图鉴按钮开图鉴。操作说明文案更新：找到#ops或.infoTxt等元素时追加一行「Q/滚轮切换武器 · X武器技能 · Tab武器图鉴 · 左键/J射击」避免重复追加。
+
+代码长度控制在合理范围，结构清晰，变量名不与全局冲突（IIFE内）。所有DOM id以wpn开头。不要使用可选链以外的过新语法之外的东西没问题，现代浏览器即可。输出纯JS。

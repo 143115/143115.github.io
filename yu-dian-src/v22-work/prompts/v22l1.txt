@@ -1,0 +1,10 @@
+只输出JavaScript IIFE代码，不要解释不要围栏。拼在Phaser游戏旧段之后、bootGame()之前。
+接口：全局makeTextures(scene)原版生成纹理只一次；scene.textures.exists/remove/addCanvas(key,canvas)；全局SKINS 20项{name,body,accent,light,c1,c2,deco}颜色'#rrggbb'可能缺字段；window.G状态，G.boss={sprite}或null。
+任务：像素马赛克风（元气骑士式：清晰像素块、深色描边、高饱和、硬边）重绘：player0..19(40x40)、enemy_chaser/patrol/lightshy/spitter/dasher/burst/moth/fake/thief(36x36)、新建enemy_boss(72x72)。
+方法：px(ctx,rows字符串数组,palette,cell)逐格fillRect，'.'透明；player20x20格cell2，enemy18x18 cell2，boss24x24 cell3。关imageSmoothing。
+主角：像素机器人基础图（头盔面罩发光双眼天线身体脚）+20皮肤换色(body/accent/light/c1/c2)+按index装饰差异：0小白无,1圣诞帽,2探险帽,3月牙,4金甲肩,5猫耳,6宇航环,7忍者头带,8海盗帽眼罩,9巫师尖帽,10熊猫耳眼圈,11彩虹条,12霓虹环,13樱花,14深海鳍,15熔岩裂纹,16极光弧,17糖果猫耳,18黄金圣诞,19星云星点。装饰用叠加像素函数，不要20张大图。
+9怪各一张18x18像素图：chaser红影利爪,patrol紫触角,lightshy青大眼,spitter绿大嘴,dasher橙三角,burst粉尖刺,moth米翅膀,fake绿桩伪装,thief金钱袋。
+Boss24x24：黑紫巨影红紫发光眼漩涡嘴尖角利爪。
+包装makeTextures：先原版，再替换纹理（remove+addCanvas），防重复标记__px1Wrapped/scene.__px1Done；setInterval300ms：G.boss.sprite存在且texture.key!=='enemy_boss'时setTexture('enemy_boss')+clearTint()+setScale(1.15)。
+暴露window.__pixelSprites={keys:[...],done:function(){return !!window.__pxDone}}，完成后window.__pxDone=true（与另一段共享keys数组：window.__pxKeys=window.__pxKeys||[]，push替换的key）。
+全try/catch，单个失败不影响其他。只输出代码，尽量紧凑。

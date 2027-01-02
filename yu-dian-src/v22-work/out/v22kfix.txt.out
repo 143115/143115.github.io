@@ -1,0 +1,58 @@
+## 修复 1：gs()
+
+**原因**：`window.G && G.state` 中 `G` 被本地函数 `G()` 遮蔽，取到的是函数对象属性，永远 `undefined`。应通过本地 `G()`（其内部即返回 `window.G`）拿全局对象。
+
+```js
+function gs(){
+  try{
+    var g = (typeof G === 'function' ? G() : window.G) || null;
+    if(!g) return '';
+    var s = g.state;
+    return typeof s === 'function' ? s() : s;
+  }catch(e){ return ''; }
+}
+```
+
+## 修复 2：宝箱包装安装
+
+**原因**：`GameScene` 是 class 声明，未挂到 `window`，直接检查 `window.GameScene` 失败。改为优先 `window.GameScene`，回退 `window.G.scene.constructor`，未就绪时 `setInterval` 重试，原型上加 `__wpnWrapped` 防重复。
+
+```js
+function installChestWrap(){
+  try{
+    var Target = null;
+    if(typeof window.GameScene === 'function'){
+      Target = window.GameScene;
+    }else if(window.G && window.G.scene && window.G.scene.constructor){
+      Target = window.G.scene.constructor;
+    }
+    if(!Target || !Target.prototype || Target.prototype.__wpnWrapped) return !!Target;
+    if(typeof Target.prototype.openChest !== 'function') return false;
+
+    var origOpenChest = Target.prototype.openChest;
+    Target.prototype.openChest = function(){
+      var self = this;
+      var ret = origOpenChest.apply(this, arguments);
+      try{
+        var scene = window.G && window.G.scene;
+        var isTut = !!(scene && (scene.isTutorial === true || scene.tutorialMode === true || scene.tutorial === true)); // 教程标志字段如不同请按项目调整
+        if(!isTut && gs() === 'play'){
+          setTimeout(function(){
+            try{ self.openWeaponChest(self); }catch(e){}
+          }, 350);
+        }
+      }catch(e){}
+      return ret;
+    };
+    Target.prototype.__wpnWrapped = true;
+    return true;
+  }catch(e){ return false; }
+}
+
+(function waitWrap(){
+  if(installChestWrap()) return;
+  var timer = setInterval(function(){
+    if(installChestWrap()) clearInterval(timer);
+  }, 300);
+})();
+```

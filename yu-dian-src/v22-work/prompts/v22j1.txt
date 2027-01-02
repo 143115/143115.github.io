@@ -1,0 +1,17 @@
+只输出纯JS，不要解释不要围栏。重写《余电》炫彩粒子引擎段（性能优化版，替代旧段），自执行函数try/catch，约5500字符完整闭合。接口必须与旧版完全兼容：
+- fixed全屏canvas#v22fxCanvas z55 pointer-events none，resize/orientationchange。
+- window.__fxLevel(): s=window.__settings.video; quality==='流畅'||particles===false =>0；particles 低=.25 中=.55 高=1.1 (true/undefined按中.55)；quality 精致*1.35 极致*2.2 标准*1。返回乘积。即默认中/标准=.55，极致+高=2.42，低/标准=.25。
+- window.__fxCap(): 动态池上限：流畅0；极致700；精致450；其余300。particles低时再*0.6取整。window.__fxParts=P数组，window.__fxCount=()=>P.length。
+- window.__fxBurst(x,y,o): o{n,hue:'rainbow'|num,speed,size,types,ring,grav,angle,spread,up}，n按level缩放，单次生成数钳制<=220，池满不再生成，level0返回0，返回实际生成数。粒子略放大补偿数量减少：size乘1.15。
+- window.__fxRain(n): 顶部confetti雨，数量按min(level,1.6)缩放且<=160。
+- type: dot/star/spark/ring/confetti，hsl彩虹色。
+性能硬要求（用户反馈好卡）：
+1. DPR上限按画质：标准1、精致1.25、极致1.5（旧版2）。画质变化时下一帧检测并resize。
+2. 禁止每颗粒子shadowBlur：dot/spark/confetti一律shadowBlur=0，靠lighter叠加+光晕圆+白芯保持炫彩；仅ring和star在画质精致/极致且P.length<160时允许shadowBlur<=10，其余0。每帧开始设一次shadowBlur=0。
+3. additive层优化：非confetti粒子用一次globalCompositeOperation='lighter'批量画，confetti用source-over第二遍；globalAlpha按粒子设。
+4. 环境粒子减量：#menu可见时每帧浮尘概率.10*level、火花.04*level、流星.0015*level；游戏内光束尘.18*level。且环境生成仅当P.length<cap*0.55。
+5. menu可见性缓存：每500ms查一次getComputedStyle，不要每帧查。
+6. 帧率自适应：EMA统计dt，若平均帧时>26ms，ambientFactor=.45；>36ms则.2；恢复<19ms回1。环境概率乘ambientFactor。暴露window.__fxPerf={emaMs:...,ambientFactor:...}实时更新。
+7. 粒子更新用swap-remove代替splice。dt钳制.05。P为空且level为0时跳过清屏绘制（但仍rAF）。
+8. document.hidden时跳过生成与绘制。
+旧版环境行为保留：菜单浮尘上升、火花、流星斜线；游戏内沿window.G.aimAngle在屏幕中心随机距离生成小dot。

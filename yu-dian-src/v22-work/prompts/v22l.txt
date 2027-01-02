@@ -1,0 +1,19 @@
+只输出一段JavaScript IIFE代码，不要解释不要围栏。它拼在现有单文件Phaser游戏所有旧段之后、bootGame()之前执行。
+
+背景接口：
+- 全局函数 makeTextures(scene)：原版生成全部纹理，只生成一次（内部if textures.exists('wall')return）。你要包装它：先调原版，再用像素风重绘替换纹理。
+- scene.textures.exists(key), scene.textures.remove(key), scene.textures.addCanvas(key,canvas)。
+- 纹理key与尺寸（必须保持尺寸不变，物理体已按此设置）：player0..player19 (40x40,20套皮肤), enemy_chaser/enemy_patrol/enemy_lightshy/enemy_spitter/enemy_dasher/enemy_burst/enemy_moth/enemy_fake/enemy_thief (36x36,9种怪), chest/chestOpen (46x38), save (44x56,充电桩/保存点), exit (72x88出口门), item_battery/item_repair/item_core/item_shield/item_shoes/item_lamp/item_frag/item_talent (26x26道具), bullet/eshot (12x12)。
+- 全局 SKINS 数组20项，每项 {name,body,accent,light,icon,c1,c2,deco} 颜色是'#rrggbb'字符串（字段可能缺失要判空回退）。皮肤名依次：小白,圣诞,探险家,夜行者,金机甲,猫耳,宇航员,忍者,海盗,巫师,熊猫,彩虹,霓虹幻彩,樱花祭,深海机甲,熔岩核心,极光,糖果猫耳,黄金圣诞,星云法师。
+- Boss吞光者：window.G.boss 是敌人引用 {type:'boss',sprite}，原版只是把普通怪精灵放大1.9倍染紫。你要新建纹理 enemy_boss (72x72)，并setInterval 300ms检查：若G.boss&&G.boss.sprite且其texture key不是enemy_boss，则sprite.setTexture('enemy_boss'),sprite.clearTint(),sprite.setScale(1.15)。注意sprite.texture.key读取方式。
+- window.G 是游戏状态。
+
+任务：全部模型形象改成元气骑士式像素马赛克风格：清晰像素块、深色描边、高饱和、有限色板、硬边无渐变模糊（光晕可用半透明像素块）。
+实现方法：用小网格像素图绘制：player用20x20网格每格2px，enemy用18x18每格2px，boss用24x24每格3px，chest用23x19每格2px，save用22x28每格2px，exit用24x29? 用36x44每格2px，item用13x13每格2px，bullet/eshot用6x6每格2px。写一个px(canvasCtx,mapRows字符串数组,palette对象,cell)函数：字符映射颜色，'.'透明，逐格fillRect。关闭imageSmoothing。
+- 主角机器人：像素小机器人模板（圆头盔面罩、发光双眼、天线、身体、脚），20套皮肤用各自body/accent/light/c1/c2换色，并按皮肤名加差异装饰像素（圣诞帽/探险帽/月牙/金甲肩/猫耳/宇航头盔环/忍者头带/海盗帽眼罩/巫师尖帽/熊猫耳眼圈/彩虹条纹/霓虹环/樱花/深海鳍/熔岩裂纹/极光弧/糖果猫耳/黄金圣诞/星云星点）。可用同一基础像素图+装饰叠加函数，不要20张全手写大图。
+- 9种怪物各一张像素图差异化：chaser追影红影利爪，patrol巡影紫色巡逻触角，lightshy畏光青色大眼，spitter吐暗绿色大嘴，dasher冲刺橙色三角，burst爆裂粉色尖刺，moth灯蛾米色翅膀，fake伪桩绿色充电桩伪装，thief偷电金色钱袋。描边深色、高饱和。
+- Boss吞光者：24x24像素，黑紫巨影、红色/紫色发光眼、吞光漩涡嘴、尖角、利爪，压迫感。
+- 宝箱：像素木箱金边锁扣；chestOpen开盖+金光像素。充电桩save：像素桩体+闪电标志+青绿光。出口exit：像素金属门+绿色光门+05感。道具8种：像素图标各不同（电池/十字修理/能量核/盾/鞋/灯/碎片/星），不要只写汉字。bullet青白像素弹，eshot粉红像素弹。
+- 替换纹理函数replaceTex(scene,key,w,h,drawFn)：remove旧的（try/catch），建canvas，drawFn(ctx)，addCanvas。包装makeTextures防重复（标记__pxWrapped），原版先行；若原版因已存在直接return也要确保像素版只替换一次（标记scene.__pxDone）。
+- 暴露window.__pixelSprites={done:()=>!!window.__pxDone,keys:[...替换的key列表]}，替换完成后window.__pxDone=true。
+全部try/catch防御，单个纹理失败不影响其他。只输出代码。
